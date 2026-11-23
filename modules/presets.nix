@@ -30,6 +30,7 @@
         kde
         input-method
         apps
+        vscode
         gaming
         fonts
         gtk-qt

@@ -14,6 +14,7 @@ nix-maid 使用 `~/.config/... → ~/.local/state/nix-maid/static-... → 来源
 | GTK / Qt / 光标 | `gtk-qt.nix` | GTK 2/3/4 设置与静态 CSS；Qt 使用 KDE 平台主题 |
 | Fcitx5 | `input-method.nix`、`kde/default.nix` | Fcitx5/Rime 设置；KWin Wayland 输入法连接 |
 | 默认应用 | `apps.nix`、`gtk-qt.nix`、`kde/default.nix` | Dolphin、Zen、Ghostty 和 Telegram 关联 |
+| VS Code | `vscode/default.nix`、`vscode/_appearance.nix`、`vscode/_package.nix` | Bluney Light、共享字体、可写设置和声明式插件 |
 
 所有静态配色复用 `lib/theme.nix`，不再依赖单独的主题生成守护进程。Rime 学习
 数据、浏览器配置档、登录凭据等运行数据不作为静态配置覆盖，也不导入公开的
@@ -65,6 +66,39 @@ nix build --out-link /tmp/bluney-preview path:.#checks.x86_64-linux.kde-theme
 原壁纸图片和备份都不会删除。备份含 `plasma-org.kde.plasma.desktop-appletsrc`
 和 `plasmashellrc`，需要完整恢复面板时应先停止 Plasma Shell，再恢复这两个文件，
 避免运行中的 Shell 覆盖备份；恢复 nix-maid 管理的文件时应写回可写目标，不替换链接。
+
+## VS Code
+
+`vscode/` 将官方 VS Code、Bluney Light 主题和插件一起打包。主题及集成终端
+复用 `lib/theme.nix` / `lib/themes/bluney/palette.json`，字体与 Ghostty 一致；
+使用原生 KDE 标题栏和 Material Icon Theme，不强行启用 Vim 键位或保存时格式化。
+
+插件覆盖 Nix（nil / nixfmt）、direnv、Python（Pylance / Ruff / debugpy / 环境管理）、Rust、
+C/C++（clangd）、TOML、YAML、Prettier，以及简体中文语言包。语言工具链仍由
+项目 devshell 提供；先 `direnv allow`，也可进入 `nix develop` 后运行 `code .`。
+未配置 Rust/C++ devshell 的目录不会自动下载对应语言服务器。
+
+`Code/User/settings.json` 由 `lib/maid-config-file.nix` 部署为私有可写副本。
+源声明不变时保留界面修改；修改 `_appearance.nix` 中的默认设置后会生成新副本，
+应用前应备份希望保留的本地调整。中文界面可在命令面板执行
+`Configure Display Language`，选择简体中文后重启 VS Code。
+
+插件位于只读的 Nix store，版本由 `flake.lock` 固定，关闭插件自动更新。
+增删插件请修改 `_package.nix` 中的 `extensions` 列表，而不是在市场里安装；
+微软/GitHub 账号凭据和 Settings Sync 数据不纳入配置。
+
+临时用户安装与系统模块使用同一份包。系统重建并进入新系统后，确认
+`/run/current-system/sw/bin/code` 存在，再执行 `nix profile remove vscode-desktop`，
+即可交回系统配置统一管理，避免用户 profile 中的旧版本长期遮蔽系统版本。
+
+```sh
+cd ~/nixos-config
+nix build --no-link path:.#checks.x86_64-linux.vscode-config
+# 无需切换整个系统即可安装同一份主题/插件包（首次安装时使用）。
+nix profile install path:.#vscode-desktop
+# 仅查看生成的设置，不自动覆盖正在使用的设置文件。
+nix build --out-link /tmp/vscode-settings path:.#vscode-settings
+```
 
 ## Ghostty 快捷键
 
