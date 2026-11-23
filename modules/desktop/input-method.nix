@@ -46,7 +46,7 @@
               __include: wanxiang_suggested_default:/
           '';
           # Fcitx's Keyboard engine otherwise consumes Ctrl+Alt+H/J before
-          # Wayland clients (including Kitty) receive the key press.
+          # Wayland clients (including Ghostty) receive the key press.
           file.xdg_config."fcitx5/conf/keyboard.conf".text = lib.generators.toINI { } {
             "Hint Trigger"."0" = "Control+Alt+Shift+H";
             "One Time Hint Trigger"."0" = "Control+Alt+Shift+J";

@@ -38,14 +38,6 @@
       inputs.home-manager.follows = "";
     };
 
-    # niri uses the cached nixpkgs release; only the X11 bridge tracks upstream.
-    xwayland-satellite = {
-      url = "github:Supreeeme/xwayland-satellite";
-      inputs.nixpkgs.follows = "nixpkgs";
-      # Only needed by upstream's development shell, not the package.
-      inputs.rust-overlay.follows = "";
-    };
-
     pi.url = "github:lukasl-dev/pi.nix";
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";

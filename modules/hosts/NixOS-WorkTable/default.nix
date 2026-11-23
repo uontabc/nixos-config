@@ -18,10 +18,10 @@
           laptop
         ];
 
-        # Use the upstream release pin and unmodified kernel to retain cache hits.
-        # NVIDIA's modules in graphics.nix are built against this same kernel set.
+        # Ryzen 9 8940HX is Zen 4. Keep upstream's pinned ThinLTO/Zen 4 build
+        # for cache hits; NVIDIA still follows the main nixpkgs in graphics.nix.
         nixpkgs.overlays = [ inputs.nix-cachyos-kernel.overlays.pinned ];
-        boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
+        boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest-lto-zen4;
         # Use the upstream's matching patched ZFS, not stock ZFS (which marks
         # this newer kernel unsupported). Userland and module stay in sync.
         boot.zfs.package = config.boot.kernelPackages.zfs_cachyos;

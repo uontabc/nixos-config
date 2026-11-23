@@ -1,7 +1,10 @@
 {
   flake.modules.nixos.gaming =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     {
+      # Also expose Gamescope outside Steam for nested desktop use.
+      programs.gamescope.enable = true;
+
       # Includes the Steam runtime, controller rules and 32-bit audio support.
       # Remote Play / LAN transfer firewall ports remain closed by default.
       programs.steam = {
@@ -12,17 +15,12 @@
             export XCURSOR_PATH="${pkgs.bibata-cursors}/share/icons''${XCURSOR_PATH:+:$XCURSOR_PATH}"
           '';
         };
+        # Include Gamescope in Steam's FHS environment as well.
         extraPackages = [
-          config.programs.gamescope.package
           pkgs.bibata-cursors
+          pkgs.gamescope
         ];
         extraCompatPackages = [ pkgs.dwproton-bin ];
-      };
-      programs.gamescope = {
-        enable = true;
-        # Nested per-game use in niri; retain normal Vulkan/Steam library lookup.
-        # A capability-wrapped binary can lose LD_* paths through secure-exec.
-        capSysNice = false;
       };
     };
 }

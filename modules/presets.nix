@@ -17,7 +17,7 @@
         shell
         git
         neovim
-        kitty
+        ghostty
         starship
         fastfetch
         btop
@@ -27,8 +27,7 @@
 
     desktop = {
       imports = with self.modules.nixos; [
-        niri
-        noctalia
+        kde
         input-method
         apps
         gaming

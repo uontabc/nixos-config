@@ -11,7 +11,7 @@
       system = pkgs.stdenv.hostPlatform.system;
       rkdeveloptoolGui = pkgs.callPackage ../../overlays/rkdeveloptool-gui { };
       mimeDefaults = {
-        "inode/directory" = "pcmanfm.desktop";
+        "inode/directory" = "org.kde.dolphin.desktop";
         "x-scheme-handler/http" = "zen-beta.desktop";
         "x-scheme-handler/https" = "zen-beta.desktop";
         "text/html" = "zen-beta.desktop";
@@ -43,15 +43,14 @@
       programs.obs-studio.enable = true;
       environment.systemPackages = [
         inputs.zen-browser.packages.${system}.beta
-        pkgs.kitty
-        pkgs.pcmanfm
+        pkgs.ghostty
         pkgs.telegram-desktop
         pkgs.qq
         rkdeveloptoolGui
       ];
       services.udev.packages = [ rkdeveloptoolGui ];
 
-      # PCManFM provides file management only, not a second desktop/wallpaper layer.
+      # Dolphin is supplied by Plasma; retain removable-device/GVfs support.
       services.gvfs.enable = true;
       services.udisks2.enable = true;
       # User mimeapps.list wins over system defaults. Manage it at the winning

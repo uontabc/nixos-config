@@ -1,7 +1,6 @@
 {
   flake.modules.nixos.gtk-qt =
     {
-      config,
       identity,
       pkgs,
       ...
@@ -36,7 +35,6 @@
         }
         class "*" style "bluney"
       '';
-      configHome = "${config.users.users.${identity.username}.home}/.config";
       cursorSettings = ''
         [Icon Theme]
         Inherits=${theme.cursorName}
@@ -50,15 +48,42 @@
         gtk-cursor-theme-size=${toString theme.cursorSize}
         gtk-application-prefer-dark-theme=false
       '';
-      qtSettings = qtVersion: ''
-        [Appearance]
-        style=Fusion
-        custom_palette=true
-        color_scheme_path=${configHome}/qt${qtVersion}ct/colors/noctalia.conf
-        icon_theme=${theme.icons}
-        [Fonts]
-        general="${theme.fonts.sans},${toString theme.fonts.size},-1,5,50,0,0,0,0,0"
-        fixed="${theme.fonts.mono},${toString theme.fonts.size},-1,5,50,0,0,0,0,0"
+      # Keep the shared Bluney palette without a separate theme-generation daemon.
+      gtkCss = ''
+        @define-color accent_color ${c.blue};
+        @define-color accent_bg_color ${c.blue};
+        @define-color accent_fg_color #ffffff;
+        @define-color destructive_bg_color ${c.red};
+        @define-color destructive_fg_color #ffffff;
+        @define-color error_bg_color ${c.red};
+        @define-color error_fg_color #ffffff;
+        @define-color window_bg_color ${c.base};
+        @define-color window_fg_color ${c.text};
+        @define-color view_bg_color ${c.base};
+        @define-color view_fg_color ${c.text};
+        @define-color headerbar_bg_color ${c.surface0};
+        @define-color headerbar_fg_color ${c.text};
+        @define-color headerbar_backdrop_color @window_bg_color;
+        @define-color popover_bg_color ${c.surface0};
+        @define-color popover_fg_color ${c.text};
+        @define-color card_bg_color ${c.surface0};
+        @define-color card_fg_color ${c.text};
+        @define-color dialog_bg_color ${c.base};
+        @define-color dialog_fg_color ${c.text};
+        @define-color sidebar_bg_color ${c.surface0};
+        @define-color sidebar_fg_color ${c.text};
+        @define-color sidebar_backdrop_color @window_bg_color;
+        @define-color sidebar_border_color ${c.overlay0};
+        @define-color secondary_sidebar_bg_color ${c.base};
+        @define-color secondary_sidebar_fg_color ${c.text};
+        @define-color theme_selected_bg_color @accent_bg_color;
+        @define-color theme_selected_fg_color @accent_fg_color;
+        @define-color theme_unfocused_fg_color @window_fg_color;
+        @define-color theme_unfocused_text_color @view_fg_color;
+        @define-color theme_unfocused_bg_color @window_bg_color;
+        @define-color theme_unfocused_base_color @window_bg_color;
+        @define-color theme_unfocused_selected_bg_color @accent_bg_color;
+        @define-color theme_unfocused_selected_fg_color @accent_fg_color;
       '';
     in
     {
@@ -67,17 +92,19 @@
       programs.dconf.enable = true;
       qt = {
         enable = true;
-        platformTheme = "qt5ct";
+        platformTheme = "kde";
       };
       environment.systemPackages = [
-        gtk # GTK 2 fallback; GTK 3/4 colors come from Noctalia.
+        gtk # GTK 2 fallback; GTK 3/4 use the static CSS below.
         pkgs.adw-gtk3
         pkgs.tela-icon-theme
         pkgs.bibata-cursors
         pkgs.xdg-terminal-exec
+        pkgs.wl-clipboard
+        pkgs.xdg-utils
       ];
       environment.sessionVariables = {
-        TERMINAL = "kitty";
+        TERMINAL = "ghostty";
         XCURSOR_THEME = theme.cursorName;
         XCURSOR_SIZE = toString theme.cursorSize;
       };
@@ -105,12 +132,10 @@
         file.xdg_config = {
           "gtk-3.0/settings.ini".text = gtkSettings;
           "gtk-4.0/settings.ini".text = gtkSettings;
-          # Import generated colors without letting hooks replace Nix-managed files.
-          "gtk-3.0/gtk.css".text = ''@import url("noctalia.css");'';
-          "gtk-4.0/gtk.css".text = ''@import url("noctalia.css");'';
-          "qt5ct/qt5ct.conf".text = qtSettings "5";
-          "qt6ct/qt6ct.conf".text = qtSettings "6";
-          "xdg-terminals.list".text = "kitty.desktop\n";
+          "gtk-3.0/gtk.css".text = gtkCss;
+          "gtk-4.0/gtk.css".text = gtkCss;
+          "xdg-terminals.list".text = "com.mitchellh.ghostty.desktop\n";
+          "kde-xdg-terminals.list".text = "com.mitchellh.ghostty.desktop\n";
         };
       };
     };
