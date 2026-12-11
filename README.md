@@ -1,64 +1,91 @@
 # nixos-config
 
-NixOS 系统配置与 nix-maid 用户配置。系统模块由 flake-parts / import-tree
-发现，再由 `modules/presets.nix` 和各主机显式组合；用户配置统一通过
-`users.users.<用户名>.maid` 部署。
+面向双主机的选项驱动 NixOS + Home Manager 配置仓库：已移除 `NixOS-WorkCloud`、`nix-maid`、`import-tree`、`presets.nix`、`impermanence`、`nix-cachyos-kernel` 与 KDE Plasma。
 
 ## 主机
 
-| 主机 | 用途 | 状态 |
+| 主机 | 原名称 | 用途 |
 | --- | --- | --- |
-| `NixOS-WorkTable` | KDE Plasma Wayland、Ghostty 桌面与开发环境 | 启用 |
-| `onyx` | WSL 开发环境 | 启用 |
-| `NixOS-WorkCloud` | 远程代理节点 | 尚未启用，需先完善机器配置 |
+| `studio` | `NixOS-WorkTable` | 桌面主力机：`nixpkgs` 默认内核 + 开源 NVIDIA 独显模块、`disko` + Btrfs 每次开机重置 `@root` + `preservation`、Niri（`niri-flake`）+ Ashell + greetd |
+| `core` | `onyx` | WSL 开发环境（`nixos-wsl`、镜像代理、Docker、Pi） |
 
-主机定义位于 `modules/hosts/`；通用功能组合位于 `modules/presets.nix`。
+## 目录结构
 
-## 目录
-
-| 路径 | 内容 |
-| --- | --- |
-| `flake.nix`、`flake.lock` | 输入及其锁定版本 |
-| `lib/` | 主机构造、共享主题、nix-maid 辅助模块 |
-| `modules/base/` | Shell、编辑器和基础工具 |
-| `modules/desktop/` | 桌面、终端、输入法与应用设置 |
-| `modules/hosts/` | 各主机的硬件、磁盘、网络等专有配置 |
-| `modules/services/` | 独立服务模块 |
-| `modules/flake-parts/` | flake 输出、开发环境与模板入口 |
-| `overlays/` | 自定义软件包和包装器 |
-| `templates/` | Python、Rust、C++ 项目模板 |
-
-## 应用与检查
-
-```sh
-cd ~/nixos-config
-
-# 检查待应用的改动。
-git status --short
-git diff --check
-
-# 先只求值，不切换运行中的系统。
-nix eval --raw 'path:.#nixosConfigurations.NixOS-WorkTable.config.system.build.toplevel.drvPath'
-
-# 桌面主机：内核/显卡更新先写入下次启动，保存工作后自行重启。
-sudo nixos-rebuild boot --flake path:.#NixOS-WorkTable
-
-# 核对当前系统代部署的用户配置。
-maid-check
-systemctl --user status maid-activation.service maid-gsettings.service
+```text
+nixos-config/
+├── flake.nix                  # Flake 输入与轻量 flake-parts 入口
+├── flake.lock
+├── assets/themes/bluney/      # Bluney Light 调色板与静态主题文件
+├── hosts/
+│   ├── studio/                # default.nix（my.* 开关）、disko.nix、hardware.nix
+│   └── core/                  # WSL 主机配置
+├── modules/
+│   ├── core/                  # 汇总导入、nix/nh、my.theme、locale、users/HM、boot、dev
+│   ├── hardware/              # amd、nvidia、btrfs-persist（rollback-root + preservation）
+│   ├── desktop/               # common（PipeWire/字体/Fcitx5/Portals）、greetd、niri、apps、gaming
+│   └── services/              # docker、pi、virt
+├── home/
+│   ├── common.nix             # studio 与 core 共享用户配置（Zsh/Git/Starship/btop/Fastfetch/Neovim/Yazi）
+│   └── desktop/               # Niri（programs.niri.settings）、Ashell、Ghostty/Fuzzel/Swaylock、GTK、Fcitx5、VS Code
+├── overlays/                  # default.nix 单入口（custom packages + QQ Wayland IME 包装）
+└── templates/                 # Python、Rust、C++ 独立 devShell 模板
 ```
 
-这里使用 `path:.`，使尚未加入 Git 的新配置文件也参与构建。提交时应一并加入
-被引用的新模块、资源和补丁；不要把未跟踪文件直接当作垃圾删除。
+## 日常检查与切换
 
-KDE-only 桌面配置、Ghostty 快捷键、中文输入、Gamescope、Zen 4 LTO 内核与 NVIDIA 驱动说明见
-[`modules/desktop/README.md`](modules/desktop/README.md)。
+新增 `.nix` 文件后先执行 `git add -N .` 让 Git 原生 Flake 识别，不再使用 `path:.`：
 
-## 管理边界
+```sh
+git add -N .
+nix flake check --no-build
 
-- NixOS 管理系统服务、软件包及权限；nix-maid 管理用户配置与用户服务。
-- 需要应用写入的配置由 nix-maid 准备私有可写副本；静态配色统一来自 `lib/theme.nix`。
-- 登录凭据、浏览器数据库、聊天记录、输入法学习数据不导入 Nix store。
-- 构建链接、Python 缓存及编辑器备份由 `.gitignore` 排除，不作为配置源保留。
-- 清理不应删除有效配置、资源、锁文件或回归测试，也不应使用 `git reset --hard`
-  或无差别的 `git clean -fd` 丢弃未提交工作。
+nh os test
+nh os boot
+nh clean all --keep 5
+```
+
+## Live ISO 重装 `studio`（`disko` + Btrfs + `preservation`）
+
+> ⚠️ `hosts/studio/disko.nix` 采用整盘 GPT 布局，`disko --mode destroy,format,mount` 会清空指定整盘。双系统请先确认目标盘 ID，避免误删 Windows 盘。
+
+1. 查看并填写 `hosts/studio/disko.nix` 中的 `device`（不要使用分区路径）：
+
+   ```sh
+   ls -l /dev/disk/by-id/
+   ```
+
+2. 分区、创建 Btrfs 子卷（`@root`、`@nix`、`@persist`、`@log` 与只读空快照 `@root-blank`）并挂载到 `/mnt`：
+
+   ```sh
+   sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- \
+     --mode destroy,format,mount ./hosts/studio/disko.nix
+   findmnt -R /mnt
+   ```
+
+3. 写入持久化登录密码哈希（因开启 `users.mutableUsers = false`）：
+
+   ```sh
+   sudo install -d -m 0700 /mnt/persist/secrets
+   mkpasswd -m yescrypt | sudo tee /mnt/persist/secrets/password >/dev/null
+   sudo chmod 0600 /mnt/persist/secrets/password
+   ```
+
+4. 生成不含文件系统的 `hardware.nix` 并安装：
+
+   ```sh
+   sudo nixos-generate-config --no-filesystems --root /mnt --show-hardware-config > ./hosts/studio/hardware.nix
+   sudo nixos-install --flake .#studio
+   ```
+
+## Niri 常用快捷键
+
+- `Mod+T` / `Mod+Return`：Ghostty 终端
+- `Mod+E`：Yazi 文件管理器（在 Ghostty 中启动）
+- `Mod+D`：Fuzzel 应用启动器
+- `Mod+L`：Swaylock 锁屏
+- `Mod+Q`：关闭窗口；`Mod+F`：全屏；`Mod+Shift+F`：列最大化
+- `Mod+O` / `Mod+Grave`：工作区总览
+- `Mod+方向键` / `Mod+Shift+方向键`：切换 / 移动列与窗口
+- `Mod+1..9` / `Mod+Shift+1..9`：切换 / 移动列到工作区
+- `Print` / `Shift+Print` / `Ctrl+Print`：原生截图 / 截屏 / 截窗
+- `Mod+Shift+E` / `Ctrl+Alt+Delete`：退出 Niri

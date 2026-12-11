@@ -1,0 +1,183 @@
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  utils,
+  ...
+}:
+let
+  cfg = config.my.hardware.btrfsPersist;
+  user = config.my.user.name;
+  deviceUnit = "${utils.escapeSystemdPath cfg.device}.device";
+in
+{
+  imports = [ inputs.preservation.nixosModules.preservation ];
+
+  options.my.hardware.btrfsPersist = {
+    enable = lib.mkEnableOption "Btrfs root subvolume rollback on boot with preservation";
+    device = lib.mkOption {
+      type = lib.types.str;
+      default = "/dev/disk/by-label/NIXROOT";
+      description = "Btrfs partition path containing @root and @root-blank (matches disko label NIXROOT).";
+    };
+    hashedPasswordFile = lib.mkOption {
+      type = lib.types.str;
+      default = "/persist/secrets/password";
+      description = "Persistent hashed password file seeded before nixos-install when root resets on boot.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    boot.supportedFilesystems = [ "btrfs" ];
+    boot.initrd.supportedFilesystems = [ "btrfs" ];
+
+    # Reset @root from the read-only @root-blank snapshot before mounting /sysroot.
+    boot.initrd.systemd = {
+      services.rollback-root = {
+        description = "Rollback Btrfs root subvolume to pristine blank state";
+        wantedBy = [ "initrd.target" ];
+        requiredBy = [ "sysroot.mount" ];
+        requires = [ deviceUnit ];
+        after = [ deviceUnit ];
+        before = [ "sysroot.mount" ];
+        unitConfig = {
+          DefaultDependencies = false;
+          # Never touch @root once /sysroot is already mounted.
+          ConditionPathIsMountPoint = "!/sysroot";
+        };
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        path = with pkgs; [
+          btrfs-progs
+          coreutils
+          findutils
+          util-linux
+        ];
+        script = ''
+          set -euo pipefail
+          mkdir -p /btrfs_tmp
+          mount -t btrfs -o subvol=/ ${lib.escapeShellArg cfg.device} /btrfs_tmp
+          trap 'umount /btrfs_tmp || true' EXIT
+
+          if [[ ! -e /btrfs_tmp/@root-blank ]]; then
+            echo "rollback-root: missing @root-blank snapshot on ${cfg.device}; leaving @root untouched" >&2
+            exit 1
+          fi
+
+          if [[ -e /btrfs_tmp/@root ]]; then
+            mkdir -p /btrfs_tmp/old_roots
+            timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/@root)" "+%Y-%m-%-d_%H:%M:%S")
+            mv /btrfs_tmp/@root "/btrfs_tmp/old_roots/$timestamp"
+          fi
+
+          delete_subvolume_recursively() {
+            local subvol="$1"
+            local child
+            while IFS= read -r child; do
+              [[ -n "$child" ]] && delete_subvolume_recursively "/btrfs_tmp/$child"
+            done < <(btrfs subvolume list -o "$subvol" | cut -f 9- -d ' ')
+            btrfs subvolume delete "$subvol"
+          }
+
+          if [[ -d /btrfs_tmp/old_roots ]]; then
+            while IFS= read -r old_root; do
+              delete_subvolume_recursively "$old_root"
+            done < <(find /btrfs_tmp/old_roots -mindepth 1 -maxdepth 1 -mtime +14)
+          fi
+
+          btrfs subvolume snapshot /btrfs_tmp/@root-blank /btrfs_tmp/@root
+        '';
+      };
+    };
+
+    # /persist must be mounted during early boot for preservation and hashedPasswordFile.
+    fileSystems."/persist".neededForBoot = true;
+
+    # Seed hashedPasswordFile on /persist/secrets/password before nixos-install.
+    users.mutableUsers = false;
+    users.users.${user}.hashedPasswordFile = cfg.hashedPasswordFile;
+
+    # Note: /var/log is backed by the dedicated @log subvolume in disko.nix.
+    preservation = {
+      enable = true;
+      preserveAt."/persist" = {
+        directories = [
+          {
+            directory = "/etc/NetworkManager/system-connections";
+            mode = "0700";
+          }
+          {
+            directory = "/var/lib/NetworkManager";
+            mode = "0700";
+          }
+          {
+            directory = "/var/lib/bluetooth";
+            mode = "0700";
+          }
+          "/var/lib/nixos"
+          "/var/lib/systemd"
+          "/var/lib/upower"
+        ]
+        ++ lib.optional config.virtualisation.libvirtd.enable "/var/lib/libvirt"
+        ++ lib.optional config.virtualisation.docker.enable "/var/lib/docker";
+
+        files = [
+          {
+            file = "/etc/machine-id";
+            inInitrd = true;
+          }
+          {
+            file = "/etc/ssh/ssh_host_ed25519_key";
+            mode = "0600";
+          }
+          {
+            file = "/etc/ssh/ssh_host_ed25519_key.pub";
+            mode = "0644";
+          }
+        ];
+
+        users.${user}.directories = [
+          "Desktop"
+          "Documents"
+          "Downloads"
+          "Pictures"
+          "Videos"
+          "nixos-config"
+          {
+            directory = ".ssh";
+            mode = "0700";
+          }
+          {
+            directory = ".gnupg";
+            mode = "0700";
+          }
+          ".local/share/fcitx5"
+          ".local/share/keyrings"
+          ".local/state/zsh"
+          ".local/share/nvim"
+          ".local/state/nvim"
+          ".local/share/zoxide"
+          ".local/share/direnv"
+          ".local/share/Steam"
+          ".local/share/TelegramDesktop"
+          ".config/Code"
+          ".config/QQ"
+          ".config/btop"
+          ".config/gh"
+          ".config/obs-studio"
+          ".pi"
+          ".zen"
+        ];
+      };
+    };
+
+    services.btrfs.autoScrub = {
+      enable = true;
+      interval = "monthly";
+      fileSystems = [ "/" ];
+    };
+  };
+}

@@ -1,7 +1,7 @@
 { theme, writeText }:
 let
   c = theme.colors;
-  accent = c.${theme.accent};
+  accent = theme.accent;
   check = writeText "rkdeveloptool-gui-check.svg" ''
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
       <path d="m3.5 8 3 3 6-6" fill="none" stroke="${c.base}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

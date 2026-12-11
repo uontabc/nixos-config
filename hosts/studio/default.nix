@@ -1,0 +1,38 @@
+{
+  imports = [
+    ./hardware.nix
+    ./disko.nix
+  ];
+
+  networking.hostName = "studio";
+
+  my = {
+    boot.enable = true;
+    dev.enable = true;
+    hardware = {
+      amd.enable = true;
+      nvidia.enable = true;
+      btrfsPersist.enable = true;
+    };
+    desktop = {
+      enable = true;
+      greetd.enable = true;
+      niri.enable = true;
+      apps.enable = true;
+      gaming.enable = true;
+    };
+    services = {
+      pi.enable = true;
+      virt.enable = true;
+    };
+  };
+
+  nix.settings = {
+    # 32 logical CPUs with 16 GiB RAM: limit parallel build jobs to avoid memory pressure.
+    max-jobs = 1;
+    cores = 4;
+  };
+
+  # Fresh-install compatibility baseline; keep unchanged after subsequent upgrades.
+  system.stateVersion = "26.05";
+}

@@ -6,9 +6,9 @@
   makeWrapper,
   stdenv,
   writeText,
+  theme ? import ../../assets/themes/bluney,
 }:
 let
-  theme = import ../../lib/theme.nix;
   stylesheet = writeText "rkdeveloptool-gui-${theme.name}.qss" (
     import ./theme.nix { inherit theme writeText; }
   );

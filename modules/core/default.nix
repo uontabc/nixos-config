@@ -1,0 +1,21 @@
+{
+  imports = [
+    ./boot.nix
+    ./dev.nix
+    ./locale.nix
+    ./nix.nix
+    ./theme.nix
+    ./users.nix
+    ../hardware/amd.nix
+    ../hardware/btrfs-persist.nix
+    ../hardware/nvidia.nix
+    ../desktop/apps.nix
+    ../desktop/common.nix
+    ../desktop/gaming.nix
+    ../desktop/greetd.nix
+    ../desktop/niri.nix
+    ../services/docker.nix
+    ../services/pi.nix
+    ../services/virt.nix
+  ];
+}
