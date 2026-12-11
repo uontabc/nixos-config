@@ -15,20 +15,17 @@
 nixos-config/
 ├── flake.nix                  # Flake 输入与轻量 flake-parts 入口
 ├── flake.lock
-├── assets/themes/bluney/      # Bluney Light 调色板与静态主题文件
 ├── hosts/
 │   ├── studio/                # default.nix（my.* 开关）、disko.nix、hardware.nix
 │   └── core/                  # WSL 主机配置
 ├── modules/
-│   ├── core/                  # 汇总导入、nix/nh、my.theme、locale、users/HM、boot、dev
+│   ├── core/                  # 汇总导入、nix/nh、my.theme（含纯 Nix 调色板）、locale、users/HM、boot、dev
 │   ├── hardware/              # amd、nvidia、btrfs-persist（rollback-root + preservation）
 │   ├── desktop/               # common（PipeWire/字体/Fcitx5/Portals）、greetd、niri、apps、gaming
-│   └── services/              # docker、pi、virt
-├── home/
-│   ├── common.nix             # studio 与 core 共享用户配置（Zsh/Git/Starship/btop/Fastfetch/Neovim/Yazi）
-│   └── desktop/               # Niri（programs.niri.settings）、Ashell、Ghostty/Fuzzel/Swaylock、GTK、Fcitx5、VS Code
+│   ├── services/              # docker、pi、virt
+│   └── home/                  # Home Manager（Zsh/Git/Starship/btop/Fastfetch/Nixvim/Yazi 与 Niri/Ashell/Ghostty/VS Code）
 ├── overlays/                  # default.nix 单入口（custom packages + QQ Wayland IME 包装）
-└── templates/                 # Python、Rust、C++ 独立 devShell 模板
+└── templates/                 # Rust、C++ 独立 devShell 模板
 ```
 
 ## 日常检查与切换

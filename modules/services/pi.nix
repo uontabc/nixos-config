@@ -124,14 +124,6 @@ in
               "shell.nix"
               ".git"
             ];
-            python = server "pyright-langserver" [ "--stdio" ] "python" [
-              ".py"
-              ".pyi"
-            ] [
-              "pyproject.toml"
-              "requirements.txt"
-              ".git"
-            ];
             rust = server "rust-analyzer" [ ] "rust" [ ".rs" ] [
               "Cargo.toml"
               ".git"

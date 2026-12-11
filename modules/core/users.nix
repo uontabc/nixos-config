@@ -68,9 +68,9 @@ in
       };
       users.${user.name} = {
         imports = [
-          ../../home/common.nix
+          ../home/common.nix
         ]
-        ++ lib.optional config.my.desktop.enable ../../home/desktop;
+        ++ lib.optional config.my.desktop.enable ../home/desktop;
         home.stateVersion = user.stateVersion;
       };
     };

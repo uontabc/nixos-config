@@ -5,8 +5,8 @@
   ...
 }:
 let
-  appearance = import ./_vscode-appearance.nix { theme = osConfig.my.theme; };
-  mkWritableConfig = import ../_writable-config.nix { inherit lib pkgs; };
+  appearance = import ./vscode-appearance.nix { theme = osConfig.my.theme; };
+  mkWritableConfig = import ../writable-config.nix { inherit lib pkgs; };
   mimeDefaults = {
     "x-scheme-handler/http" = "zen-beta.desktop";
     "x-scheme-handler/https" = "zen-beta.desktop";

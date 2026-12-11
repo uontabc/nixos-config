@@ -1,6 +1,6 @@
 { lib, ... }:
 let
-  defaultTheme = import ../../assets/themes/bluney;
+  defaultTheme = import ./theme-palette.nix;
   mkStr = default: description: lib.mkOption {
     type = lib.types.str;
     inherit default description;

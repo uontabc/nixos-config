@@ -6,7 +6,7 @@
 }:
 let
   theme = osConfig.my.theme;
-  mkWritableConfig = import ../_writable-config.nix { inherit lib pkgs; };
+  mkWritableConfig = import ../writable-config.nix { inherit lib pkgs; };
 in
 {
   xdg.dataFile."fcitx5/rime/default.custom.yaml".text = ''

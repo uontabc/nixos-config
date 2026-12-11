@@ -14,7 +14,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Do not override niri's nixpkgs input so its Cachix binary cache stays valid.
+    nixvim = {
+      url = "github:nix-community/nixvim";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Do not override niri's nixpkgs input so its Cachix binary cache metadata stays intact.
     niri.url = "github:sodiboo/niri-flake";
 
     disko = {
@@ -76,10 +81,6 @@
         };
 
         templates = {
-          python = {
-            path = ./templates/python;
-            description = "Python project with pinned dependencies and direnv";
-          };
           rust = {
             path = ./templates/rust;
             description = "Rust project with pinned dependencies and direnv";
@@ -99,8 +100,8 @@
           ...
         }:
         let
-          defaultTheme = import ./assets/themes/bluney;
-          vscodeBundle = import ./home/desktop/_vscode-package.nix {
+          defaultTheme = import ./modules/core/theme-palette.nix;
+          vscodeBundle = import ./modules/home/desktop/vscode-package.nix {
             inherit pkgs;
             theme = defaultTheme;
           };
@@ -141,7 +142,6 @@
                 nh
               ];
             };
-            python = import ./templates/python/shell.nix { inherit pkgs; };
             rust = import ./templates/rust/shell.nix { inherit pkgs; };
             cpp = import ./templates/cpp/shell.nix { inherit pkgs; };
           };

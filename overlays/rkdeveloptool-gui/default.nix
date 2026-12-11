@@ -6,9 +6,13 @@
   makeWrapper,
   stdenv,
   writeText,
-  theme ? import ../../assets/themes/bluney,
+  theme ? import ../../modules/core/theme-palette.nix,
 }:
 let
+  udevRules = writeText "70-rkdeveloptool-gui.rules" ''
+    # Grant only the active local session access, before 73-seat-late.rules.
+    ACTION!="remove", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2207", TAG+="uaccess"
+  '';
   stylesheet = writeText "rkdeveloptool-gui-${theme.name}.qss" (
     import ./theme.nix { inherit theme writeText; }
   );
@@ -69,7 +73,7 @@ appimageTools.wrapType2 {
     cp -r ${appimageContents}/usr/share/icons/hicolor "$out/share/icons/"
     install -Dm644 ${appimageContents}/usr/share/metainfo/${appId}.appdata.xml \
       "$out/share/metainfo/${appId}.appdata.xml"
-    install -Dm644 ${./70-rkdeveloptool-gui.rules} \
+    install -Dm644 ${udevRules} \
       "$out/lib/udev/rules.d/70-rkdeveloptool-gui.rules"
   '';
 

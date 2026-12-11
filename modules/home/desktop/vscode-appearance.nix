@@ -250,8 +250,6 @@ in
     "nix.serverPath" = "nil";
     "nix.serverSettings"."nil".formatting.command = [ "nixfmt" ];
     "[nix]"."editor.defaultFormatter" = "jnoortheen.nix-ide";
-    "[python]"."editor.defaultFormatter" = "charliermarsh.ruff";
-    "python.analysis.typeCheckingMode" = "basic";
     "[rust]"."editor.defaultFormatter" = "rust-lang.rust-analyzer";
     # Use the project devshell's clangd and Rust toolchain, not runtime downloads.
     "clangd.path" = "clangd";

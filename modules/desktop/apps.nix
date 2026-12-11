@@ -9,7 +9,7 @@ let
   cfg = config.my.desktop.apps;
   system = pkgs.stdenv.hostPlatform.system;
   rkdeveloptoolGui = pkgs.rkdeveloptool-gui.override { theme = config.my.theme; };
-  vscodeBundle = import ../../home/desktop/_vscode-package.nix {
+  vscodeBundle = import ../home/desktop/vscode-package.nix {
     inherit pkgs;
     theme = config.my.theme;
   };

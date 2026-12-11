@@ -8,23 +8,11 @@ let
   cfg = config.my.dev;
 in
 {
-  options.my.dev.enable = lib.mkEnableOption "shared Zsh, Neovim, direnv, nix-ld, and CLI development tools";
+  options.my.dev.enable = lib.mkEnableOption "shared shell login registration, direnv, nix-ld, and CLI tools";
 
   config = lib.mkIf cfg.enable {
-    programs.zsh = {
-      enable = true;
-      enableCompletion = true;
-      autosuggestions.enable = true;
-      syntaxHighlighting.enable = true;
-      promptInit = "";
-    };
-
-    programs.neovim = {
-      enable = true;
-      defaultEditor = true;
-      viAlias = true;
-      vimAlias = true;
-    };
+    # Full interactive Zsh, Starship, Zoxide, Fzf, Yazi, and Nixvim setup lives under modules/home/.
+    programs.zsh.enable = true;
 
     programs.direnv = {
       enable = true;
@@ -53,7 +41,7 @@ in
     };
 
     environment.systemPackages = with pkgs; [
-      # Baseline LSPs/formatters for editing this repo; project toolchains live in devShells.
+      # Baseline LSPs and formatters for editing this repo; project toolchains live in devShells.
       nil
       nixfmt
       nix-output-monitor
@@ -69,14 +57,10 @@ in
       zip
       ripgrep
       fd
-      fzf
       bat
       eza
-      zoxide
-      starship
       btop
       fastfetch
-      yazi
       tree
       file
       which
