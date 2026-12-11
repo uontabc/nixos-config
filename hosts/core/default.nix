@@ -16,10 +16,7 @@ in
 
   my = {
     dev.enable = true;
-    services = {
-      docker.enable = true;
-      pi.enable = true;
-    };
+    services.pi.enable = true;
   };
 
   wsl = {

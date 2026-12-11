@@ -1,6 +1,68 @@
+# Bluney Light palette (MIT License, Copyright (c) 2026 Bluney contributors).
 { lib, ... }:
 let
-  defaultTheme = import ./theme-palette.nix;
+  editor = {
+    bg = "#F0F5FB";
+    surface = "#E3EAF6";
+    fg = "#1E2F45";
+    comment = "#5A6F8A";
+    border = "#B7CBE3";
+  };
+  accents = {
+    primary = "#2F6FB8";
+    secondary = "#2F5E9E";
+    yellow = "#7A5F1A";
+    rose = "#6B5AA8";
+    cyan = "#1B6E8A";
+    error = "#AE4A42";
+  };
+  defaultAnsi = [
+    "#E3EAF6"
+    "#AE4A42"
+    "#2F6FB8"
+    "#7A5F1A"
+    "#2F5E9E"
+    "#6B5AA8"
+    "#1B6E8A"
+    "#1E2F45"
+    "#5A6F8A"
+    "#D0705F"
+    "#4F8FD4"
+    "#A08428"
+    "#5B7FC4"
+    "#8B7FD4"
+    "#3E9EB8"
+    "#FFFFFF"
+  ];
+  defaultColors = {
+    rosewater = editor.fg;
+    flamingo = accents.error;
+    pink = accents.rose;
+    mauve = accents.rose;
+    red = accents.error;
+    maroon = accents.error;
+    peach = accents.yellow;
+    yellow = accents.yellow;
+    green = accents.primary;
+    teal = accents.cyan;
+    sky = accents.cyan;
+    sapphire = accents.secondary;
+    blue = accents.primary;
+    lavender = accents.rose;
+    text = editor.fg;
+    subtext1 = editor.comment;
+    subtext0 = editor.comment;
+    overlay2 = editor.comment;
+    overlay1 = editor.comment;
+    overlay0 = editor.border;
+    surface2 = editor.border;
+    surface1 = editor.surface;
+    surface0 = editor.surface;
+    selection = "#E3EAF6";
+    base = editor.bg;
+    mantle = editor.surface;
+    crust = editor.surface;
+  };
   mkStr = default: description: lib.mkOption {
     type = lib.types.str;
     inherit default description;
@@ -8,50 +70,50 @@ let
 in
 {
   options.my.theme = {
-    name = mkStr defaultTheme.name "Theme identifier.";
+    name = mkStr "bluney-light" "Theme identifier.";
     style = lib.mkOption {
       type = lib.types.enum [
         "light"
         "dark"
       ];
-      default = defaultTheme.style;
+      default = "light";
       description = "Base theme polarity.";
     };
-    bg = mkStr defaultTheme.bg "Primary background hex color.";
-    fg = mkStr defaultTheme.fg "Primary foreground hex color.";
-    surface = mkStr defaultTheme.surface "Elevated surface background hex color.";
-    border = mkStr defaultTheme.border "Subtle border hex color.";
-    accent = mkStr defaultTheme.accent "Primary accent hex color.";
-    accentRole = mkStr defaultTheme.accentRole "Key within my.theme.colors representing the accent color.";
+    bg = mkStr editor.bg "Primary background hex color.";
+    fg = mkStr editor.fg "Primary foreground hex color.";
+    surface = mkStr editor.surface "Elevated surface background hex color.";
+    border = mkStr editor.border "Subtle border hex color.";
+    accent = mkStr accents.primary "Primary accent hex color.";
+    accentRole = mkStr "blue" "Key within my.theme.colors representing the accent color.";
     ansi = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = defaultTheme.ansi;
+      default = defaultAnsi;
       description = "16-entry ANSI terminal color palette.";
     };
     fonts = {
-      sans = mkStr defaultTheme.fonts.sans "Default sans-serif font family.";
-      mono = mkStr defaultTheme.fonts.mono "Default monospace font family.";
-      symbols = mkStr defaultTheme.fonts.symbols "Fallback Nerd Font symbol family.";
-      cjk = mkStr defaultTheme.fonts.cjk "Default CJK sans-serif font family.";
-      cjkMono = mkStr defaultTheme.fonts.cjkMono "Default CJK monospace font family.";
+      sans = mkStr "Hanekokoro Sans" "Default sans-serif font family.";
+      mono = mkStr "Hanekokoro Mono" "Default monospace font family.";
+      symbols = mkStr "Symbols Nerd Font Mono" "Fallback Nerd Font symbol family.";
+      cjk = mkStr "Noto Sans CJK SC" "Default CJK sans-serif font family.";
+      cjkMono = mkStr "Noto Sans Mono CJK SC" "Default CJK monospace font family.";
       size = lib.mkOption {
         type = lib.types.int;
-        default = defaultTheme.fonts.size;
+        default = 11;
         description = "Base UI font size in points.";
       };
     };
-    gtkName = mkStr defaultTheme.gtkName "Generated GTK 2 theme name.";
-    fcitxName = mkStr defaultTheme.fcitxName "Fcitx5 ClassicUI theme name.";
-    cursorName = mkStr defaultTheme.cursorName "Xcursor theme name.";
+    gtkName = mkStr "Bluney-Light" "Generated GTK 2 theme name.";
+    fcitxName = mkStr "deepinExp-light" "Fcitx5 ClassicUI theme name.";
+    cursorName = mkStr "Bibata-Modern-Ice" "Xcursor theme name.";
     cursorSize = lib.mkOption {
       type = lib.types.int;
-      default = defaultTheme.cursorSize;
+      default = 24;
       description = "Xcursor size in pixels.";
     };
-    icons = mkStr defaultTheme.icons "Desktop icon theme name.";
+    icons = mkStr "Tela" "Desktop icon theme name.";
     colors = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
-      default = defaultTheme.colors;
+      default = defaultColors;
       description = "Named theme palette tokens consumed by system and Home Manager modules.";
     };
   };

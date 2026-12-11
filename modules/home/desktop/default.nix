@@ -1,10 +1,7 @@
 {
   imports = [
     ./niri.nix
-    ./ashell.nix
-    ./terminal.nix
-    ./gtk.nix
-    ./input-method.nix
+    ./environment.nix
     ./vscode.nix
   ];
 }

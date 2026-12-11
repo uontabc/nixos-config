@@ -1,21 +1,226 @@
 {
+  config,
+  inputs,
+  lib,
+  pkgs,
+  self,
+  ...
+}:
+let
+  user = config.my.user;
+in
+{
   imports = [
-    ./boot.nix
-    ./dev.nix
-    ./locale.nix
-    ./nix.nix
+    inputs.home-manager.nixosModules.home-manager
     ./theme.nix
-    ./users.nix
-    ../hardware/amd.nix
+    ../hardware
     ../hardware/btrfs-persist.nix
-    ../hardware/nvidia.nix
-    ../desktop/apps.nix
-    ../desktop/common.nix
-    ../desktop/gaming.nix
-    ../desktop/greetd.nix
-    ../desktop/niri.nix
-    ../services/docker.nix
+    ../desktop
     ../services/pi.nix
     ../services/virt.nix
+  ];
+
+  options.my = {
+    user = {
+      name = lib.mkOption {
+        type = lib.types.str;
+        default = "uontabc";
+        description = "Primary login username.";
+      };
+      fullName = lib.mkOption {
+        type = lib.types.str;
+        default = "uontabc";
+        description = "Display name used for user metadata and Git commits.";
+      };
+      email = lib.mkOption {
+        type = lib.types.str;
+        default = "uontabc@gmail.com";
+        description = "Primary email address used for Git configuration.";
+      };
+      uid = lib.mkOption {
+        type = lib.types.int;
+        default = 1000;
+        description = "Fixed numeric UID for the primary user.";
+      };
+      flakePath = lib.mkOption {
+        type = lib.types.str;
+        default = "/home/${user.name}/nixos-config";
+        description = "Checkout location of this flake used by nh and tooling.";
+      };
+      stateVersion = lib.mkOption {
+        type = lib.types.str;
+        default = "26.05";
+        description = "Home Manager stateVersion for the primary user.";
+      };
+    };
+
+    boot.enable = lib.mkEnableOption "bare-metal UEFI systemd-boot, networking, Bluetooth, and zram defaults";
+    dev.enable = lib.mkEnableOption "shared Zsh registration, direnv, nix-ld, and CLI development tools";
+  };
+
+  config = lib.mkMerge [
+    # Always-on core: locale, Nix/Lix, nh, overlays, user account, and Home Manager integration.
+    {
+      time.timeZone = lib.mkDefault "Asia/Shanghai";
+      i18n.defaultLocale = lib.mkDefault "en_US.UTF-8";
+      documentation.doc.enable = lib.mkDefault false;
+
+      nixpkgs = {
+        config.allowUnfree = true;
+        overlays = [
+          self.overlays.default
+          inputs.nur.overlays.default
+        ];
+      };
+
+      nix = {
+        package = pkgs.lixPackageSets.latest.lix;
+        settings = {
+          experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
+          auto-optimise-store = true;
+          warn-dirty = false;
+        };
+        gc = {
+          automatic = lib.mkDefault true;
+          dates = lib.mkDefault "weekly";
+          options = lib.mkDefault "--delete-older-than 30d";
+        };
+      };
+
+      programs.nh = {
+        enable = true;
+        flake = user.flakePath;
+      };
+
+      environment.systemPackages = with pkgs; [
+        git
+        gh
+      ];
+
+      users.users.${user.name} = {
+        isNormalUser = true;
+        uid = user.uid;
+        home = "/home/${user.name}";
+        description = user.fullName;
+        shell = pkgs.zsh;
+        extraGroups = [
+          "wheel"
+          "video"
+          "render"
+        ];
+      };
+
+      home-manager = {
+        useGlobalPkgs = true;
+        useUserPackages = true;
+        backupFileExtension = "hm-bak";
+        extraSpecialArgs = {
+          inherit inputs self;
+        };
+        users.${user.name} = {
+          imports = [
+            ../home/common.nix
+          ]
+          ++ lib.optional config.my.desktop.enable ../home/desktop;
+          home.stateVersion = user.stateVersion;
+        };
+      };
+    }
+
+    # Bare-metal UEFI boot, networking, Bluetooth, and zram defaults.
+    (lib.mkIf config.my.boot.enable {
+      boot.loader = {
+        systemd-boot = {
+          enable = true;
+          configurationLimit = 5;
+        };
+        efi.canTouchEfiVariables = true;
+        timeout = 5;
+      };
+      time.hardwareClockInLocalTime = false;
+
+      networking.networkmanager.enable = true;
+      users.users.${user.name}.extraGroups = [ "networkmanager" ];
+
+      hardware.enableRedistributableFirmware = true;
+      hardware.bluetooth = {
+        enable = true;
+        powerOnBoot = false;
+      };
+
+      powerManagement.enable = true;
+      services.upower.enable = true;
+      services.fwupd.enable = false;
+      services.libinput.enable = true;
+
+      zramSwap = {
+        enable = true;
+        algorithm = "zstd";
+        memoryPercent = 100;
+        priority = 100;
+      };
+      swapDevices = [ ];
+    })
+
+    # Shared development registration and CLI tools (Zsh/Starship/Yazi/Nixvim live under modules/home/).
+    (lib.mkIf config.my.dev.enable {
+      programs.zsh.enable = true;
+
+      programs.direnv = {
+        enable = true;
+        nix-direnv.enable = true;
+      };
+
+      programs.nix-ld = {
+        enable = true;
+        libraries = with pkgs; [
+          stdenv.cc.cc
+          zlib
+          zstd
+          openssl
+          curl
+          libffi
+          libGL
+          libGLU
+          glib
+          libgcc
+        ];
+      };
+
+      environment.sessionVariables = {
+        EDITOR = "nvim";
+        VISUAL = "nvim";
+      };
+
+      environment.systemPackages = with pkgs; [
+        # Baseline LSPs and formatters for editing this repo; project toolchains live in devShells.
+        nil
+        nixfmt
+        nix-output-monitor
+        lua-language-server
+        stylua
+        # Core CLI utilities shared across hosts.
+        git-lfs
+        lazygit
+        curl
+        wget
+        jq
+        unzip
+        zip
+        ripgrep
+        fd
+        bat
+        eza
+        btop
+        fastfetch
+        tree
+        file
+        which
+        trash-cli
+      ];
+    })
   ];
 }

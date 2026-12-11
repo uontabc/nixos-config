@@ -1,4 +1,4 @@
-{ osConfig, ... }:
+{ lib, osConfig, ... }:
 let
   theme = osConfig.my.theme;
   c = theme.colors;
@@ -51,6 +51,15 @@ let
     @define-color theme_unfocused_selected_bg_color @accent_bg_color;
     @define-color theme_unfocused_selected_fg_color @accent_fg_color;
   '';
+  mimeDefaults = {
+    "x-scheme-handler/http" = "zen-beta.desktop";
+    "x-scheme-handler/https" = "zen-beta.desktop";
+    "text/html" = "zen-beta.desktop";
+    "application/xhtml+xml" = "zen-beta.desktop";
+    "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
+    "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
+    "x-scheme-handler/ton" = "org.telegram.desktop.desktop";
+  };
 in
 {
   dconf.settings."org/gnome/desktop/interface" = {
@@ -65,9 +74,7 @@ in
   };
 
   home.file = {
-    # Legacy Xcursor clients requesting the "default" theme.
     ".icons/default/index.theme".text = cursorSettings;
-    # GTK 2 fallback for older launchers that ignore gtk-3.0/settings.ini.
     ".gtkrc-2.0".text = ''
       gtk-theme-name="${theme.gtkName}"
       gtk-icon-theme-name="${theme.icons}"
@@ -77,7 +84,13 @@ in
     '';
   };
 
-  xdg.dataFile."icons/default/index.theme".text = cursorSettings;
+  xdg.dataFile = {
+    "icons/default/index.theme".text = cursorSettings;
+    "fcitx5/rime/default.custom.yaml".text = ''
+      patch:
+        __include: wanxiang_suggested_default:/
+    '';
+  };
 
   xdg.configFile = {
     "gtk-3.0/settings.ini".text = gtkSettings;
@@ -85,5 +98,36 @@ in
     "gtk-3.0/gtk.css".text = gtkCss;
     "gtk-4.0/gtk.css".text = gtkCss;
     "xdg-terminals.list".text = "com.mitchellh.ghostty.desktop\n";
+    "mimeapps.list".text = lib.generators.toINI { } {
+      "Default Applications" = mimeDefaults;
+      "Added Associations" = lib.mapAttrs (_: desktop: "${desktop};") mimeDefaults;
+    };
+    # Avoid intercepting Ctrl+Alt+H/J used by Ghostty split navigation.
+    "fcitx5/conf/keyboard.conf".text = lib.generators.toINI { } {
+      "Hint Trigger"."0" = "Control+Alt+Shift+H";
+      "One Time Hint Trigger"."0" = "Control+Alt+Shift+J";
+    };
+    "fcitx5/conf/classicui.conf".text = lib.generators.toINIWithGlobalSection { } {
+      globalSection = {
+        Theme = theme.fcitxName;
+        DarkTheme = "deepinExp-dark";
+        UseDarkTheme = "False";
+        UseAccentColor = "False";
+        Font = "${theme.fonts.sans} ${toString theme.fonts.size}";
+      };
+      sections = { };
+    };
+  };
+
+  # Fcitx5 rewrites its active input method list; keep the seeded profile writable.
+  my.writableConfig."fcitx5/profile" = lib.generators.toINI { } {
+    "Groups/0" = {
+      Name = "Default";
+      "Default Layout" = "us";
+      DefaultIM = "rime";
+    };
+    "Groups/0/Items/0".Name = "keyboard-us";
+    "Groups/0/Items/1".Name = "rime";
+    GroupOrder."0" = "Default";
   };
 }

@@ -19,7 +19,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Do not override niri's nixpkgs input so its Cachix binary cache metadata stays intact.
+    # Keep niri's upstream inputs intact while using nixpkgs' latest niri/xwayland-satellite packages.
     niri.url = "github:sodiboo/niri-flake";
 
     disko = {
@@ -99,13 +99,6 @@
           system,
           ...
         }:
-        let
-          defaultTheme = import ./modules/core/theme-palette.nix;
-          vscodeBundle = import ./modules/home/desktop/vscode-package.nix {
-            inherit pkgs;
-            theme = defaultTheme;
-          };
-        in
         {
           _module.args.pkgs = import inputs.nixpkgs {
             inherit system;
@@ -115,8 +108,6 @@
 
           packages = {
             inherit (pkgs) fcitx5-deepinlike-theme rkdeveloptool-gui;
-            vscode-desktop = vscodeBundle.editor;
-            vscode-settings = vscodeBundle.settingsFile;
           };
 
           apps = {

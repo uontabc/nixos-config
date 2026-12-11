@@ -121,8 +121,7 @@ in
           "/var/lib/systemd"
           "/var/lib/upower"
         ]
-        ++ lib.optional config.virtualisation.libvirtd.enable "/var/lib/libvirt"
-        ++ lib.optional config.virtualisation.docker.enable "/var/lib/docker";
+        ++ lib.optional config.virtualisation.libvirtd.enable "/var/lib/libvirt";
 
         files = [
           {
