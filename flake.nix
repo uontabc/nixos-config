@@ -39,7 +39,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    pi.url = "github:lukasl-dev/pi.nix";
+    # Keep llm-agents' own nixpkgs pin so prebuilt binaries hit cache.numtide.com.
+    llm-agents.url = "github:numtide/llm-agents.nix";
 
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";

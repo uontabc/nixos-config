@@ -179,7 +179,6 @@ in
           ".config/fcitx5"
           ".config/gh"
           ".config/obs-studio"
-          ".pi"
           ".zen"
         ];
       };

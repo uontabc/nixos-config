@@ -16,7 +16,6 @@ in
     ../hardware
     ../hardware/btrfs-persist.nix
     ../desktop
-    ../services/pi.nix
     ../services/virt.nix
   ];
 
@@ -56,6 +55,11 @@ in
 
     boot.enable = lib.mkEnableOption "bare-metal UEFI systemd-boot, networking, Bluetooth, and zram defaults";
     dev.enable = lib.mkEnableOption "shared Zsh registration, direnv, nix-ld, and CLI development tools";
+    llmAgents = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Package names from numtide/llm-agents.nix to install via pkgs.llm-agents.";
+    };
   };
 
   config = lib.mkMerge [
@@ -70,6 +74,9 @@ in
         overlays = [
           self.overlays.default
           inputs.nur.overlays.default
+          (final: _prev: {
+            llm-agents = inputs.llm-agents.packages.${final.stdenv.hostPlatform.system};
+          })
         ];
       };
 
@@ -82,6 +89,10 @@ in
           ];
           auto-optimise-store = true;
           warn-dirty = false;
+          extra-substituters = [ "https://cache.numtide.com" ];
+          extra-trusted-public-keys = [
+            "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+          ];
         };
         gc = {
           automatic = lib.mkDefault true;
@@ -95,10 +106,11 @@ in
         flake = user.flakePath;
       };
 
-      environment.systemPackages = with pkgs; [
-        git
-        gh
-      ];
+      environment.systemPackages = [
+        pkgs.git
+        pkgs.gh
+      ]
+      ++ map (name: pkgs.llm-agents.${name}) config.my.llmAgents;
 
       users.users.${user.name} = {
         isNormalUser = true;

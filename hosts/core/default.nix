@@ -14,10 +14,7 @@ in
 
   networking.hostName = "core";
 
-  my = {
-    dev.enable = true;
-    services.pi.enable = true;
-  };
+  my.dev.enable = true;
 
   wsl = {
     enable = true;

@@ -24,10 +24,7 @@
       apps.enable = true;
       gaming.enable = true;
     };
-    services = {
-      pi.enable = true;
-      virt.enable = true;
-    };
+    services.virt.enable = true;
   };
 
   nix.settings = {

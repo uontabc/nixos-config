@@ -7,24 +7,24 @@
 | 主机 | 原名称 | 用途 |
 | --- | --- | --- |
 | `studio` | `NixOS-WorkTable` | 桌面主力机：`nixos-unstable` 默认内核 + 开源 NVIDIA 独显模块、`disko` + Btrfs 每次开机重置 `@root` + `preservation`、Niri（`niri-flake`）+ Ashell + greetd |
-| `core` | `onyx` | WSL 开发环境（`nixos-wsl`、镜像代理、Pi、Nixvim） |
+| `core` | `onyx` | WSL 开发环境（`nixos-wsl`、镜像代理、Nixvim、`llm-agents.nix`） |
 
 ## 目录结构
 
 ```text
 nixos-config/
-├── flake.nix                  # Flake 输入（nixos-unstable 最新滚动）与轻量 flake-parts 入口
+├── flake.nix                  # Flake 输入（nixos-unstable 最新滚动、llm-agents.nix）与轻量 flake-parts 入口
 ├── flake.lock
 ├── hosts/
 │   ├── studio/                # default.nix（my.* 开关）、disko.nix、hardware.nix
 │   └── core/                  # WSL 主机配置
 ├── modules/
-│   ├── core/                  # default.nix（Nix/Lix/nh/Locale/Boot/Dev/Users/HM）、theme.nix（调色板 + my.theme）
+│   ├── core/                  # default.nix（Nix/Lix/nh/Locale/Boot/Dev/Users/HM/llm-agents）、theme.nix（调色板 + my.theme）
 │   ├── hardware/              # default.nix（AMD + NVIDIA）、btrfs-persist.nix（rollback-root + preservation）
 │   ├── desktop/               # default.nix（PipeWire/字体/Fcitx5/Portals/greetd/Niri/应用/Steam）
-│   ├── services/              # pi.nix、virt.nix
+│   ├── services/              # virt.nix
 │   └── home/                  # common.nix（Zsh/Starship/Yazi/Git/btop/Fastfetch）、neovim.nix（Nixvim）、desktop/{niri,environment,vscode}.nix
-├── overlays/                  # default.nix、rkdeveloptool-gui.nix、pi-lsp/
+├── overlays/                  # default.nix、rkdeveloptool-gui.nix
 └── templates/                 # Rust、C++ 独立 devShell 模板
 ```
 

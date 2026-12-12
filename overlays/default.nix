@@ -27,24 +27,6 @@ in
     };
   };
 
-  pi-lsp = final.callPackage ./pi-lsp { };
-
-  # pi-open-tui 0.4.0 has no runtime dependencies beyond Pi's own APIs.
-  pi-open-tui = final.fetchFromGitHub {
-    name = "pi-open-tui-0.4.0";
-    owner = "OldSuns";
-    repo = "pi-open-tui";
-    rev = "7bf1a00d19ef90a786059562fe61e4551a3f83c0";
-    hash = "sha256-yaE9l4JWH/TzTjH/AuLtv3WOcxHBAWDPIEKBw4zKsO8=";
-  };
-
-  # Runtime imports are supplied by Pi; no npm install or duplicate peers needed.
-  pi-web-search = final.fetchzip {
-    name = "pi-web-search-1.7.0";
-    url = "https://registry.npmjs.org/pi-web-search/-/pi-web-search-1.7.0.tgz";
-    hash = "sha256-8HgICeK/HB07pLb+KRpB6kxIRW9Vc8s0VcJmtutuKr8=";
-  };
-
   rkdeveloptool-gui = final.callPackage ./rkdeveloptool-gui.nix { theme = defaultTheme; };
 
   # Wrap the cached QQ binary for Wayland + native IME without repacking upstream artifacts.
