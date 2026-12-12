@@ -94,17 +94,19 @@ in
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
           ];
         };
-        gc = {
-          automatic = lib.mkDefault true;
-          dates = lib.mkDefault "weekly";
-          options = lib.mkDefault "--delete-older-than 30d";
-        };
       };
 
       programs.nh = {
         enable = true;
         flake = user.flakePath;
+        clean = {
+          enable = lib.mkDefault true;
+          dates = lib.mkDefault "weekly";
+          extraArgs = lib.mkDefault "--keep-since 14d --keep 5";
+        };
       };
+
+      programs.zsh.enable = true;
 
       environment.systemPackages = [
         pkgs.git
@@ -147,7 +149,7 @@ in
       boot.loader = {
         systemd-boot = {
           enable = true;
-          configurationLimit = 5;
+          configurationLimit = 10;
         };
         efi.canTouchEfiVariables = true;
         timeout = 5;
@@ -175,12 +177,16 @@ in
         priority = 100;
       };
       swapDevices = [ ];
+      boot.kernel.sysctl = {
+        "vm.swappiness" = 180;
+        "vm.watermark_boost_factor" = 0;
+        "vm.watermark_scale_factor" = 125;
+        "vm.page-cluster" = 0;
+      };
     })
 
-    # Shared development registration and CLI tools (Zsh/Starship/Yazi/Nixvim live under modules/home/).
+    # Shared development tools (Zsh/Starship/Yazi/Nixvim live under modules/home/).
     (lib.mkIf config.my.dev.enable {
-      programs.zsh.enable = true;
-
       programs.direnv = {
         enable = true;
         nix-direnv.enable = true;
@@ -214,6 +220,7 @@ in
         nix-output-monitor
         lua-language-server
         stylua
+        prettier
         # Core CLI utilities shared across hosts.
         git-lfs
         lazygit

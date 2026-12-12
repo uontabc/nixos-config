@@ -43,28 +43,28 @@
                 "@root" = {
                   mountpoint = "/";
                   mountOptions = [
-                    "compress=zstd"
+                    "compress-force=zstd"
                     "noatime"
                   ];
                 };
                 "@nix" = {
                   mountpoint = "/nix";
                   mountOptions = [
-                    "compress=zstd"
+                    "compress-force=zstd"
                     "noatime"
                   ];
                 };
                 "@persist" = {
                   mountpoint = "/persist";
                   mountOptions = [
-                    "compress=zstd"
+                    "compress-force=zstd"
                     "noatime"
                   ];
                 };
                 "@log" = {
                   mountpoint = "/var/log";
                   mountOptions = [
-                    "compress=zstd"
+                    "compress-force=zstd"
                     "noatime"
                   ];
                 };

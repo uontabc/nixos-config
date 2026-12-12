@@ -8,7 +8,9 @@ let
   theme = osConfig.my.theme;
 
   editor = pkgs.vscode-with-extensions.override {
-    vscode = pkgs.vscode;
+    vscode = pkgs.vscode.override {
+      commandLineArgs = "--enable-wayland-ime --wayland-text-input-version=3";
+    };
     vscodeExtensions = with pkgs.vscode-extensions; [
       enkia.tokyo-night
       jnoortheen.nix-ide

@@ -114,26 +114,34 @@ let
       --align=mid,mid
   '';
 
-  windowMoveMaps = lib.concatMap (dir: [
-    {
-      mode = "n";
-      key = "<C-${dir}>";
-      action = "<C-w>${dir}";
-      options = {
-        silent = true;
-        desc = "切换到相邻窗口";
-      };
-    }
-    {
-      mode = "n";
-      key = "<leader>w${dir}";
-      action = "<C-w>${dir}";
-      options = {
-        silent = true;
-        desc = "切换到相邻窗口";
-      };
-    }
-  ]) [ "h" "j" "k" "l" ];
+  windowMoveMaps =
+    lib.concatMap
+      (dir: [
+        {
+          mode = "n";
+          key = "<C-${dir}>";
+          action = "<C-w>${dir}";
+          options = {
+            silent = true;
+            desc = "切换到相邻窗口";
+          };
+        }
+        {
+          mode = "n";
+          key = "<leader>w${dir}";
+          action = "<C-w>${dir}";
+          options = {
+            silent = true;
+            desc = "切换到相邻窗口";
+          };
+        }
+      ])
+      [
+        "h"
+        "j"
+        "k"
+        "l"
+      ];
 
   map = mode: key: action: desc: {
     inherit mode key action;
@@ -166,31 +174,35 @@ in
     globals = {
       mapleader = " ";
       maplocalleader = "\\";
-    }
-    // lib.optionalAttrs isWsl {
-      clipboard = {
-        name = "Windows";
-        copy = {
-          "+" = [ "/mnt/c/Windows/System32/clip.exe" ];
-          "*" = [ "/mnt/c/Windows/System32/clip.exe" ];
-        };
-        paste = {
-          "+" = [
-            "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
-            "-NoProfile"
-            "-Command"
-            "Get-Clipboard -Raw"
-          ];
-          "*" = [
-            "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
-            "-NoProfile"
-            "-Command"
-            "Get-Clipboard -Raw"
-          ];
-        };
-        cache_enabled = 0;
-      };
     };
+
+    # On WSL, prefer WSLg's native wl-clipboard when available and fall back to Windows interop otherwise.
+    extraConfigLuaPre = lib.mkIf isWsl ''
+      if (vim.env.WAYLAND_DISPLAY == nil or vim.env.WAYLAND_DISPLAY == "") or vim.fn.executable("wl-copy") == 0 then
+        vim.g.clipboard = {
+          name = "Windows",
+          copy = {
+            ["+"] = { "/mnt/c/Windows/System32/clip.exe" },
+            ["*"] = { "/mnt/c/Windows/System32/clip.exe" },
+          },
+          paste = {
+            ["+"] = {
+              "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+              "-NoProfile",
+              "-Command",
+              [[(Get-Clipboard -Raw) -replace "`r", ""]],
+            },
+            ["*"] = {
+              "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+              "-NoProfile",
+              "-Command",
+              [[(Get-Clipboard -Raw) -replace "`r", ""]],
+            },
+          },
+          cache_enabled = 0,
+        }
+      end
+    '';
 
     opts = {
       background = theme.style;
@@ -271,7 +283,7 @@ in
       '';
     };
 
-    # Baseline Lua/Nix servers live in modules/core/dev.nix; other servers resolve from project devShells.
+    # Baseline Lua/Nix servers live in modules/core/default.nix; other servers resolve from project devShells.
     lsp = {
       servers = {
         "*" = {
@@ -719,7 +731,7 @@ in
       blink-cmp = {
         enable = true;
         settings = {
-          fuzzy.implementation = "lua";
+          fuzzy.implementation = "prefer_rust";
           keymap = {
             preset = "enter";
             "<C-space>" = [
@@ -947,7 +959,10 @@ in
       (nmap "<leader>we" "<C-w>=" "Equal · 均分窗口")
       (nmap "<leader>qq" "<cmd>confirm qall<cr>" "退出 Neovim（未保存时询问）")
 
-      (map [ "n" "x" ] "<leader>cf" (raw "function() require('conform').format({ async = true, lsp_format = 'fallback' }) end") "Format · 格式化文件 / 选区")
+      (map [ "n" "x" ] "<leader>cf"
+        (raw "function() require('conform').format({ async = true, lsp_format = 'fallback' }) end")
+        "Format · 格式化文件 / 选区"
+      )
       (nmap "<leader>cd" (raw "vim.diagnostic.open_float") "查看当前行诊断")
       (nmap "<leader>cl" "<cmd>checkhealth vim.lsp<cr>" "检查语言服务器状态")
       (nmap "<leader>xx" (raw "Snacks.picker.diagnostics") "工作区诊断")
@@ -965,11 +980,24 @@ in
       (map [ "n" "t" ] "<C-_>" (raw "function() Snacks.terminal.toggle() end") "打开 / 隐藏终端")
       (nmap "<leader>tt" (raw "function() Snacks.terminal.toggle() end") "打开 / 隐藏终端")
 
-      (nmap "<leader>uw" (raw ''function() vim.wo.wrap = not vim.wo.wrap; vim.notify("自动折行: " .. (vim.wo.wrap and "开启" or "关闭")) end'') "Wrap · 切换自动折行")
-      (nmap "<leader>un" (raw "function() vim.wo.relativenumber = not vim.wo.relativenumber end") "Number · 切换相对行号")
-      (nmap "<leader>uf" (raw ''function() vim.b.autoformat = not vim.b.autoformat; vim.notify("当前文件保存时格式化: " .. (vim.b.autoformat and "开启" or "关闭")) end'') "Format · 切换当前文件自动格式化")
-      (nmap "<leader>ud" (raw "function() vim.diagnostic.enable(not vim.diagnostic.is_enabled()) end") "Diagnostics · 切换诊断显示")
-      (nmap "<leader>uh" (raw "function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }), { bufnr = 0 }) end") "Hints · 切换类型提示")
+      (nmap "<leader>uw"
+        (raw ''function() vim.wo.wrap = not vim.wo.wrap; vim.notify("自动折行: " .. (vim.wo.wrap and "开启" or "关闭")) end'')
+        "Wrap · 切换自动折行"
+      )
+      (nmap "<leader>un" (raw "function() vim.wo.relativenumber = not vim.wo.relativenumber end")
+        "Number · 切换相对行号"
+      )
+      (nmap "<leader>uf"
+        (raw ''function() vim.b.autoformat = not vim.b.autoformat; vim.notify("当前文件保存时格式化: " .. (vim.b.autoformat and "开启" or "关闭")) end'')
+        "Format · 切换当前文件自动格式化"
+      )
+      (nmap "<leader>ud" (raw "function() vim.diagnostic.enable(not vim.diagnostic.is_enabled()) end")
+        "Diagnostics · 切换诊断显示"
+      )
+      (nmap "<leader>uh"
+        (raw "function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }), { bufnr = 0 }) end")
+        "Hints · 切换类型提示"
+      )
     ]
     ++ windowMoveMaps;
   };

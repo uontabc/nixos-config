@@ -23,16 +23,17 @@
     interop.includePath = false;
     startMenuLaunchers = false;
     wslConf.interop.appendWindowsPath = false;
-    wslConf.automount.options = "metadata,uid=1000,gid=100,umask=022";
+    wslConf.automount.options = "metadata,uid=${toString config.my.user.uid},gid=100,umask=022";
   };
 
   # NixOS-WSL mounts the Windows NVIDIA driver under /run/opengl-driver/lib.
   hardware.graphics.enable = true;
-  environment.sessionVariables.LD_LIBRARY_PATH = "/run/opengl-driver/lib";
 
   environment.systemPackages = [
     # Keep Zellij opt-in without automatic shell startup.
     pkgs.zellij
+    # Native Wayland clipboard bridge for WSLg (avoids slow PowerShell clipboard calls in Neovim).
+    pkgs.wl-clipboard
     (pkgs.writeShellScriptBin "nvidia-smi" ''
       export LD_LIBRARY_PATH=/usr/lib/wsl/lib:${lib.makeLibraryPath [ pkgs.stdenv.cc.cc ]}
       exec ${pkgs.glibc}/lib/ld-linux-x86-64.so.2 /usr/lib/wsl/lib/nvidia-smi "$@"

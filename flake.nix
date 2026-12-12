@@ -108,7 +108,14 @@
           };
 
           packages = {
-            inherit (pkgs) fcitx5-deepinlike-theme rkdeveloptool-gui;
+            inherit (pkgs) fcitx5-themes-candlelight rkdeveloptool-gui;
+          };
+
+          checks = {
+            formatting = pkgs.runCommand "check-nixfmt" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+              find ${self} -name '*.nix' -exec nixfmt --check {} +
+              touch "$out"
+            '';
           };
 
           apps = {

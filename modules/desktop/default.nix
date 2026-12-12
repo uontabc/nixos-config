@@ -14,7 +14,7 @@ let
 
   # GTK 2 has no CSS support; expose the shared theme palette via gtkrc for legacy apps.
   gtk2Theme = pkgs.writeTextDir "share/themes/${theme.gtkName}/gtk-2.0/gtkrc" ''
-    gtk-color-scheme = "fg_color:${c.text}\nbg_color:${c.base}\ntext_color:${c.text}\nbase_color:${c.base}\nselected_fg_color:${c.base}\nselected_bg_color:${c.blue}\ninsensitive_fg_color:${c.subtext0}\ninsensitive_bg_color:${c.surface0}"
+    gtk-color-scheme = "fg_color:${c.text}\nbg_color:${c.base}\ntext_color:${c.text}\nbase_color:${c.base}\nselected_fg_color:${c.base}\nselected_bg_color:${theme.accent}\ninsensitive_fg_color:${c.subtext0}\ninsensitive_bg_color:${c.surface0}"
     style "${theme.name}" {
       fg[NORMAL] = "${c.text}"
       fg[ACTIVE] = "${c.text}"
@@ -24,7 +24,7 @@ let
       bg[NORMAL] = "${c.base}"
       bg[ACTIVE] = "${c.surface0}"
       bg[PRELIGHT] = "${c.surface0}"
-      bg[SELECTED] = "${c.blue}"
+      bg[SELECTED] = "${theme.accent}"
       bg[INSENSITIVE] = "${c.surface0}"
       text[NORMAL] = "${c.text}"
       text[ACTIVE] = "${c.text}"
@@ -34,7 +34,7 @@ let
       base[NORMAL] = "${c.base}"
       base[ACTIVE] = "${c.surface0}"
       base[PRELIGHT] = "${c.surface0}"
-      base[SELECTED] = "${c.blue}"
+      base[SELECTED] = "${theme.accent}"
       base[INSENSITIVE] = "${c.surface0}"
     }
     class "*" style "${theme.name}"
@@ -52,7 +52,19 @@ in
   options.my.desktop = {
     enable = lib.mkEnableOption "desktop foundation (PipeWire, fonts, Fcitx5, Polkit, portals, and theming)";
     greetd.enable = lib.mkEnableOption "greetd login manager with tuigreet";
-    niri.enable = lib.mkEnableOption "Niri Wayland compositor via niri-flake";
+    niri = {
+      enable = lib.mkEnableOption "Niri Wayland compositor via niri-flake";
+      outputs = lib.mkOption {
+        type = lib.types.attrsOf lib.types.anything;
+        default = { };
+        description = "Host-specific Niri output settings (programs.niri.settings.outputs).";
+      };
+      kanshiProfiles = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+        description = "Host-specific kanshi display profiles (services.kanshi.settings).";
+      };
+    };
     apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Ghostty, Telegram, QQ, OBS, RKDevelopTool)";
     gaming.enable = lib.mkEnableOption "Steam, Gamescope, and compatibility tools";
   };
@@ -128,7 +140,7 @@ in
         fcitx5 = {
           waylandFrontend = true;
           addons = [
-            pkgs.fcitx5-deepinlike-theme
+            pkgs.fcitx5-themes-candlelight
             (pkgs.fcitx5-rime.override {
               rimeDataPkgs = with pkgs; [
                 rime-data
@@ -162,15 +174,18 @@ in
       services.gnome.gnome-keyring.enable = true;
       services.gvfs.enable = true;
       services.udisks2.enable = true;
-      qt.enable = true;
+      qt = {
+        enable = true;
+        platformTheme = "qt5ct";
+      };
 
       environment.systemPackages = with pkgs; [
         gtk2Theme
         adw-gtk3
         tela-icon-theme
         bibata-cursors
-        fcitx5-deepinlike-theme
         lxqt.lxqt-policykit
+        pavucontrol
         xdg-terminal-exec
         xdg-utils
         brightnessctl
@@ -178,7 +193,6 @@ in
       ];
 
       environment.sessionVariables = {
-        TERMINAL = "ghostty";
         XCURSOR_THEME = theme.cursorName;
         XCURSOR_SIZE = toString theme.cursorSize;
         NIXOS_OZONE_WL = "1";
@@ -244,6 +258,8 @@ in
     # Desktop GUI applications (VS Code is bundled alongside its user settings in modules/home/desktop/vscode.nix).
     (lib.mkIf cfg.apps.enable {
       programs.obs-studio.enable = true;
+
+      environment.sessionVariables.TERMINAL = "ghostty";
 
       environment.systemPackages = [
         inputs.zen-browser.packages.${system}.beta

@@ -9,7 +9,8 @@ let
   virsh = "${config.virtualisation.libvirtd.package}/bin/virsh --connect qemu:///system";
 in
 {
-  options.my.services.virt.enable = lib.mkEnableOption "KVM/QEMU, libvirt, virt-manager, and AMD VFIO host setup";
+  options.my.services.virt.enable =
+    lib.mkEnableOption "KVM/QEMU, libvirt, virt-manager, and AMD VFIO host setup";
 
   config = lib.mkIf cfg.enable {
     programs.virt-manager.enable = true;
@@ -39,16 +40,13 @@ in
     environment.sessionVariables.LIBVIRT_DEFAULT_URI = "qemu:///system";
 
     # Prepare PCI passthrough without claiming the desktop's GPU at boot.
-    boot.kernelParams = [
-      "amd_iommu=on"
-      "iommu=pt"
-    ];
+    boot.kernelParams = [ "iommu=pt" ];
     boot.kernelModules = [
-      "kvm-amd"
       "vfio"
       "vfio_iommu_type1"
       "vfio_pci"
-    ];
+    ]
+    ++ lib.optional config.my.hardware.amd.enable "kvm-amd";
 
     # Restrict guest bridge access to DNS and DHCP.
     networking.firewall.interfaces.virbr0 = {
@@ -61,6 +59,8 @@ in
 
     systemd.tmpfiles.rules = [
       "d /var/lib/libvirt/images 2770 qemu-libvirtd libvirtd - -"
+      # Disable Btrfs CoW on new VM disk images to avoid write amplification and fragmentation.
+      "h /var/lib/libvirt/images - - - - +C"
     ];
 
     # Ensure the default NAT network and storage pool exist and autostart cleanly.

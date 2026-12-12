@@ -14,7 +14,12 @@ let
   brightnessctl = lib.getExe pkgs.brightnessctl;
   playerctl = lib.getExe pkgs.playerctl;
   swaylock = lib.getExe pkgs.swaylock-effects;
+  pgrep = "${pkgs.procps}/bin/pgrep";
+  lockIfUnlocked = "${pkgs.bash}/bin/sh -c '${pgrep} -x swaylock >/dev/null || exec ${swaylock} -f'";
   niriBin = "${osConfig.programs.niri.package}/bin/niri";
+  niriEnabled = osConfig.my.desktop.niri.enable;
+  appsEnabled = osConfig.my.desktop.apps.enable;
+  kanshiProfiles = osConfig.my.desktop.niri.kanshiProfiles;
 
   workspaceBinds = builtins.listToAttrs (
     lib.concatMap (
@@ -36,23 +41,26 @@ let
   );
 in
 {
-  home.packages = with pkgs; [
-    ashell
-    fuzzel
-    swaylock-effects
-    swaybg
-  ];
+  home.packages = lib.mkIf niriEnabled (
+    with pkgs;
+    [
+      ashell
+      fuzzel
+      swaylock-effects
+      swaybg
+    ]
+  );
 
-  services.swayidle = lib.mkIf osConfig.my.desktop.niri.enable {
+  services.swayidle = lib.mkIf niriEnabled {
     enable = true;
     events = {
-      before-sleep = "${swaylock} -f";
-      lock = "${swaylock} -f";
+      before-sleep = lockIfUnlocked;
+      lock = lockIfUnlocked;
     };
     timeouts = [
       {
         timeout = 300;
-        command = "${swaylock} -f";
+        command = lockIfUnlocked;
       }
       {
         timeout = 420;
@@ -61,66 +69,14 @@ in
     ];
   };
 
-  # Manage external/laptop display switching without overriding Niri's modes or scale.
-  services.kanshi = lib.mkIf osConfig.my.desktop.niri.enable {
+  # Manage host-defined external/laptop display switching without overriding Niri's modes or scale.
+  services.kanshi = lib.mkIf (niriEnabled && kanshiProfiles != [ ]) {
     enable = true;
-    settings = [
-      {
-        profile = {
-          name = "docked";
-          outputs = [
-            {
-              criteria = "eDP-1";
-              status = "disable";
-            }
-            {
-              criteria = "*";
-              status = "enable";
-            }
-          ];
-        };
-      }
-      {
-        profile = {
-          name = "laptop";
-          outputs = [
-            {
-              criteria = "eDP-1";
-              status = "enable";
-            }
-          ];
-        };
-      }
-    ];
+    settings = kanshiProfiles;
   };
 
-  programs.niri.settings = lib.mkIf osConfig.my.desktop.niri.enable {
-    outputs = {
-      "DP-1" = {
-        mode = {
-          width = 2560;
-          height = 1440;
-          refresh = 210.001;
-        };
-        scale = 1.0;
-        position = {
-          x = 0;
-          y = 0;
-        };
-      };
-      "eDP-1" = {
-        mode = {
-          width = 2560;
-          height = 1600;
-          refresh = 240.0;
-        };
-        scale = 1.5;
-        position = {
-          x = 2560;
-          y = 0;
-        };
-      };
-    };
+  programs.niri.settings = lib.mkIf niriEnabled {
+    outputs = osConfig.my.desktop.niri.outputs;
 
     input = {
       keyboard = {
@@ -343,82 +299,136 @@ in
       // workspaceBinds;
   };
 
-  xdg.configFile = {
-    "ashell/config.toml".source = (pkgs.formats.toml { }).generate "ashell-config.toml" {
-      logging.level = "warn";
-      position = "Top";
-      outputs = "All";
-      modules = {
-        left = [ "Workspaces" ];
-        center = [ "WindowTitle" ];
-        right = [
-          "SystemInfo"
-          "Notifications"
-          [
-            "Clock"
-            "Privacy"
-            "Settings"
-          ]
-        ];
+  xdg.configFile = lib.mkMerge [
+    (lib.mkIf niriEnabled {
+      "ashell/config.toml".source = (pkgs.formats.toml { }).generate "ashell-config.toml" {
+        logging.level = "warn";
+        position = "Top";
+        outputs = "All";
+        modules = {
+          left = [ "Workspaces" ];
+          center = [ "WindowTitle" ];
+          right = [
+            "SystemInfo"
+            "Notifications"
+            [
+              "Clock"
+              "Privacy"
+              "Settings"
+            ]
+          ];
+        };
+        workspaces.visibility_mode = "MonitorSpecific";
+        notifications = {
+          toast = true;
+          toast_timeout = 5000;
+          show_bodies = true;
+        };
+        osd = {
+          enabled = true;
+          show_volume_percentage = true;
+          show_brightness_percentage = true;
+        };
+        appearance = {
+          font_name = theme.fonts.sans;
+          bar.surface = "transparent";
+          background_color = theme.bg;
+          primary_color = theme.accent;
+          success_color = c.green;
+          warning_color = c.yellow;
+          danger_color = c.red;
+          text_color = theme.fg;
+        };
       };
-      workspaces.visibility_mode = "MonitorSpecific";
-      notifications = {
-        toast = true;
-        toast_timeout = 5000;
-        show_bodies = true;
-      };
-      osd = {
-        enabled = true;
-        show_volume_percentage = true;
-        show_brightness_percentage = true;
-      };
-      appearance = {
-        font_name = theme.fonts.sans;
-        bar.surface = "transparent";
-        background_color = theme.bg;
-        primary_color = theme.accent;
-        success_color = c.green;
-        warning_color = c.yellow;
-        danger_color = c.red;
-        text_color = theme.fg;
-      };
-    };
 
-    "ghostty/config.ghostty".text = ''
-      theme = ${theme.name}
-      font-family = ${theme.fonts.mono}
-      font-family = ${theme.fonts.cjkMono}
-      font-family = ${theme.fonts.symbols}
-      font-size = ${toString (theme.fonts.size + 2)}
-      # Preserve Chinese glyphs and Nerd Font icons without altering Latin text.
-      font-codepoint-map = U+2E80-U+303F,U+31C0-U+31EF,U+3400-U+4DBF,U+4E00-U+9FFF,U+F900-U+FAFF,U+FE10-U+FE1F,U+FE30-U+FE4F,U+FF00-U+FFEF,U+20000-U+2FA1F,U+30000-U+323AF=${theme.fonts.cjkMono}
-      font-codepoint-map = U+E000-U+F8FF,U+F0000-U+FFFFD=${theme.fonts.symbols}
-      window-padding-x = 12
-      window-padding-y = 12
-      window-decoration = none
-      window-show-tab-bar = never
-      background-opacity = 1
-      unfocused-split-opacity = 1
-      confirm-close-surface = false
+      "fuzzel/fuzzel.ini".text = ''
+        [main]
+        font=${theme.fonts.sans}:size=${toString theme.fonts.size}
+        icon-theme=${theme.icons}
+        terminal=ghostty
+        prompt="> "
+        width=38
+        horizontal-pad=16
+        vertical-pad=12
+        inner-pad=8
 
-      keybind = ctrl+shift+o=new_split:right
-      keybind = ctrl+shift+e=new_split:down
-      keybind = ctrl+alt+h=goto_split:left
-      keybind = ctrl+alt+j=goto_split:down
-      keybind = ctrl+alt+k=goto_split:up
-      keybind = ctrl+alt+l=goto_split:right
-      keybind = ctrl+alt+left=goto_split:left
-      keybind = ctrl+alt+down=goto_split:down
-      keybind = ctrl+alt+up=goto_split:up
-      keybind = ctrl+alt+right=goto_split:right
-      keybind = ctrl+alt+tab=goto_split:next
-      keybind = ctrl+shift+enter=toggle_split_zoom
-      keybind = ctrl+t=next_tab
-      keybind = ctrl+shift+t=new_tab
-    '';
+        [colors]
+        background=${stripHash theme.bg}f2
+        text=${stripHash theme.fg}ff
+        prompt=${stripHash theme.accent}ff
+        placeholder=${stripHash c.subtext0}ff
+        input=${stripHash theme.fg}ff
+        match=${stripHash theme.accent}ff
+        selection=${stripHash theme.surface}ff
+        selection-text=${stripHash theme.fg}ff
+        selection-match=${stripHash theme.accent}ff
+        border=${stripHash theme.accent}ff
 
-    "ghostty/themes/${theme.name}".text =
-      ''
+        [border]
+        width=2
+        radius=10
+      '';
+
+      "swaylock/config".text = ''
+        color=${stripHash theme.bg}
+        font=${theme.fonts.sans}
+        indicator-radius=96
+        indicator-thickness=8
+        inside-color=${stripHash theme.surface}ee
+        inside-clear-color=${stripHash theme.surface}ee
+        inside-ver-color=${stripHash theme.surface}ee
+        inside-wrong-color=${stripHash theme.surface}ee
+        ring-color=${stripHash theme.border}ff
+        ring-clear-color=${stripHash c.yellow}ff
+        ring-ver-color=${stripHash theme.accent}ff
+        ring-wrong-color=${stripHash c.red}ff
+        key-hl-color=${stripHash theme.accent}ff
+        bs-hl-color=${stripHash c.red}ff
+        line-color=00000000
+        separator-color=00000000
+        text-color=${stripHash theme.fg}ff
+        text-clear-color=${stripHash theme.fg}ff
+        text-ver-color=${stripHash theme.fg}ff
+        text-wrong-color=${stripHash c.red}ff
+        show-failed-attempts
+      '';
+    })
+
+    (lib.mkIf appsEnabled {
+      "ghostty/config.ghostty".text = ''
+        theme = ${theme.name}
+        font-family = ${theme.fonts.mono}
+        font-family = ${theme.fonts.cjkMono}
+        font-family = ${theme.fonts.symbols}
+        font-size = ${toString (theme.fonts.size + 2)}
+        # Preserve Chinese glyphs and Nerd Font icons without altering Latin text.
+        font-codepoint-map = U+2E80-U+303F,U+31C0-U+31EF,U+3400-U+4DBF,U+4E00-U+9FFF,U+F900-U+FAFF,U+FE10-U+FE1F,U+FE30-U+FE4F,U+FF00-U+FFEF,U+20000-U+2FA1F,U+30000-U+323AF=${theme.fonts.cjkMono}
+        font-codepoint-map = U+E000-U+F8FF,U+F0000-U+FFFFD=${theme.fonts.symbols}
+        window-padding-x = 12
+        window-padding-y = 12
+        window-decoration = none
+        window-show-tab-bar = never
+        background-opacity = 1
+        unfocused-split-opacity = 1
+        confirm-close-surface = false
+
+        keybind = ctrl+shift+o=new_split:right
+        keybind = ctrl+shift+e=new_split:down
+        keybind = ctrl+alt+h=goto_split:left
+        keybind = ctrl+alt+j=goto_split:down
+        keybind = ctrl+alt+k=goto_split:up
+        keybind = ctrl+alt+l=goto_split:right
+        keybind = ctrl+alt+left=goto_split:left
+        keybind = ctrl+alt+down=goto_split:down
+        keybind = ctrl+alt+up=goto_split:up
+        keybind = ctrl+alt+right=goto_split:right
+        keybind = ctrl+alt+tab=goto_split:next
+        keybind = ctrl+shift+enter=toggle_split_zoom
+        keybind = ctrl+t=next_tab
+        keybind = ctrl+shift+t=new_tab
+      '';
+
+      "ghostty/themes/${theme.name}".text = ''
         background = ${c.base}
         foreground = ${c.text}
         cursor-color = ${c.text}
@@ -431,57 +441,6 @@ in
         builtins.genList (i: "palette = ${toString i}=${builtins.elemAt theme.ansi i}") 16
       )
       + "\n";
-
-    "fuzzel/fuzzel.ini".text = ''
-      [main]
-      font=${theme.fonts.sans}:size=${toString theme.fonts.size}
-      icon-theme=${theme.icons}
-      terminal=ghostty
-      prompt="> "
-      width=38
-      horizontal-pad=16
-      vertical-pad=12
-      inner-pad=8
-
-      [colors]
-      background=${stripHash theme.bg}f2
-      text=${stripHash theme.fg}ff
-      prompt=${stripHash theme.accent}ff
-      placeholder=${stripHash c.subtext0}ff
-      input=${stripHash theme.fg}ff
-      match=${stripHash theme.accent}ff
-      selection=${stripHash theme.surface}ff
-      selection-text=${stripHash theme.fg}ff
-      selection-match=${stripHash theme.accent}ff
-      border=${stripHash theme.accent}ff
-
-      [border]
-      width=2
-      radius=10
-    '';
-
-    "swaylock/config".text = ''
-      color=${stripHash theme.bg}
-      font=${theme.fonts.sans}
-      indicator-radius=96
-      indicator-thickness=8
-      inside-color=${stripHash theme.surface}ee
-      inside-clear-color=${stripHash theme.surface}ee
-      inside-ver-color=${stripHash theme.surface}ee
-      inside-wrong-color=${stripHash theme.surface}ee
-      ring-color=${stripHash theme.border}ff
-      ring-clear-color=${stripHash c.yellow}ff
-      ring-ver-color=${stripHash theme.accent}ff
-      ring-wrong-color=${stripHash c.red}ff
-      key-hl-color=${stripHash theme.accent}ff
-      bs-hl-color=${stripHash c.red}ff
-      line-color=00000000
-      separator-color=00000000
-      text-color=${stripHash theme.fg}ff
-      text-clear-color=${stripHash theme.fg}ff
-      text-ver-color=${stripHash theme.fg}ff
-      text-wrong-color=${stripHash c.red}ff
-      show-failed-attempts
-    '';
-  };
+    })
+  ];
 }

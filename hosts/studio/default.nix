@@ -24,7 +24,63 @@
     desktop = {
       enable = true;
       greetd.enable = true;
-      niri.enable = true;
+      niri = {
+        enable = true;
+        outputs = {
+          "DP-1" = {
+            mode = {
+              width = 2560;
+              height = 1440;
+              refresh = 210.001;
+            };
+            scale = 1.0;
+            position = {
+              x = 0;
+              y = 0;
+            };
+          };
+          "eDP-1" = {
+            mode = {
+              width = 2560;
+              height = 1600;
+              refresh = 240.0;
+            };
+            scale = 1.5;
+            position = {
+              x = 2560;
+              y = 0;
+            };
+          };
+        };
+        kanshiProfiles = [
+          {
+            profile = {
+              name = "docked";
+              outputs = [
+                {
+                  criteria = "eDP-1";
+                  status = "disable";
+                }
+                {
+                  criteria = "DP-1";
+                  status = "enable";
+                }
+              ];
+            };
+          }
+          {
+            profile = {
+              name = "laptop";
+              outputs = [
+                {
+                  criteria = "eDP-1";
+                  status = "enable";
+                }
+              ];
+            };
+          }
+        ];
+      };
       apps.enable = true;
       gaming.enable = true;
     };

@@ -54,7 +54,7 @@ nh clean all --keep 5
 2. 分区、创建 Btrfs 子卷（`@root`、`@nix`、`@persist`、`@log` 与只读空快照 `@root-blank`）并挂载到 `/mnt`：
 
    ```sh
-   sudo nix --experimental-features "nix-command flakes" run github:nix-community/disko/latest -- \
+   sudo nix --experimental-features "nix-command flakes" run .#disko -- \
      --mode destroy,format,mount ./hosts/studio/disko.nix
    findmnt -R /mnt
    ```

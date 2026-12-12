@@ -48,10 +48,12 @@ let
     mantle = "#16161e";
     crust = "#15161e";
   };
-  mkStr = default: description: lib.mkOption {
-    type = lib.types.str;
-    inherit default description;
-  };
+  mkStr =
+    default: description:
+    lib.mkOption {
+      type = lib.types.str;
+      inherit default description;
+    };
 in
 {
   options.my.theme = {
@@ -88,7 +90,7 @@ in
       };
     };
     gtkName = mkStr "Tokyo-Night" "Generated GTK 2 theme name.";
-    fcitxName = mkStr "deepinExp-dark" "Fcitx5 ClassicUI theme name.";
+    fcitxName = mkStr "macOS-dark" "Fcitx5 ClassicUI theme name.";
     cursorName = mkStr "Bibata-Modern-Classic" "Xcursor theme name.";
     cursorSize = lib.mkOption {
       type = lib.types.int;

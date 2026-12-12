@@ -37,10 +37,15 @@ let
         target="$config_home/${path}"
         stamp="$state_home/hm-writable/${slug}.source"
         if [[ ! -e "$target" || -L "$target" || "$(cat "$stamp" 2>/dev/null || true)" != "${source}" ]]; then
+          if [[ -f "$target" && ! -L "$target" ]]; then
+            run cp -f "$target" "$target.hm-bak"
+          fi
           run rm -f "$target"
           run ${pkgs.coreutils}/bin/install -Dm600 "${source}" "$target"
           run mkdir -p "$(dirname "$stamp")"
-          printf '%s' "${source}" > "$stamp"
+          if [[ -z "''${DRY_RUN:-}" ]]; then
+            printf '%s' "${source}" > "$stamp"
+          fi
         fi
       ''
     ) config.my.writableConfig
@@ -86,14 +91,16 @@ in
         "INTERACTIVE_COMMENTS"
       ];
       shellAliases = {
+        v = "nvim";
+        ".." = "cd ..";
+        dev = "nix develop -c zsh";
+      }
+      // lib.optionalAttrs osConfig.my.dev.enable {
         ls = "eza --group-directories-first";
         ll = "eza -lh --group-directories-first --git";
         la = "eza -lah --group-directories-first --git";
         cat = "bat --paging=never";
-        v = "nvim";
         lg = "lazygit";
-        ".." = "cd ..";
-        dev = "nix develop -c zsh";
       };
       initContent = ''
         mkdir -p ${lib.escapeShellArg historyDir}

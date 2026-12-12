@@ -68,9 +68,18 @@ in
           fi
 
           if [[ -e /btrfs_tmp/@root ]]; then
+            # Drop ephemeral /tmp contents before archiving @root so build artifacts don't linger in old_roots.
+            rm -rf /btrfs_tmp/@root/tmp/* /btrfs_tmp/@root/tmp/.[!.]* /btrfs_tmp/@root/tmp/..?* 2>/dev/null || true
+
             mkdir -p /btrfs_tmp/old_roots
-            timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/@root)" "+%Y-%m-%-d_%H:%M:%S")
-            mv /btrfs_tmp/@root "/btrfs_tmp/old_roots/$timestamp"
+            timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/@root)" "+%Y-%m-%d_%H:%M:%S")
+            dest="/btrfs_tmp/old_roots/$timestamp"
+            suffix=1
+            while [[ -e "$dest" ]]; do
+              dest="/btrfs_tmp/old_roots/''${timestamp}_''${suffix}"
+              suffix=$((suffix + 1))
+            done
+            mv -T /btrfs_tmp/@root "$dest"
           fi
 
           delete_subvolume_recursively() {
@@ -127,7 +136,13 @@ in
           "/var/lib/systemd"
           "/var/lib/upower"
         ]
-        ++ lib.optional config.virtualisation.libvirtd.enable "/var/lib/libvirt";
+        ++ lib.optional config.virtualisation.libvirtd.enable "/var/lib/libvirt"
+        ++ lib.optional config.my.desktop.greetd.enable {
+          directory = "/var/cache/tuigreet";
+          user = "greeter";
+          group = "greeter";
+          mode = "0755";
+        };
 
         files = [
           {
@@ -180,7 +195,11 @@ in
           ".config/gh"
           ".config/obs-studio"
           ".zen"
-        ];
+        ]
+        ++ lib.optional (lib.elem "antigravity-cli" config.my.llmAgents) {
+          directory = ".gemini";
+          mode = "0700";
+        };
       };
     };
 

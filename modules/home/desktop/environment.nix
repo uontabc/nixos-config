@@ -1,10 +1,84 @@
-{ lib, osConfig, ... }:
+{
+  config,
+  lib,
+  osConfig,
+  ...
+}:
 let
   theme = osConfig.my.theme;
   c = theme.colors;
   isDark = theme.style == "dark";
   adwTheme = if isDark then "adw-gtk3-dark" else "adw-gtk3";
   accentFg = if isDark then c.base else "#ffffff";
+  appsEnabled = osConfig.my.desktop.apps.enable;
+
+  mkQtPalette =
+    {
+      text,
+      highlight,
+      highlightedText,
+    }:
+    lib.concatStringsSep ", " [
+      text # 0: WindowText
+      c.surface0 # 1: Button
+      c.surface2 # 2: Light
+      c.surface1 # 3: Midlight
+      c.crust # 4: Dark
+      c.overlay0 # 5: Mid
+      text # 6: Text
+      c.text # 7: BrightText
+      text # 8: ButtonText
+      c.mantle # 9: Base
+      c.base # 10: Window
+      c.crust # 11: Shadow
+      highlight # 12: Highlight
+      highlightedText # 13: HighlightedText
+      c.sky # 14: Link
+      c.mauve # 15: LinkVisited
+      c.surface0 # 16: AlternateBase
+      c.base # 17: NoRole
+      c.surface1 # 18: ToolTipBase
+      c.text # 19: ToolTipText
+      c.subtext0 # 20: PlaceholderText
+    ];
+
+  qtColorScheme = ''
+    [ColorScheme]
+    active_colors=${
+      mkQtPalette {
+        text = c.text;
+        highlight = theme.accent;
+        highlightedText = accentFg;
+      }
+    }
+    disabled_colors=${
+      mkQtPalette {
+        text = c.subtext0;
+        highlight = c.surface1;
+        highlightedText = c.subtext0;
+      }
+    }
+    inactive_colors=${
+      mkQtPalette {
+        text = c.text;
+        highlight = c.selection;
+        highlightedText = c.text;
+      }
+    }
+  '';
+
+  mkQtCtConf = tool: ''
+    [Appearance]
+    color_scheme_path=${config.xdg.configHome}/${tool}/colors/${theme.name}.conf
+    custom_palette=true
+    icon_theme=${theme.icons}
+    standard_dialogs=xdgdesktopportal
+    style=Fusion
+
+    [Fonts]
+    fixed="${theme.fonts.mono},${toString theme.fonts.size},-1,5,50,0,0,0,0,0"
+    general="${theme.fonts.sans},${toString theme.fonts.size},-1,5,50,0,0,0,0,0"
+  '';
 
   cursorSettings = ''
     [Icon Theme]
@@ -20,8 +94,8 @@ let
     gtk-application-prefer-dark-theme=${lib.boolToString isDark}
   '';
   gtkCss = ''
-    @define-color accent_color ${c.blue};
-    @define-color accent_bg_color ${c.blue};
+    @define-color accent_color ${theme.accent};
+    @define-color accent_bg_color ${theme.accent};
     @define-color accent_fg_color ${accentFg};
     @define-color destructive_bg_color ${c.red};
     @define-color destructive_fg_color ${accentFg};
@@ -96,32 +170,43 @@ in
     '';
   };
 
-  xdg.configFile = {
-    "gtk-3.0/settings.ini".text = gtkSettings;
-    "gtk-4.0/settings.ini".text = gtkSettings;
-    "gtk-3.0/gtk.css".text = gtkCss;
-    "gtk-4.0/gtk.css".text = gtkCss;
-    "xdg-terminals.list".text = "com.mitchellh.ghostty.desktop\n";
-    "mimeapps.list".text = lib.generators.toINI { } {
-      "Default Applications" = mimeDefaults;
-      "Added Associations" = lib.mapAttrs (_: desktop: "${desktop};") mimeDefaults;
-    };
-    # Avoid intercepting Ctrl+Alt+H/J used by Ghostty split navigation.
-    "fcitx5/conf/keyboard.conf".text = lib.generators.toINI { } {
-      "Hint Trigger"."0" = "Control+Alt+Shift+H";
-      "One Time Hint Trigger"."0" = "Control+Alt+Shift+J";
-    };
-    "fcitx5/conf/classicui.conf".text = lib.generators.toINIWithGlobalSection { } {
-      globalSection = {
-        Theme = theme.fcitxName;
-        DarkTheme = "deepinExp-dark";
-        UseDarkTheme = if isDark then "True" else "False";
-        UseAccentColor = "False";
-        Font = "${theme.fonts.sans} ${toString theme.fonts.size}";
+  xdg.configFile = lib.mkMerge [
+    {
+      "gtk-3.0/settings.ini".text = gtkSettings;
+      "gtk-4.0/settings.ini".text = gtkSettings;
+      "gtk-3.0/gtk.css".text = gtkCss;
+      "gtk-4.0/gtk.css".text = gtkCss;
+      "qt5ct/colors/${theme.name}.conf".text = qtColorScheme;
+      "qt6ct/colors/${theme.name}.conf".text = qtColorScheme;
+      "qt5ct/qt5ct.conf".text = mkQtCtConf "qt5ct";
+      "qt6ct/qt6ct.conf".text = mkQtCtConf "qt6ct";
+      # Avoid intercepting Ctrl+Alt+H/J used by Ghostty split navigation.
+      "fcitx5/conf/keyboard.conf".text = lib.generators.toINI { } {
+        "Hint Trigger"."0" = "Control+Alt+Shift+H";
+        "One Time Hint Trigger"."0" = "Control+Alt+Shift+J";
       };
-      sections = { };
-    };
-  };
+      "fcitx5/conf/classicui.conf".text = lib.generators.toINIWithGlobalSection { } {
+        globalSection = {
+          "Vertical Candidate List" = "False";
+          PerScreenDPI = "True";
+          Theme = if isDark then theme.fcitxName else "macOS-light";
+          DarkTheme = theme.fcitxName;
+          UseDarkTheme = if isDark then "True" else "False";
+          UseAccentColor = "False";
+          Font = "${theme.fonts.sans} ${toString theme.fonts.size}";
+        };
+        sections = { };
+      };
+    }
+
+    (lib.mkIf appsEnabled {
+      "xdg-terminals.list".text = "com.mitchellh.ghostty.desktop\n";
+      "mimeapps.list".text = lib.generators.toINI { } {
+        "Default Applications" = mimeDefaults;
+        "Added Associations" = lib.mapAttrs (_: desktop: "${desktop};") mimeDefaults;
+      };
+    })
+  ];
 
   # Fcitx5 rewrites its active input method list; keep the seeded profile writable.
   my.writableConfig."fcitx5/profile" = lib.generators.toINI { } {
