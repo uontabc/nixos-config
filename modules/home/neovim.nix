@@ -7,9 +7,112 @@
 }:
 let
   theme = osConfig.my.theme;
+  c = theme.colors;
   flakePath = osConfig.my.user.flakePath;
   isWsl = (osConfig.wsl.enable or false);
   raw = expr: { __raw = expr; };
+
+  defaultDashboardBanner = pkgs.writeText "nvim-dashboard.svg" ''
+    <svg xmlns="http://www.w3.org/2000/svg" width="520" height="440" viewBox="0 0 520 440">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c.crust}"/>
+          <stop offset="48%" stop-color="${c.base}"/>
+          <stop offset="72%" stop-color="${c.selection}"/>
+          <stop offset="100%" stop-color="${c.mantle}"/>
+        </linearGradient>
+        <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${c.text}" stop-opacity="0.9"/>
+          <stop offset="30%" stop-color="${c.blue}" stop-opacity="0.5"/>
+          <stop offset="65%" stop-color="${c.mauve}" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="${c.base}" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="moonDisc" cx="38%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="${c.text}"/>
+          <stop offset="100%" stop-color="${c.blue}"/>
+        </radialGradient>
+        <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0.3">
+          <stop offset="0%" stop-color="${c.sky}" stop-opacity="0"/>
+          <stop offset="28%" stop-color="${c.blue}" stop-opacity="0.45"/>
+          <stop offset="58%" stop-color="${c.mauve}" stop-opacity="0.5"/>
+          <stop offset="84%" stop-color="${c.red}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${c.red}" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c.blue}" stop-opacity="0"/>
+          <stop offset="100%" stop-color="${c.blue}" stop-opacity="0.28"/>
+        </linearGradient>
+        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c.surface0}"/>
+          <stop offset="45%" stop-color="${c.base}"/>
+          <stop offset="100%" stop-color="${c.crust}"/>
+        </linearGradient>
+        <linearGradient id="fujiSnow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c.text}"/>
+          <stop offset="100%" stop-color="${c.sky}"/>
+        </linearGradient>
+        <clipPath id="frame">
+          <rect x="8" y="8" width="504" height="424" rx="28" ry="28"/>
+        </clipPath>
+      </defs>
+      <rect width="520" height="440" fill="${c.base}"/>
+      <g clip-path="url(#frame)">
+        <rect x="8" y="8" width="504" height="424" fill="url(#sky)"/>
+        <path d="M 0 155 Q 140 65 270 125 T 520 92 L 520 185 Q 370 218 245 168 T 0 212 Z" fill="url(#aurora)"/>
+        <circle cx="352" cy="116" r="112" fill="url(#moonGlow)"/>
+        <circle cx="352" cy="116" r="38" fill="url(#moonDisc)"/>
+        <circle cx="78" cy="62" r="3.2" fill="${c.text}"/>
+        <circle cx="134" cy="94" r="2.4" fill="${c.sky}"/>
+        <circle cx="198" cy="54" r="3" fill="${c.yellow}"/>
+        <circle cx="250" cy="82" r="2.2" fill="${c.text}"/>
+        <circle cx="446" cy="68" r="3.2" fill="${c.mauve}"/>
+        <circle cx="468" cy="126" r="2.4" fill="${c.sky}"/>
+        <circle cx="96" cy="142" r="2.2" fill="${c.mauve}"/>
+        <rect x="8" y="218" width="504" height="90" fill="url(#mist)"/>
+        <path d="M 8 302 L 105 224 L 188 274 L 280 232 L 385 268 L 462 216 L 512 270 L 512 308 L 8 308 Z" fill="${c.surface1}"/>
+        <path d="M 48 308 Q 168 238 228 144 L 264 144 Q 324 238 448 308 Z" fill="${c.mantle}"/>
+        <path d="M 228 144 L 264 144 Q 282 174 298 194 L 278 183 L 262 201 L 246 185 L 230 201 L 214 183 L 194 194 Q 210 174 228 144 Z" fill="url(#fujiSnow)"/>
+        <path d="M 8 308 L 8 282 L 96 294 L 160 308 Z" fill="${c.crust}"/>
+        <path d="M 392 308 L 456 286 L 512 276 L 512 308 Z" fill="${c.crust}"/>
+        <rect x="412" y="250" width="48" height="7" rx="2.5" fill="${c.red}"/>
+        <rect x="418" y="263" width="36" height="4.5" fill="${c.red}"/>
+        <rect x="423" y="257" width="5.5" height="38" fill="${c.red}"/>
+        <rect x="444" y="257" width="5.5" height="38" fill="${c.red}"/>
+        <rect x="8" y="306" width="504" height="126" fill="url(#water)"/>
+        <path d="M 96 308 Q 186 356 228 408 L 264 408 Q 306 356 402 308 Z" fill="${c.crust}" opacity="0.72"/>
+        <rect x="320" y="318" width="64" height="5.5" rx="2.5" fill="${c.blue}" opacity="0.78"/>
+        <rect x="330" y="334" width="44" height="5" rx="2.5" fill="${c.text}" opacity="0.72"/>
+        <rect x="338" y="352" width="28" height="4.5" rx="2" fill="${c.sky}" opacity="0.58"/>
+        <rect x="344" y="370" width="16" height="4" rx="2" fill="${c.mauve}" opacity="0.48"/>
+        <rect x="416" y="318" width="40" height="5" rx="2" fill="${c.red}" opacity="0.62"/>
+        <rect x="423" y="335" width="26" height="4" rx="2" fill="${c.red}" opacity="0.42"/>
+        <rect x="224" y="388" width="44" height="4" rx="2" fill="${c.sky}" opacity="0.32"/>
+        <rect x="132" y="325" width="46" height="4" rx="2" fill="${c.sky}" opacity="0.3"/>
+        <rect x="10" y="10" width="500" height="420" rx="26" ry="26" fill="none" stroke="${c.overlay0}" stroke-width="3"/>
+      </g>
+    </svg>
+  '';
+
+  # Prefer a user-supplied image in ~/Pictures (persisted on studio), falling back to the built-in SVG.
+  dashboardRender = pkgs.writeShellScript "nvim-dashboard-render" ''
+    img="${defaultDashboardBanner}"
+    for ext in png jpg jpeg webp avif svg; do
+      candidate="$HOME/Pictures/nvim-dashboard.$ext"
+      if [ -r "$candidate" ]; then
+        img="$candidate"
+        break
+      fi
+    done
+    exec ${lib.getExe pkgs.chafa} "$img" \
+      --format symbols \
+      --symbols vhalf \
+      --colors full \
+      --bg "${theme.bg}" \
+      --view-size=52x22 \
+      --size=52x22 \
+      --align=mid,mid
+  '';
 
   windowMoveMaps = lib.concatMap (dir: [
     {
@@ -52,6 +155,8 @@ in
     withPython3 = false;
     withRuby = false;
     nixpkgs.source = inputs.nixpkgs;
+    dependencies.imagemagick.enable = true;
+    extraPackages = [ pkgs.chafa ];
 
     colorschemes.tokyonight = {
       enable = true;
@@ -341,24 +446,61 @@ in
         };
       };
 
+      image = {
+        enable = true;
+        settings = {
+          backend = if isWsl then "sixel" else "kitty";
+          processor = "magick_cli";
+          integrations = {
+            markdown = {
+              enabled = true;
+              clear_in_insert_mode = true;
+              only_render_image_at_cursor = false;
+            };
+            typst.enabled = true;
+            neorg.enabled = false;
+            syslang.enabled = false;
+            html.enabled = false;
+            css.enabled = false;
+          };
+          max_width_window_percentage = 80;
+          max_height_window_percentage = 45;
+          window_overlap_clear_enabled = true;
+          window_overlap_clear_ft_ignore = [
+            "cmp_menu"
+            "cmp_docs"
+            "blink-cmp-menu"
+            "blink-cmp-documentation"
+            "snacks_notif"
+            "scrollview"
+            "scrollview_sign"
+            ""
+          ];
+          editor_only_render_when_focused = true;
+          hijack_file_patterns = [
+            "*.png"
+            "*.jpg"
+            "*.jpeg"
+            "*.gif"
+            "*.webp"
+            "*.avif"
+          ];
+        };
+      };
+
       snacks = {
         enable = true;
         settings = {
           dashboard = {
             enabled = true;
-            width = 60;
+            width = 52;
+            pane_gap = 6;
             preset.keys = [
               {
                 icon = " ";
                 key = "f";
                 desc = "查找文件";
                 action = ":lua Snacks.picker.files()";
-              }
-              {
-                icon = " ";
-                key = "n";
-                desc = "新建文件";
-                action = ":ene | startinsert";
               }
               {
                 icon = " ";
@@ -371,6 +513,18 @@ in
                 key = "r";
                 desc = "最近文件";
                 action = ":lua Snacks.picker.recent()";
+              }
+              {
+                icon = "󰙅 ";
+                key = "e";
+                desc = "文件侧栏";
+                action = ":lua Snacks.explorer()";
+              }
+              {
+                icon = " ";
+                key = "n";
+                desc = "新建文件";
+                action = ":ene | startinsert";
               }
               {
                 icon = " ";
@@ -387,28 +541,29 @@ in
             ];
             sections = [
               {
-                section = "header";
+                section = "terminal";
+                cmd = "${dashboardRender}";
+                height = 22;
                 padding = 1;
+                ttl = 0;
               }
               {
-                text = "写代码，也留一点审美。";
                 align = "center";
-                hl = "Comment";
                 padding = 1;
-              }
-              {
-                section = "keys";
-                indent = 3;
-                gap = 0;
-                padding = 1;
-              }
-              {
-                icon = " ";
-                title = "最近打开";
-                section = "recent_files";
-                limit = 3;
-                indent = 3;
-                padding = 1;
+                text = [
+                  {
+                    __unkeyed-1 = "N E O V I M";
+                    hl = "header";
+                  }
+                  {
+                    __unkeyed-1 = "  ·  ";
+                    hl = "footer";
+                  }
+                  {
+                    __unkeyed-1 = "Tokyo Night";
+                    hl = "special";
+                  }
+                ];
               }
               (raw ''
                 function()
@@ -418,6 +573,45 @@ in
                   }
                 end
               '')
+              {
+                pane = 2;
+                icon = " ";
+                title = "快捷入口";
+                section = "keys";
+                indent = 2;
+                gap = 0;
+                padding = 1;
+              }
+              {
+                pane = 2;
+                icon = " ";
+                title = "最近文件";
+                section = "recent_files";
+                limit = 5;
+                indent = 2;
+                padding = 1;
+              }
+              {
+                pane = 2;
+                icon = " ";
+                title = "最近项目";
+                section = "projects";
+                limit = 3;
+                indent = 2;
+                padding = 1;
+              }
+              {
+                pane = 2;
+                icon = " ";
+                title = "Git 状态";
+                section = "terminal";
+                enabled = raw "function() return Snacks.git.get_root() ~= nil end";
+                cmd = "git status --short --branch --renames";
+                height = 4;
+                indent = 2;
+                padding = 1;
+                ttl = 5;
+              }
             ];
           };
           bigfile.enabled = true;
