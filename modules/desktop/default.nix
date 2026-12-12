@@ -181,6 +181,9 @@ in
         TERMINAL = "ghostty";
         XCURSOR_THEME = theme.cursorName;
         XCURSOR_SIZE = toString theme.cursorSize;
+        NIXOS_OZONE_WL = "1";
+        ELECTRON_OZONE_PLATFORM_HINT = "auto";
+        QT_QPA_PLATFORM = "wayland;xcb";
         SDL_IM_MODULE = "fcitx";
         GLFW_IM_MODULE = "ibus";
       };
@@ -211,6 +214,9 @@ in
 
     # Niri compositor via niri-flake options backed by latest nixpkgs niri and xwayland-satellite.
     (lib.mkIf cfg.niri.enable {
+      # Using nixpkgs' own niri and xwayland-satellite; avoid querying niri.cachix.org unnecessarily.
+      niri-flake.cache.enable = false;
+
       programs.niri = {
         enable = true;
         package = pkgs.niri;

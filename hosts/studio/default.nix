@@ -1,5 +1,7 @@
+{ inputs, ... }:
 {
   imports = [
+    inputs.disko.nixosModules.disko
     ./hardware.nix
     ./disko.nix
   ];
@@ -7,6 +9,7 @@
   networking.hostName = "studio";
 
   my = {
+    user.stateVersion = "26.11";
     boot.enable = true;
     dev.enable = true;
     hardware = {
@@ -34,5 +37,5 @@
   };
 
   # Fresh-install compatibility baseline; keep unchanged after subsequent upgrades.
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }

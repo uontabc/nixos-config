@@ -100,6 +100,9 @@ in
     users.mutableUsers = false;
     users.users.${user}.hashedPasswordFile = cfg.hashedPasswordFile;
 
+    # Avoid failing systemd-machine-id-commit.service when /etc/machine-id is bind-mounted in initrd.
+    systemd.suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
+
     # Note: /var/log is backed by the dedicated @log subvolume in disko.nix.
     preservation = {
       enable = true;
@@ -117,7 +120,10 @@ in
             directory = "/var/lib/bluetooth";
             mode = "0700";
           }
-          "/var/lib/nixos"
+          {
+            directory = "/var/lib/nixos";
+            inInitrd = true;
+          }
           "/var/lib/systemd"
           "/var/lib/upower"
         ]
@@ -128,6 +134,8 @@ in
             file = "/etc/machine-id";
             inInitrd = true;
           }
+        ]
+        ++ lib.optionals config.services.openssh.enable [
           {
             file = "/etc/ssh/ssh_host_ed25519_key";
             mode = "0600";
@@ -155,6 +163,9 @@ in
           }
           ".local/share/fcitx5"
           ".local/share/keyrings"
+          ".local/share/Trash"
+          ".local/state/hm-writable"
+          ".local/state/wireplumber"
           ".local/state/zsh"
           ".local/share/nvim"
           ".local/state/nvim"
@@ -165,6 +176,7 @@ in
           ".config/Code"
           ".config/QQ"
           ".config/btop"
+          ".config/fcitx5"
           ".config/gh"
           ".config/obs-studio"
           ".pi"

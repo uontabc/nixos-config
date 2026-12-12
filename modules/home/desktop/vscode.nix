@@ -302,7 +302,7 @@ let
   settings = {
     "workbench.colorTheme" = "Bluney Light";
     "workbench.iconTheme" = "material-icon-theme";
-    "window.titleBarStyle" = "native";
+    "window.titleBarStyle" = "custom";
     "editor.fontFamily" = "'${theme.fonts.mono}', '${theme.fonts.cjkMono}', monospace";
     "editor.fontSize" = theme.fonts.size + 2;
     "terminal.integrated.fontFamily" =

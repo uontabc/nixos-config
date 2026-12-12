@@ -13,6 +13,8 @@ let
   wpctl = "${pkgs.wireplumber}/bin/wpctl";
   brightnessctl = lib.getExe pkgs.brightnessctl;
   playerctl = lib.getExe pkgs.playerctl;
+  swaylock = lib.getExe pkgs.swaylock-effects;
+  niriBin = "${osConfig.programs.niri.package}/bin/niri";
 
   workspaceBinds = builtins.listToAttrs (
     lib.concatMap (
@@ -38,9 +40,59 @@ in
     ashell
     fuzzel
     swaylock-effects
-    swayidle
     swaybg
   ];
+
+  services.swayidle = lib.mkIf osConfig.my.desktop.niri.enable {
+    enable = true;
+    events = {
+      before-sleep = "${swaylock} -f";
+      lock = "${swaylock} -f";
+    };
+    timeouts = [
+      {
+        timeout = 300;
+        command = "${swaylock} -f";
+      }
+      {
+        timeout = 420;
+        command = "${niriBin} msg action power-off-monitors";
+      }
+    ];
+  };
+
+  # Manage external/laptop display switching without overriding Niri's modes or scale.
+  services.kanshi = lib.mkIf osConfig.my.desktop.niri.enable {
+    enable = true;
+    settings = [
+      {
+        profile = {
+          name = "docked";
+          outputs = [
+            {
+              criteria = "eDP-1";
+              status = "disable";
+            }
+            {
+              criteria = "*";
+              status = "enable";
+            }
+          ];
+        };
+      }
+      {
+        profile = {
+          name = "laptop";
+          outputs = [
+            {
+              criteria = "eDP-1";
+              status = "enable";
+            }
+          ];
+        };
+      }
+    ];
+  };
 
   programs.niri.settings = lib.mkIf osConfig.my.desktop.niri.enable {
     outputs = {
@@ -113,6 +165,7 @@ in
         command = [
           "fcitx5"
           "-d"
+          "--replace"
         ];
       }
       {
@@ -292,7 +345,7 @@ in
 
   xdg.configFile = {
     "ashell/config.toml".source = (pkgs.formats.toml { }).generate "ashell-config.toml" {
-      log_level = "warn";
+      logging.level = "warn";
       position = "Top";
       outputs = "All";
       modules = {
@@ -300,6 +353,7 @@ in
         center = [ "WindowTitle" ];
         right = [
           "SystemInfo"
+          "Notifications"
           [
             "Clock"
             "Privacy"
@@ -308,10 +362,24 @@ in
         ];
       };
       workspaces.visibility_mode = "MonitorSpecific";
+      notifications = {
+        toast = true;
+        toast_timeout = 5000;
+        show_bodies = true;
+      };
+      osd = {
+        enabled = true;
+        show_volume_percentage = true;
+        show_brightness_percentage = true;
+      };
       appearance = {
-        style = "Islands";
+        font_name = theme.fonts.sans;
+        bar.surface = "transparent";
         background_color = theme.bg;
         primary_color = theme.accent;
+        success_color = c.green;
+        warning_color = c.yellow;
+        danger_color = c.red;
         text_color = theme.fg;
       };
     };
