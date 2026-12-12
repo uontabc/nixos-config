@@ -7,7 +7,7 @@
 | 主机 | 原名称 | 用途 |
 | --- | --- | --- |
 | `studio` | `NixOS-WorkTable` | 桌面主力机：`nixos-unstable` 默认内核 + 开源 NVIDIA 独显模块、`disko` + Btrfs 每次开机重置 `@root` + `preservation`、Niri（`niri-flake`）+ Ashell + greetd |
-| `core` | `onyx` | WSL 开发环境（`nixos-wsl`、镜像代理、Nixvim、`llm-agents.nix`） |
+| `core` | `onyx` | WSL 开发环境（`nixos-wsl`、Nixvim、`llm-agents.nix`） |
 
 ## 目录结构
 
@@ -76,30 +76,19 @@ nh clean all --keep 5
 
 ## 安装与切换 `core`（Windows NixOS-WSL）
 
-### 前置条件（Windows 端）
-
-`hosts/core/default.nix` 默认通过 `http://127.0.0.1:7890` 使用宿主机代理，请在 Windows 的 `%USERPROFILE%\.wslconfig` 中保持镜像网络：
-
-```ini
-[wsl2]
-networkingMode=mirrored
-```
-
 ### 全新安装
 
-1. 从 [NixOS-WSL Releases](https://github.com/nix-community/NixOS-WSL/releases) 下载 `nixos.wsl`，在 PowerShell 中导入并启动（安装目录可按需修改）：
+1. 从 [NixOS-WSL Releases](https://github.com/nix-community/NixOS-WSL/releases) 下载 `nixos.wsl`，在 PowerShell 中导入并启动（安装目录需提前确保存在或按需修改）：
 
    ```powershell
    wsl --install --from-file nixos.wsl --name core --location D:\WSL\core
    wsl -d core
    ```
 
-2. 在默认 `nixos` 会话中临时拉起 `git`、克隆仓库并首次切换为 `.#core`：
+2. 在默认 `nixos` 会话中直接按远程 Flake 首次切换为 `.#core`：
 
    ```sh
-   nix --extra-experimental-features "nix-command flakes" shell nixpkgs#git -c \
-     git clone https://github.com/uontabc/nixos-config.git /tmp/nixos-config
-   sudo nixos-rebuild switch --flake /tmp/nixos-config#core
+   sudo nixos-rebuild switch --flake github:uontabc/nixos-config#core
    ```
 
 3. 在 PowerShell 中重启 WSL 使默认用户 `uontabc` 与主机名 `core` 生效，随后把仓库放到 `~/nixos-config`（供 `nh` 默认读取）：
