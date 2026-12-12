@@ -169,6 +169,10 @@ in
         core.editor = "nvim";
         diff.algorithm = "histogram";
         merge.conflictStyle = "zdiff3";
+        credential = {
+          "https://github.com".helper = "!${lib.getExe pkgs.gh} auth git-credential";
+          "https://gist.github.com".helper = "!${lib.getExe pkgs.gh} auth git-credential";
+        };
       };
     };
 
