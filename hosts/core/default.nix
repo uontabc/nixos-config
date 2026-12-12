@@ -14,7 +14,10 @@ in
 
   networking.hostName = "core";
 
-  my.dev.enable = true;
+  my = {
+    dev.enable = true;
+    llmAgents = [ "antigravity-cli" ];
+  };
 
   wsl = {
     enable = true;

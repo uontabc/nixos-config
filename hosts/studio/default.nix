@@ -12,6 +12,10 @@
     user.stateVersion = "26.11";
     boot.enable = true;
     dev.enable = true;
+    llmAgents = [
+      "antigravity-cli"
+      "dsh"
+    ];
     hardware = {
       amd.enable = true;
       nvidia.enable = true;
