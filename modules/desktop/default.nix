@@ -12,10 +12,10 @@ let
   c = theme.colors;
   system = pkgs.stdenv.hostPlatform.system;
 
-  # GTK 2 has no CSS support; expose the Bluney Light palette via gtkrc for legacy apps.
+  # GTK 2 has no CSS support; expose the shared theme palette via gtkrc for legacy apps.
   gtk2Theme = pkgs.writeTextDir "share/themes/${theme.gtkName}/gtk-2.0/gtkrc" ''
     gtk-color-scheme = "fg_color:${c.text}\nbg_color:${c.base}\ntext_color:${c.text}\nbase_color:${c.base}\nselected_fg_color:${c.base}\nselected_bg_color:${c.blue}\ninsensitive_fg_color:${c.subtext0}\ninsensitive_bg_color:${c.surface0}"
-    style "bluney" {
+    style "${theme.name}" {
       fg[NORMAL] = "${c.text}"
       fg[ACTIVE] = "${c.text}"
       fg[PRELIGHT] = "${c.text}"
@@ -37,7 +37,7 @@ let
       base[SELECTED] = "${c.blue}"
       base[INSENSITIVE] = "${c.surface0}"
     }
-    class "*" style "bluney"
+    class "*" style "${theme.name}"
   '';
 
   sessionCmd =

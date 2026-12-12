@@ -7,27 +7,9 @@
 }:
 let
   theme = osConfig.my.theme;
-  c = theme.colors;
   flakePath = osConfig.my.user.flakePath;
   isWsl = (osConfig.wsl.enable or false);
   raw = expr: { __raw = expr; };
-
-  bg = theme.bg;
-  surf = theme.surface;
-  fg = theme.fg;
-  cm = c.subtext0;
-  p = theme.accent;
-  s = c.sapphire;
-  y = c.yellow;
-  r = c.mauve;
-  cy = c.teal;
-  e = c.red;
-
-  hi =
-    fgColor: bgColor: extra:
-    (lib.optionalAttrs (fgColor != null) { fg = fgColor; })
-    // (lib.optionalAttrs (bgColor != null) { bg = bgColor; })
-    // extra;
 
   windowMoveMaps = lib.concatMap (dir: [
     {
@@ -71,10 +53,14 @@ in
     withRuby = false;
     nixpkgs.source = inputs.nixpkgs;
 
+    colorschemes.tokyonight = {
+      enable = true;
+      settings.style = "night";
+    };
+
     globals = {
       mapleader = " ";
       maplocalleader = "\\";
-      colors_name = theme.name;
     }
     // lib.optionalAttrs isWsl {
       clipboard = {
@@ -159,144 +145,6 @@ in
       foldlevel = 99;
       foldlevelstart = 99;
       foldtext = "";
-    };
-
-    # Bluney Light highlights derived directly from osConfig.my.theme.
-    highlight = {
-      Normal = hi fg bg { };
-      NormalNC = hi fg bg { };
-      CursorLine = hi null surf { };
-      LineNr = hi cm bg { };
-      CursorLineNr = hi p bg { bold = true; };
-      SignColumn = hi cm bg { };
-      VertSplit = hi cm cm { };
-      WinSeparator = hi cm null { };
-      StatusLine = hi fg surf { };
-      StatusLineNC = hi cm bg { };
-      TabLine = hi fg surf { };
-      TabLineSel = hi bg p { bold = true; };
-      TabLineFill = hi cm bg { };
-      Pmenu = hi fg surf { };
-      PmenuSel = hi bg p { bold = true; };
-      PmenuSbar = hi fg surf { };
-      PmenuThumb = hi cm cm { };
-      Visual = hi bg p { };
-      VisualNOS = hi bg p { };
-      Search = hi bg y { };
-      IncSearch = hi bg cy { };
-      MatchParen = hi bg y { bold = true; };
-      Folded = hi cm surf { };
-      FoldColumn = hi cm bg { };
-      ErrorMsg = hi bg e { bold = true; };
-      Todo = hi bg y { bold = true; };
-      SpecialKey = hi cm bg { };
-      Title = hi p null { bold = true; };
-      Tag = hi p null { };
-      Moved = hi y null { };
-      ModeMsg = hi p null { bold = true; };
-      MsgArea = hi fg bg { };
-      Question = hi e null { };
-      MoreMsg = hi p null { };
-      WarningMsg = hi e null { };
-
-      DiffAdd = hi bg p { };
-      DiffChange = hi bg cy { };
-      DiffDelete = hi bg e { };
-      DiffText = hi bg y { };
-
-      healthSuccess = hi p null { };
-      healthError = hi e null { };
-      healthWarning = hi y null { };
-      healthInfo = hi cy null { };
-
-      NormalFloat = hi fg surf { };
-      FloatBorder = hi cm surf { };
-      NormalFloatShadow.link = "NormalFloat";
-
-      Comment = hi cm null { italic = true; };
-      Constant = hi r null { };
-      String = hi p null { };
-      Character = hi r null { };
-      Number = hi cy null { };
-      Boolean = hi cy null { bold = true; };
-      Float = hi cy null { };
-      Identifier = hi fg null { };
-      Function = hi s null { bold = true; };
-      Keyword = hi p null { bold = true; };
-      Statement = hi p null { bold = true; };
-      Conditional = hi p null { bold = true; };
-      Repeat = hi p null { bold = true; };
-      Label = hi r null { };
-      Operator = hi y null { };
-      Type = hi cy null { };
-      Typedef = hi cy null { bold = true; };
-      Structure = hi cy null { };
-      StorageClass = hi cy null { bold = true; };
-      PreProc = hi r null { };
-      PreCondit = hi r null { };
-      Include = hi r null { };
-      Define = hi r null { };
-      Macro = hi r null { };
-      Special = hi y null { };
-      SpecialChar = hi e null { };
-      SpecialComment = hi cm null { italic = true; };
-      Debug = hi e null { };
-      DebugToPassed = hi p null { };
-      DebugFail = hi e null { };
-      Error = hi bg e { bold = true; };
-
-      "@variable" = hi fg null { };
-      "@variable.builtin" = hi r null { };
-      "@variable.parameter" = hi r null { };
-      "@variable.functional" = hi s null { };
-      "@comment" = hi cm null { italic = true; };
-      "@comment.error" = hi e null { italic = true; };
-      "@comment.warning" = hi y null { italic = true; };
-      "@comment.note" = hi cy null { italic = true; };
-      "@comment.todo" = hi bg y { bold = true; };
-      "@string" = hi p null { };
-      "@string.regexp" = hi e null { };
-      "@string.escape" = hi cy null { };
-      "@string.special" = hi y null { };
-      "@string.special.symbol" = hi cy null { };
-      "@character" = hi r null { };
-      "@number" = hi cy null { };
-      "@boolean" = hi cy null { bold = true; };
-      "@float" = hi cy null { };
-      "@function" = hi s null { bold = true; };
-      "@function.builtin" = hi y null { bold = true; };
-      "@function.macro" = hi p null { bold = true; };
-      "@function.conditional" = hi p null { bold = true; };
-      "@keyword" = hi p null { bold = true; };
-      "@keyword.directive" = hi r null { };
-      "@keyword.import" = hi r null { };
-      "@keyword.modifier" = hi cy null { };
-      "@keyword.repeat" = hi p null { bold = true; };
-      "@keyword.conditional" = hi p null { bold = true; };
-      "@type" = hi cy null { };
-      "@type.builtin" = hi cy null { };
-      "@type.primitive" = hi cy null { };
-      "@constant" = hi r null { };
-      "@constant.builtin".link = "Boolean";
-      "@constant.macro" = hi y null { };
-      "@namespace" = hi fg null { };
-      "@module" = hi fg null { };
-      "@property" = hi r null { };
-      "@parameter" = hi r null { };
-      "@text" = hi fg null { };
-      "@text.strong".link = "Bold";
-      "@text.emphasis" = hi fg null { italic = true; };
-      "@text.literal".link = "String";
-      "@text.quote".link = "String";
-      "@text.uri".link = "String";
-      "@text.todo" = hi bg y { bold = true; };
-      "@text.note" = hi cy null { };
-      "@text.warning" = hi y null { };
-      "@text.error" = hi e null { };
-      "@text.diff.add" = hi bg p { };
-      "@text.diff.delete" = hi bg e { };
-      "@text.diff.change" = hi bg cy { };
-      "@text.diff.end" = hi bg y { };
     };
 
     diagnostic.settings = {

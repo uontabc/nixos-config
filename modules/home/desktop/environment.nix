@@ -2,32 +2,36 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  isDark = theme.style == "dark";
+  adwTheme = if isDark then "adw-gtk3-dark" else "adw-gtk3";
+  accentFg = if isDark then c.base else "#ffffff";
+
   cursorSettings = ''
     [Icon Theme]
     Inherits=${theme.cursorName}
   '';
   gtkSettings = ''
     [Settings]
-    gtk-theme-name=adw-gtk3
+    gtk-theme-name=${adwTheme}
     gtk-icon-theme-name=${theme.icons}
     gtk-font-name=${theme.fonts.sans} ${toString theme.fonts.size}
     gtk-cursor-theme-name=${theme.cursorName}
     gtk-cursor-theme-size=${toString theme.cursorSize}
-    gtk-application-prefer-dark-theme=false
+    gtk-application-prefer-dark-theme=${lib.boolToString isDark}
   '';
   gtkCss = ''
     @define-color accent_color ${c.blue};
     @define-color accent_bg_color ${c.blue};
-    @define-color accent_fg_color #ffffff;
+    @define-color accent_fg_color ${accentFg};
     @define-color destructive_bg_color ${c.red};
-    @define-color destructive_fg_color #ffffff;
+    @define-color destructive_fg_color ${accentFg};
     @define-color error_bg_color ${c.red};
-    @define-color error_fg_color #ffffff;
+    @define-color error_fg_color ${accentFg};
     @define-color window_bg_color ${c.base};
     @define-color window_fg_color ${c.text};
     @define-color view_bg_color ${c.base};
     @define-color view_fg_color ${c.text};
-    @define-color headerbar_bg_color ${c.surface0};
+    @define-color headerbar_bg_color ${c.mantle};
     @define-color headerbar_fg_color ${c.text};
     @define-color headerbar_backdrop_color @window_bg_color;
     @define-color popover_bg_color ${c.surface0};
@@ -36,7 +40,7 @@ let
     @define-color card_fg_color ${c.text};
     @define-color dialog_bg_color ${c.base};
     @define-color dialog_fg_color ${c.text};
-    @define-color sidebar_bg_color ${c.surface0};
+    @define-color sidebar_bg_color ${c.mantle};
     @define-color sidebar_fg_color ${c.text};
     @define-color sidebar_backdrop_color @window_bg_color;
     @define-color sidebar_border_color ${c.overlay0};
@@ -63,8 +67,8 @@ let
 in
 {
   dconf.settings."org/gnome/desktop/interface" = {
-    color-scheme = "prefer-light";
-    gtk-theme = "adw-gtk3";
+    color-scheme = if isDark then "prefer-dark" else "prefer-light";
+    gtk-theme = adwTheme;
     icon-theme = theme.icons;
     cursor-theme = theme.cursorName;
     cursor-size = theme.cursorSize;
@@ -111,7 +115,7 @@ in
       globalSection = {
         Theme = theme.fcitxName;
         DarkTheme = "deepinExp-dark";
-        UseDarkTheme = "False";
+        UseDarkTheme = if isDark then "True" else "False";
         UseAccentColor = "False";
         Font = "${theme.fonts.sans} ${toString theme.fonts.size}";
       };
