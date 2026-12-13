@@ -1,0 +1,109 @@
+name: Update Flake Lock
+
+on:
+  schedule:
+    # Run daily at 04:00 Asia/Shanghai (20:00 UTC)
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-flake
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update flake.lock and build NixOS hosts
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Free runner disk space
+        run: |
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/.ghcup \
+            /usr/local/share/boost
+          df -h /
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            warn-dirty = false
+            extra-substituters = https://cache.numtide.com
+            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+
+      - name: Update flake.lock
+        id: update
+        run: |
+          nix flake update
+          if git diff --quiet flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "flake.lock is already up to date."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat flake.lock
+          fi
+
+      - name: Check flake and verify zero warnings
+        if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          nix flake check --no-build --option allow-import-from-derivation false
+          for attr in \
+            '.#nixosConfigurations.studio.config.warnings' \
+            '.#nixosConfigurations.core.config.warnings' \
+            '.#nixosConfigurations.studio.config.home-manager.users.uontabc.warnings' \
+            '.#nixosConfigurations.core.config.home-manager.users.uontabc.warnings' \
+            '.#nixosConfigurations.studio.config.home-manager.users.uontabc.programs.nixvim.warnings' \
+            '.#nixosConfigurations.core.config.home-manager.users.uontabc.programs.nixvim.warnings'; do
+            val=$(nix eval --json --option allow-import-from-derivation false "$attr")
+            echo "$attr => $val"
+            test "$val" = "[]"
+          done
+
+      - name: Build core host (WSL)
+        if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          nix build --no-link --print-build-logs \
+            --option allow-import-from-derivation false \
+            '.#nixosConfigurations.core.config.system.build.toplevel'
+          df -h /
+
+      - name: Build studio host (desktop)
+        if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          avail_gb=$(df -BG --output=avail / | tail -n 1 | tr -dc '0-9')
+          if [ "$avail_gb" -lt 25 ]; then
+            echo "Available disk (${avail_gb}G) < 25G, collecting garbage before studio build..."
+            nix-collect-garbage -d
+          fi
+          nix build --no-link --print-build-logs \
+            --option allow-import-from-derivation false \
+            '.#nixosConfigurations.studio.config.system.build.toplevel'
+          df -h /
+
+      - name: Commit and push updated flake.lock
+        if: steps.update.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add flake.lock
+          date_str=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          git commit -m "chore: update flake.lock ($date_str)"
+          git pull --rebase origin main
+          git push origin HEAD:main
