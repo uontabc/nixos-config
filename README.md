@@ -136,11 +136,13 @@ nh clean all --keep 5            # 清理旧 generation 并保留最近 5 个
    sudo chmod 0600 /mnt/persist/secrets/password
    ```
 
-4. 生成不含文件系统定义的 `hardware.nix` 并安装：
+4. 生成不含文件系统定义的 `hardware.nix` 并安装（附带自定义缓存参数，首次安装即可直接拉取预编译包）：
 
    ```sh
    sudo nixos-generate-config --no-filesystems --root /mnt --show-hardware-config > ./hosts/studio/hardware.nix
-   sudo nixos-install --flake .#studio
+   sudo nixos-install --flake .#studio \
+     --option extra-substituters "https://cache.numtide.com https://uontabc.cachix.org" \
+     --option extra-trusted-public-keys "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
    ```
 
 ### `core`（Windows NixOS-WSL）
@@ -152,10 +154,12 @@ nh clean all --keep 5            # 清理旧 generation 并保留最近 5 个
    wsl -d core
    ```
 
-2. 在初始 `nixos` 会话中直接按远程 Flake 切换至 `.#core`：
+2. 在初始 `nixos` 会话中直接按远程 Flake 切换至 `.#core`（附带 `cache.numtide.com` 以直接拉取 `antigravity-cli` 缓存）：
 
    ```sh
-   sudo nixos-rebuild switch --flake github:uontabc/nixos-config#core
+   sudo nixos-rebuild switch --flake github:uontabc/nixos-config#core \
+     --option extra-substituters "https://cache.numtide.com" \
+     --option extra-trusted-public-keys "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
    ```
 
 3. 在 PowerShell 重启 WSL 使默认用户 `uontabc` 与主机名 `core` 生效，再克隆仓库到 `~/nixos-config`（`nh` 默认路径）：
