@@ -1,57 +1,126 @@
 # nixos-config
 
-面向双主机的选项驱动 NixOS + Home Manager 配置仓库：已移除 `NixOS-WorkCloud`、`nix-maid`、`import-tree`、`presets.nix`、`impermanence`、`nix-cachyos-kernel` 与 KDE Plasma。
+[![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
+![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
+![Nix](https://img.shields.io/badge/Nix-Lix-7aa2f7)
+![Theme](https://img.shields.io/badge/Theme-Tokyo%20Night-1a1b26)
 
-## 主机
+基于 Flake、`flake-parts`、Lix 与 Home Manager 的双主机 NixOS 配置，覆盖桌面主机 `studio` 与 WSL 开发环境 `core`。
 
-| 主机 | 原名称 | 用途 |
-| --- | --- | --- |
-| `studio` | `NixOS-WorkTable` | 桌面主力机：`nixos-unstable` 默认内核 + 开源 NVIDIA 独显模块、`disko` + Btrfs 每次开机重置 `@root` + `preservation`、Niri（`niri-flake`）+ Ashell + greetd |
-| `core` | `onyx` | WSL 开发环境（`nixos-wsl`、Nixvim、`llm-agents.nix`） |
+---
+
+## 主机清单
+
+| 主机 | 平台与硬件 | 会话与显示 | 核心配置与工具 | `stateVersion` |
+| --- | --- | --- | --- | --- |
+| **`studio`** | 物理机（AMD Ryzen `amd_pstate=active` + NVIDIA 开源内核模块 `open = true`）、`disko` + Btrfs 无状态根 + `preservation`、100% `zstd` zram | `greetd` / `tuigreet` → `niri` + `xwayland-satellite`、`ashell`、`fuzzel`、`swaylock-effects`、`swayidle`、`kanshi`（`DP-1` 2560×1440@210Hz / `eDP-1` 2560×1600@240Hz） | Ghostty、Zen Browser Beta、VS Code、Telegram、QQ、OBS Studio、`rkdeveloptool-gui`、Steam + Gamescope + `dwproton-bin`、KVM/QEMU + libvirt + VFIO、`antigravity-cli`、`dsh` | `26.11` |
+| **`core`** | Windows NixOS-WSL（`nixos-wsl`、GPU 驱动桥接 + `nvidia-smi`、`wl-clipboard` WSLg 剪贴板） | 无桌面会话（Zsh + Zellij） | Zsh、Starship、Yazi、Nixvim（`sixel` 看图）、CLI 开发工具链、`antigravity-cli` | `26.05` |
+
+---
+
+## 核心技术栈
+
+| 类别 | 实际配置 |
+| --- | --- |
+| **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`） |
+| **存储与持久化 (`studio`)** | `disko` 整盘 GPT（2G ESP + Btrfs `NIXROOT`，`compress-force=zstd`）；子卷 `@root`、`@nix`、`@persist`、`@log` 与只读空快照 `@root-blank`；`initrd` 每次启动重置 `@root`（旧根保留 14 天），通过 `preservation` 持久化指定系统/用户路径；`users.mutableUsers = false`，密码哈希存放在 `/persist/secrets/password` |
+| **主题与输入法** | 统一 **Tokyo Night (Night)** 暗色色板（[modules/core/theme.nix](modules/core/theme.nix)：`#1a1b26` / `#24283b` / `#c0caf5` / `#7aa2f7`）；GTK `adw-gtk3-dark`、Qt `qt5ct`/`qt6ct` Fusion、图标 `Tela-dark`、光标 `Bibata-Modern-Classic`、Fcitx5 Candlelight `macOS-dark` + Rime 万象词库、字体 `Hanekokoro Sans/Mono` + `Noto CJK` + `Symbols Nerd Font Mono` |
+| **Shell 与 CLI** | Zsh（`autosuggestion` + `syntaxHighlighting`）、Starship、Zoxide、FZF、Yazi（`y`）、`eza`、`bat`、`ripgrep`、`fd`、`btop`、`fastfetch`、`lazygit`、`gh`（已配置为 GitHub HTTPS 凭据助手） |
+| **编辑器** | **Neovim (`nixvim`)**：禁用 Python3/Ruby provider、`tokyonight` 主题、`snacks.dashboard` 双栏主页 + `chafa` 渲图（自动读取 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}`，无图时回退内置 Tokyo Night SVG）、`image.nvim`（`studio` 用 `kitty` / `core` 用 `sixel`）、`blink.cmp`、`treesitter`、`gitsigns`、`conform.nvim`、LSP（`nil_ls`、`lua_ls`、`clangd`、`rust_analyzer`、`gopls`、`ts_ls`、`bashls`）<br>**VS Code (`studio`)**：声明式扩展（`enkia.tokyo-night`、`nix-ide`、`direnv`、`rust-analyzer`、`clangd` 等）+ 可写种子 `settings.json` |
+| **虚拟化 (`studio`)** | KVM/QEMU + `libvirtd` + `virt-manager` + `swtpm` + `virtiofsd` + AMD VFIO（`iommu=pt`）；`/var/lib/libvirt/images` 自动设置 `+C` 禁用 Btrfs CoW，并由 `libvirt-defaults` 自动初始化默认 NAT 网络与存储池 |
+| **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动执行 `nix flake update` → `nix flake check --no-build` 与 6 项零警告校验 → 实际构建 `core` 与 `studio` 的 `toplevel`，全部通过后再提交推送回 `main`（支持手动触发） |
+
+---
 
 ## 目录结构
 
 ```text
 nixos-config/
-├── flake.nix                  # Flake 输入（nixos-unstable 最新滚动、llm-agents.nix）与轻量 flake-parts 入口
+├── .github/workflows/
+│   └── update-flake.yml            # 每日定时更新 flake.lock、校验并构建双主机
+├── flake.nix                       # Flake 输入、nixosConfigurations、packages、checks、apps、devShells、templates
 ├── flake.lock
 ├── hosts/
-│   ├── studio/                # default.nix（my.* 开关）、disko.nix、hardware.nix
-│   └── core/                  # WSL 主机配置
+│   ├── studio/
+│   │   ├── default.nix             # 桌面主机选项开关、显示器模式、kanshi 方案、并行构建限制
+│   │   ├── disko.nix               # 整盘 GPT + Btrfs 子卷与 @root-blank 快照定义
+│   │   └── hardware.nix            # 由 nixos-generate-config --no-filesystems 生成
+│   └── core/
+│       └── default.nix             # NixOS-WSL 主机配置（GPU 桥接、wl-clipboard、zellij、antigravity-cli）
 ├── modules/
-│   ├── core/                  # default.nix（Nix/Lix/nh/Locale/Boot/Dev/Users/HM/llm-agents）、theme.nix（调色板 + my.theme）
-│   ├── hardware/              # default.nix（AMD + NVIDIA）、btrfs-persist.nix（rollback-root + preservation）
-│   ├── desktop/               # default.nix（PipeWire/字体/Fcitx5/Portals/greetd/Niri/应用/Steam）
-│   ├── services/              # virt.nix
-│   └── home/                  # common.nix（Zsh/Starship/Yazi/Git/btop/Fastfetch）、neovim.nix（Nixvim）、desktop/{niri,environment,vscode}.nix
-├── overlays/                  # default.nix、rkdeveloptool-gui.nix
-└── templates/                 # Rust、C++ 独立 devShell 模板
+│   ├── core/
+│   │   ├── default.nix             # my.user/boot/dev/llmAgents、Lix、nh、direnv、nix-ld、Home Manager 入口
+│   │   └── theme.nix               # Tokyo Night 调色板、字体、图标与光标选项 (my.theme)
+│   ├── hardware/
+│   │   ├── default.nix             # AMD CPU (amd_pstate) 与 NVIDIA 开源驱动 (my.hardware.{amd,nvidia})
+│   │   └── btrfs-persist.nix       # initrd rollback-root 服务与 preservation 持久化清单
+│   ├── desktop/
+│   │   └── default.nix             # PipeWire、字体、Fcitx5/Rime、Portals、greetd、Niri、GUI 应用、Steam
+│   ├── services/
+│   │   └── virt.nix                # KVM/QEMU、libvirtd、virt-manager、VFIO 与默认网络/存储池
+│   └── home/
+│       ├── common.nix              # my.writableConfig、Zsh、Starship、Git、Yazi、btop、Fastfetch
+│       ├── neovim.nix              # Nixvim 声明式配置（tokyonight、双栏主页、image.nvim、LSP）
+│       └── desktop/
+│           ├── default.nix         # 桌面 Home Manager 聚合入口
+│           ├── niri.nix            # Niri 布局与快捷键、Ashell、Ghostty、Fuzzel、Swaylock/Swayidle/Kanshi
+│           ├── environment.nix     # GTK 2/3/4、dconf、Qt5ct/Qt6ct、Fcitx5、MIME 默认关联
+│           └── vscode.nix          # VS Code 扩展组合与可写 settings.json
+├── overlays/
+│   ├── default.nix                 # fcitx5-themes-candlelight、rkdeveloptool-gui、QQ Wayland IME 包装
+│   └── rkdeveloptool-gui.nix       # RKDevelopTool-GUI AppImage 封装（注入 Tokyo Night QSS 与 udev 规则）
+└── templates/
+    ├── rust/                       # Rust devShell 模板（rustc、cargo、rustfmt、clippy、rust-analyzer、pkg-config）
+    └── cpp/                        # C++ devShell 模板（cmake、ninja、gnumake、ccache、gdb、clang-tools）
 ```
 
-## 日常检查与切换
+---
 
-新增 `.nix` 文件后先执行 `git add -N .` 让 Git 原生 Flake 识别，不再使用 `path:.`：
+## 日常维护与开发模板
+
+### 检查、格式化与切换
+
+新增 `.nix` 文件后需先运行 `git add -N .` 让 Git Flake 识别：
 
 ```sh
 git add -N .
-nix flake check --no-build
+nix fmt                          # nixfmt-tree 格式化全部 .nix 文件
+nix flake check --no-build       # 校验 Flake 输出与 nixfmt 格式检查
 
-nh os test
-nh os boot
-nh clean all --keep 5
+nh os test                       # 临时激活测试（重启回退）
+nh os switch                     # 切换并设为默认启动项（按当前主机名匹配 studio / core）
+nh os boot                       # 仅写入下次启动项
+nh clean all --keep 5            # 清理旧 generation 并保留最近 5 个
 ```
 
-## Live ISO 重装 `studio`（`disko` + Btrfs + `preservation`）
+### 开发 Shell 与项目模板
 
-> ⚠️ `hosts/studio/disko.nix` 采用整盘 GPT 布局，`disko --mode destroy,format,mount` 会清空指定整盘。双系统请先确认目标盘 ID，避免误删 Windows 盘。
+| 命令 | 说明 |
+| --- | --- |
+| `nix develop`（或别名 `dev`） | 进入仓库默认 Shell（`nixfmt`、`nil`、`nixos-anywhere`、`nh`） |
+| `nix develop .#rust` / `.#cpp` | 直接进入内置 Rust 或 C++ 工具链 Shell |
+| `nix flake init -t github:uontabc/nixos-config#rust` | 在当前目录初始化独立 Rust 项目 Flake（含 `.envrc`） |
+| `nix flake init -t github:uontabc/nixos-config#cpp` | 在当前目录初始化独立 C++ 项目 Flake（含 `.envrc`） |
 
-1. 查看并填写 `hosts/studio/disko.nix` 中的 `device`（不要使用分区路径）：
+> [!TIP]
+> 将图片放到 `~/Pictures/nvim-dashboard.png`（同时支持 `.jpg` / `.jpeg` / `.webp` / `.avif` / `.svg`）即可替换 Neovim 主页左侧默认插画，重开 `nvim` 立即生效。
+
+---
+
+## 系统部署
+
+### `studio`（Live ISO 整盘安装）
+
+> [!WARNING]
+> `hosts/studio/disko.nix` 采用整盘 GPT 布局，执行 `disko --mode destroy,format,mount` 会清空目标整盘。双系统务必先核对磁盘 ID，避免误选 Windows 磁盘。
+
+1. 查看并把目标盘 ID 填入 `hosts/studio/disko.nix` 的 `device`（不要填分区路径）：
 
    ```sh
    ls -l /dev/disk/by-id/
    ```
 
-2. 分区、创建 Btrfs 子卷（`@root`、`@nix`、`@persist`、`@log` 与只读空快照 `@root-blank`）并挂载到 `/mnt`：
+2. 分区、建立 Btrfs 子卷与只读空快照 `@root-blank` 并挂载到 `/mnt`：
 
    ```sh
    sudo nix --experimental-features "nix-command flakes" run .#disko -- \
@@ -59,7 +128,7 @@ nh clean all --keep 5
    findmnt -R /mnt
    ```
 
-3. 写入持久化登录密码哈希（因开启 `users.mutableUsers = false`）：
+3. 写入持久化用户密码哈希（`users.mutableUsers = false`）：
 
    ```sh
    sudo install -d -m 0700 /mnt/persist/secrets
@@ -67,31 +136,29 @@ nh clean all --keep 5
    sudo chmod 0600 /mnt/persist/secrets/password
    ```
 
-4. 生成不含文件系统的 `hardware.nix` 并安装：
+4. 生成不含文件系统定义的 `hardware.nix` 并安装：
 
    ```sh
    sudo nixos-generate-config --no-filesystems --root /mnt --show-hardware-config > ./hosts/studio/hardware.nix
    sudo nixos-install --flake .#studio
    ```
 
-## 安装与切换 `core`（Windows NixOS-WSL）
+### `core`（Windows NixOS-WSL）
 
-### 全新安装
-
-1. 从 [NixOS-WSL Releases](https://github.com/nix-community/NixOS-WSL/releases) 下载 `nixos.wsl`，在 PowerShell 中导入并启动（安装目录需提前确保存在或按需修改）：
+1. 从 [NixOS-WSL Releases](https://github.com/nix-community/NixOS-WSL/releases) 下载 `nixos.wsl`，在 PowerShell 中导入并启动（目标目录需预先存在）：
 
    ```powershell
    wsl --install --from-file nixos.wsl --name core --location D:\WSL\core
    wsl -d core
    ```
 
-2. 在默认 `nixos` 会话中直接按远程 Flake 首次切换为 `.#core`：
+2. 在初始 `nixos` 会话中直接按远程 Flake 切换至 `.#core`：
 
    ```sh
    sudo nixos-rebuild switch --flake github:uontabc/nixos-config#core
    ```
 
-3. 在 PowerShell 中重启 WSL 使默认用户 `uontabc` 与主机名 `core` 生效，随后把仓库放到 `~/nixos-config`（供 `nh` 默认读取）：
+3. 在 PowerShell 重启 WSL 使默认用户 `uontabc` 与主机名 `core` 生效，再克隆仓库到 `~/nixos-config`（`nh` 默认路径）：
 
    ```powershell
    wsl --shutdown
@@ -102,25 +169,29 @@ nh clean all --keep 5
    git clone https://github.com/uontabc/nixos-config.git ~/nixos-config
    ```
 
-### 从原 `onyx` 直接迁移
+---
 
-```sh
-cd ~/nixos-config
-git pull
-sudo nixos-rebuild switch --flake .#core
-```
+## 快捷键速查
 
-完成后在 PowerShell 执行 `wsl --shutdown` 使新主机名 `core` 生效，日常更新直接用 `nh os switch`（自动按主机名匹配 `.#core`）。
+### Niri（`studio`）
 
-## Niri 常用快捷键
+| 快捷键 | 功能 | 快捷键 | 功能 |
+| --- | --- | --- | --- |
+| `Mod+T` / `Mod+Return` | 启动 Ghostty 终端 | `Mod+方向键` | 切换焦点列 / 窗口 |
+| `Mod+E` | 在 Ghostty 中打开 Yazi | `Mod+Shift+方向键` | 移动列 / 窗口位置 |
+| `Mod+D` | 打开 Fuzzel 应用启动器 | `Mod+Ctrl+Left` / `Right` | 切换显示器焦点 |
+| `Mod+L` | Swaylock 锁屏 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移动列到工作区 1–9 |
+| `Mod+Q` | 关闭当前窗口 | `Mod+R` / `Mod+C` | 切换预设列宽（50/70/85%）/ 居中当前列 |
+| `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+-` / `Mod+=` | 调整列宽 ±10%（加 `Ctrl` 调高度） |
+| `Mod+O` / `Mod+Grave` | 切换工作区总览 | `Mod+[` / `Mod+]` | 合并或移出左侧 / 右侧窗口到当前列 |
+| `Mod+Space` / `Mod+Shift+Space` | 平铺与浮动切换焦点 / 切换浮动 | `Print` / `Shift+Print` / `Ctrl+Print` | 区域截图 / 截屏 / 截窗（存至 `~/Pictures/Screenshots`） |
+| `Mod+Shift+/` | 显示快捷键浮层 | `Mod+Shift+E` / `Ctrl+Alt+Delete` | 退出 Niri 会话 |
 
-- `Mod+T` / `Mod+Return`：Ghostty 终端
-- `Mod+E`：Yazi 文件管理器（在 Ghostty 中启动）
-- `Mod+D`：Fuzzel 应用启动器
-- `Mod+L`：Swaylock 锁屏
-- `Mod+Q`：关闭窗口；`Mod+F`：全屏；`Mod+Shift+F`：列最大化
-- `Mod+O` / `Mod+Grave`：工作区总览
-- `Mod+方向键` / `Mod+Shift+方向键`：切换 / 移动列与窗口
-- `Mod+1..9` / `Mod+Shift+1..9`：切换 / 移动列到工作区
-- `Print` / `Shift+Print` / `Ctrl+Print`：原生截图 / 截屏 / 截窗
-- `Mod+Shift+E` / `Ctrl+Alt+Delete`：退出 Niri
+### Ghostty
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `Ctrl+Shift+O` / `Ctrl+Shift+E` | 向右 / 向下新建分屏 |
+| `Ctrl+Alt+H/J/K/L` 或 `Ctrl+Alt+方向键` | 切换分屏焦点（`Ctrl+Alt+Tab` 循环切换） |
+| `Ctrl+Shift+Enter` | 缩放 / 还原当前分屏 |
+| `Ctrl+Shift+T` / `Ctrl+T` | 新建标签页 / 切换下一标签页 |
