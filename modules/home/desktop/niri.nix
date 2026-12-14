@@ -16,6 +16,11 @@ let
   swaylock = lib.getExe pkgs.swaylock-effects;
   pgrep = "${pkgs.procps}/bin/pgrep";
   lockIfUnlocked = "${pkgs.bash}/bin/sh -c '${pgrep} -x swaylock >/dev/null || exec ${swaylock} -f'";
+  cliphistMenu = pkgs.writeShellScript "cliphist-fuzzel" ''
+    selection=$(${lib.getExe pkgs.cliphist} list | ${lib.getExe pkgs.fuzzel} --dmenu --prompt "Clip> ")
+    [ -n "$selection" ] || exit 0
+    printf '%s\n' "$selection" | ${lib.getExe pkgs.cliphist} decode | ${pkgs.wl-clipboard}/bin/wl-copy
+  '';
   niriBin = "${osConfig.programs.niri.package}/bin/niri";
   niriEnabled = osConfig.my.desktop.niri.enable;
   appsEnabled = osConfig.my.desktop.apps.enable;
@@ -50,6 +55,19 @@ in
       swaybg
     ]
   );
+
+  services.cliphist = lib.mkIf niriEnabled {
+    enable = true;
+    allowImages = true;
+  };
+
+  # Auto-mount removable drives via udisks2 and send notifications to ashell (no tray target needed).
+  services.udiskie = lib.mkIf niriEnabled {
+    enable = true;
+    automount = true;
+    notify = true;
+    tray = "never";
+  };
 
   services.swayidle = lib.mkIf niriEnabled {
     enable = true;
@@ -187,6 +205,7 @@ in
         "Mod+Return".action = spawn "ghostty";
         "Mod+E".action = spawn "ghostty" "-e" "yazi";
         "Mod+D".action = spawn "fuzzel";
+        "Mod+V".action = spawn "${cliphistMenu}";
         "Mod+L".action = spawn "swaylock";
         "Mod+Q" = {
           repeat = false;

@@ -65,7 +65,7 @@ in
         description = "Host-specific kanshi display profiles (services.kanshi.settings).";
       };
     };
-    apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Ghostty, Telegram, QQ, OBS, RKDevelopTool)";
+    apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Ghostty, Nautilus, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, QQ, OBS, RKDevelopTool)";
     gaming.enable = lib.mkEnableOption "Steam, Gamescope, and compatibility tools";
   };
 
@@ -258,6 +258,10 @@ in
     # Desktop GUI applications (VS Code is bundled alongside its user settings in modules/home/desktop/vscode.nix).
     (lib.mkIf cfg.apps.enable {
       programs.obs-studio.enable = true;
+      programs.localsend = {
+        enable = true;
+        openFirewall = true;
+      };
 
       environment.sessionVariables.TERMINAL = "ghostty";
 
@@ -266,6 +270,10 @@ in
         pkgs.ghostty
         pkgs.telegram-desktop
         pkgs.qq
+        pkgs.nautilus
+        pkgs.file-roller
+        pkgs.loupe
+        pkgs.keepassxc
         rkdeveloptoolGui
       ];
 

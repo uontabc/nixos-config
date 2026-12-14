@@ -61,6 +61,7 @@
                     "noatime"
                   ];
                 };
+                "@snapshots" = { };
                 "@log" = {
                   mountpoint = "/var/log";
                   mountOptions = [

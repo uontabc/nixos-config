@@ -12,6 +12,9 @@ in
 {
   imports = [
     inputs.home-manager.nixosModules.home-manager
+    inputs.lanzaboote.nixosModules.lanzaboote
+    inputs.nix-index-database.nixosModules.nix-index
+    inputs.sops-nix.nixosModules.sops
     ./theme.nix
     ../hardware
     ../hardware/btrfs-persist.nix
@@ -36,6 +39,11 @@ in
         default = "uontabc@gmail.com";
         description = "Primary email address used for Git configuration.";
       };
+      sshSigningKey = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "SSH public key string or path used to sign Git commits and tags (enables commit/tag signing when set).";
+      };
       uid = lib.mkOption {
         type = lib.types.int;
         default = 1000;
@@ -53,7 +61,27 @@ in
       };
     };
 
-    boot.enable = lib.mkEnableOption "bare-metal UEFI systemd-boot, networking, Bluetooth, and zram defaults";
+    boot = {
+      enable = lib.mkEnableOption "bare-metal UEFI systemd-boot, networking, Bluetooth, fwupd, and zram defaults";
+      secureBoot.enable = lib.mkEnableOption "UEFI Secure Boot via Lanzaboote (enable after creating keys with sbctl)";
+    };
+    secrets = {
+      enable = lib.mkEnableOption "sops-nix declarative secrets management";
+      defaultSopsFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.path;
+        default = null;
+        description = "Path to the host's sops-encrypted YAML secrets file.";
+      };
+      ageKeyFile = lib.mkOption {
+        type = lib.types.str;
+        default =
+          if config.my.hardware.btrfsPersist.enable then
+            "/persist/secrets/age-key.txt"
+          else
+            "/var/lib/sops-nix/key.txt";
+        description = "Age private key file used by sops-nix to decrypt secrets.";
+      };
+    };
     dev.enable = lib.mkEnableOption "shared Zsh registration, direnv, nix-ld, and CLI development tools";
     llmAgents = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -110,7 +138,11 @@ in
         };
       };
 
+      programs.nix-index-database.comma.enable = true;
       programs.zsh.enable = true;
+
+      sops.age.sshKeyPaths = lib.mkDefault [ ];
+      sops.gnupg.sshKeyPaths = lib.mkDefault [ ];
 
       environment.systemPackages = [
         pkgs.git
@@ -148,15 +180,30 @@ in
       };
     }
 
-    # Bare-metal UEFI boot, networking, Bluetooth, and zram defaults.
+    # Declarative sops-nix secret decryption (enabled per host once age key and secrets file exist).
+    (lib.mkIf config.my.secrets.enable {
+      sops = {
+        defaultSopsFile = lib.mkIf (
+          config.my.secrets.defaultSopsFile != null
+        ) config.my.secrets.defaultSopsFile;
+        age.keyFile = config.my.secrets.ageKeyFile;
+        secrets."user-password".neededForUsers = true;
+      };
+    })
+
+    # Bare-metal UEFI boot, networking, Bluetooth, fwupd, and zram defaults.
     (lib.mkIf config.my.boot.enable {
       boot.loader = {
         systemd-boot = {
-          enable = true;
+          enable = !config.my.boot.secureBoot.enable;
           configurationLimit = 10;
         };
         efi.canTouchEfiVariables = true;
         timeout = 5;
+      };
+      boot.lanzaboote = lib.mkIf config.my.boot.secureBoot.enable {
+        enable = true;
+        pkiBundle = "/var/lib/sbctl";
       };
       time.hardwareClockInLocalTime = false;
 
@@ -171,8 +218,10 @@ in
 
       powerManagement.enable = true;
       services.upower.enable = true;
-      services.fwupd.enable = false;
+      services.fwupd.enable = true;
       services.libinput.enable = true;
+
+      environment.systemPackages = [ pkgs.sbctl ];
 
       zramSwap = {
         enable = true;
@@ -225,6 +274,9 @@ in
         lua-language-server
         stylua
         prettier
+        # Secrets tooling for sops-nix.
+        age
+        sops
         # Core CLI utilities shared across hosts.
         git-lfs
         lazygit

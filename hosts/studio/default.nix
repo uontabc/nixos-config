@@ -10,7 +10,13 @@
 
   my = {
     user.stateVersion = "26.11";
-    boot.enable = true;
+    boot = {
+      enable = true;
+      # Enable after first boot once `sudo sbctl create-keys` has generated keys in /var/lib/sbctl.
+      secureBoot.enable = false;
+    };
+    # Enable after seeding /persist/secrets/age-key.txt and encrypting a sops file.
+    secrets.enable = false;
     dev.enable = true;
     llmAgents = [
       "antigravity-cli"

@@ -13,8 +13,8 @@
 
 | 主机 | 平台与硬件 | 会话与显示 | 核心配置与工具 | `stateVersion` |
 | --- | --- | --- | --- | --- |
-| **`studio`** | 物理机（AMD Ryzen `amd_pstate=active` + NVIDIA 开源内核模块 `open = true`）、`disko` + Btrfs 无状态根 + `preservation`、100% `zstd` zram | `greetd` / `tuigreet` → `niri` + `xwayland-satellite`、`ashell`、`fuzzel`、`swaylock-effects`、`swayidle`、`kanshi`（`DP-1` 2560×1440@210Hz / `eDP-1` 2560×1600@240Hz） | Ghostty、Zen Browser Beta、VS Code、Telegram、QQ、OBS Studio、`rkdeveloptool-gui`、Steam + Gamescope + `dwproton-bin`、KVM/QEMU + libvirt + VFIO、`antigravity-cli`、`dsh` | `26.11` |
-| **`core`** | Windows NixOS-WSL（`nixos-wsl`、GPU 驱动桥接 + `nvidia-smi`、`wl-clipboard` WSLg 剪贴板） | 无桌面会话（Zsh + Zellij） | Zsh、Starship、Yazi、Nixvim（`sixel` 看图）、CLI 开发工具链、`antigravity-cli` | `26.05` |
+| **`studio`** | 物理机（AMD Ryzen `amd_pstate=active` + NVIDIA 开源内核模块 `open = true`）、`disko` + Btrfs 无状态根 + `preservation` + `btrbk` 定时快照、`fwupd`、`lanzaboote`（按需开启）、100% `zstd` zram | `greetd` / `tuigreet` → `niri` + `xwayland-satellite`、`ashell`、`fuzzel`、`cliphist`、`udiskie`、`swaylock-effects`、`swayidle`、`kanshi`（`DP-1` 2560×1440@210Hz / `eDP-1` 2560×1600@240Hz） | Ghostty、Zen Browser Beta、VS Code、Nautilus、File Roller、Loupe、mpv、Zathura、KeePassXC、LocalSend、Telegram、QQ、OBS Studio、`rkdeveloptool-gui`、Steam + Gamescope + `dwproton-bin`、KVM/QEMU + libvirt + VFIO、`antigravity-cli`、`dsh` | `26.11` |
+| **`core`** | Windows NixOS-WSL（`nixos-wsl`、GPU 驱动桥接 + `nvidia-smi`、`wl-clipboard` WSLg 剪贴板） | 无桌面会话（Zsh + Zellij） | Zsh、Starship、Yazi、Nixvim（`sixel` 看图）、`nix-index` + `comma`、`sops` + `age`、CLI 开发工具链、`antigravity-cli` | `26.05` |
 
 ---
 
@@ -22,10 +22,11 @@
 
 | 类别 | 实际配置 |
 | --- | --- |
-| **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 与自打包 overlay） |
-| **存储与持久化 (`studio`)** | `disko` 整盘 GPT（2G ESP + Btrfs `NIXROOT`，`compress-force=zstd`）；子卷 `@root`、`@nix`、`@persist`、`@log` 与只读空快照 `@root-blank`；`initrd` 每次启动重置 `@root`（旧根保留 14 天），通过 `preservation` 持久化指定系统/用户路径；`users.mutableUsers = false`，密码哈希存放在 `/persist/secrets/password` |
-| **主题与输入法** | 统一 **Tokyo Night (Night)** 暗色色板（[modules/core/theme.nix](modules/core/theme.nix)：`#1a1b26` / `#24283b` / `#c0caf5` / `#7aa2f7`）；GTK `adw-gtk3-dark`、Qt `qt5ct`/`qt6ct` Fusion、图标 `Tela-dark`、光标 `Bibata-Modern-Classic`、Fcitx5 Candlelight `macOS-dark` + Rime 万象词库、字体 `Hanekokoro Sans/Mono` + `Noto CJK` + `Symbols Nerd Font Mono` |
-| **Shell 与 CLI** | Zsh（`autosuggestion` + `syntaxHighlighting`）、Starship、Zoxide、FZF、Yazi（`y`）、`eza`、`bat`、`ripgrep`、`fd`、`btop`、`fastfetch`、`lazygit`、`gh`（已配置为 GitHub HTTPS 凭据助手） |
+| **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`、`nix-index-database` + `comma`（`,` 临时运行未安装命令）；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 与自打包 overlay） |
+| **存储、快照与安全 (`studio`)** | `disko` 整盘 GPT（2G ESP + Btrfs `NIXROOT`，`compress-force=zstd`）；子卷 `@root`、`@nix`、`@persist`、`@snapshots`、`@log` 与只读空快照 `@root-blank`；`initrd` 每次启动重置 `@root`（旧根保留 14 天），通过 `preservation` 持久化指定路径；`btrbk` 每小时给 `@persist` 创建只读快照（保留 `24h 7d 4w`，最短保留 2 天）；`fwupd` 固件更新；已接入 `sops-nix` 与 `lanzaboote`（首次安装完成后一键切换开启） |
+| **主题与输入法** | 统一 **Tokyo Night (Night)** 暗色色板（[modules/core/theme.nix](modules/core/theme.nix)：`#1a1b26` / `#24283b` / `#c0caf5` / `#7aa2f7`）；GTK `adw-gtk3-dark`、Qt `qt5ct`/`qt6ct` Fusion、Zathura Tokyo Night、图标 `Tela-dark`、光标 `Bibata-Modern-Classic`、Fcitx5 Candlelight `macOS-dark` + Rime 万象词库、字体 `Hanekokoro Sans/Mono` + `Noto CJK` + `Symbols Nerd Font Mono` |
+| **桌面日常 (`studio`)** | 媒体与文件关联：Nautilus + File Roller + Loupe（看图）+ mpv（Wayland 硬件解码）+ Zathura（PDF）；剪贴板历史 `cliphist`（`Mod+V` 呼出 Fuzzel 面板，支持图文）；移动存储 `udisks2` + `udiskie` 自动挂载与通知；KeePassXC 密码库；LocalSend 局域网互传（自动放行 53317 端口） |
+| **Shell 与 CLI** | Zsh（`autosuggestion` + `syntaxHighlighting`）、Starship、Zoxide、FZF、Yazi（`y`）、`eza`、`bat`、`ripgrep`、`fd`、`btop`、`fastfetch`、`lazygit`、`ssh-agent`、Git SSH 签名支持（配置 `my.user.sshSigningKey` 即启用）、`gh`（已配置为 GitHub HTTPS 凭据助手）、`sops` + `age` |
 | **编辑器** | **Neovim (`nixvim`)**：禁用 Python3/Ruby provider、`tokyonight` 主题、`snacks.dashboard` 双栏主页 + `chafa` 渲图（自动读取 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}`，无图时回退内置 Tokyo Night SVG）、`image.nvim`（`studio` 用 `kitty` / `core` 用 `sixel`）、`blink.cmp`、`treesitter`、`gitsigns`、`conform.nvim`、LSP（`nil_ls`、`lua_ls`、`clangd`、`rust_analyzer`、`gopls`、`ts_ls`、`bashls`）<br>**VS Code (`studio`)**：声明式扩展（`enkia.tokyo-night`、`nix-ide`、`direnv`、`rust-analyzer`、`clangd` 等）+ 可写种子 `settings.json` |
 | **虚拟化 (`studio`)** | KVM/QEMU + `libvirtd` + `virt-manager` + `swtpm` + `virtiofsd` + AMD VFIO（`iommu=pt`）；`/var/lib/libvirt/images` 自动设置 `+C` 禁用 Btrfs CoW，并由 `libvirt-defaults` 自动初始化默认 NAT 网络与存储池 |
 | **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、校验 `flake` 与 6 项零警告、构建 `core` 与 `studio` `toplevel`、推送本地自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**` 或 `flake.lock` 变更时快速构建并更新 Cachix；`rkdeveloptool-gui` 由独立仓库 [RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 源码构建并推送至 `uontabc.cachix.org` |
@@ -43,29 +44,29 @@ nixos-config/
 ├── flake.lock
 ├── hosts/
 │   ├── studio/
-│   │   ├── default.nix             # 桌面主机选项开关、显示器模式、kanshi 方案、并行构建限制
-│   │   ├── disko.nix               # 整盘 GPT + Btrfs 子卷与 @root-blank 快照定义
+│   │   ├── default.nix             # 桌面主机选项开关、Secure Boot/Secrets 开关、显示器模式、kanshi 方案
+│   │   ├── disko.nix               # 整盘 GPT + Btrfs 子卷（含 @snapshots）与 @root-blank 快照定义
 │   │   └── hardware.nix            # 由 nixos-generate-config --no-filesystems 生成
 │   └── core/
 │       └── default.nix             # NixOS-WSL 主机配置（GPU 桥接、wl-clipboard、zellij、antigravity-cli）
 ├── modules/
 │   ├── core/
-│   │   ├── default.nix             # my.user/boot/dev/llmAgents、Lix、nh、direnv、nix-ld、Home Manager 入口
+│   │   ├── default.nix             # my.{user,boot,secrets,dev,llmAgents}、Lix、nix-index+comma、sops-nix、lanzaboote、fwupd
 │   │   └── theme.nix               # Tokyo Night 调色板、字体、图标与光标选项 (my.theme)
 │   ├── hardware/
 │   │   ├── default.nix             # AMD CPU (amd_pstate) 与 NVIDIA 开源驱动 (my.hardware.{amd,nvidia})
-│   │   └── btrfs-persist.nix       # initrd rollback-root 服务与 preservation 持久化清单
+│   │   └── btrfs-persist.nix       # initrd rollback-root、preservation 持久化清单与 btrbk 定时快照
 │   ├── desktop/
-│   │   └── default.nix             # PipeWire、字体、Fcitx5/Rime、Portals、greetd、Niri、GUI 应用、Steam
+│   │   └── default.nix             # PipeWire、字体、Fcitx5/Rime、Portals、greetd、Niri、GUI 应用、LocalSend、Steam
 │   ├── services/
 │   │   └── virt.nix                # KVM/QEMU、libvirtd、virt-manager、VFIO 与默认网络/存储池
 │   └── home/
-│       ├── common.nix              # my.writableConfig、Zsh、Starship、Git、Yazi、btop、Fastfetch
+│       ├── common.nix              # my.writableConfig、Zsh、Starship、Git SSH 签名、ssh-agent、Yazi、btop、Fastfetch
 │       ├── neovim.nix              # Nixvim 声明式配置（tokyonight、双栏主页、image.nvim、LSP）
 │       └── desktop/
 │           ├── default.nix         # 桌面 Home Manager 聚合入口
-│           ├── niri.nix            # Niri 布局与快捷键、Ashell、Ghostty、Fuzzel、Swaylock/Swayidle/Kanshi
-│           ├── environment.nix     # GTK 2/3/4、dconf、Qt5ct/Qt6ct、Fcitx5、MIME 默认关联
+│           ├── niri.nix            # Niri 布局与快捷键、Ashell、Ghostty、Fuzzel、cliphist、udiskie、Swaylock/Swayidle/Kanshi
+│           ├── environment.nix     # GTK 2/3/4、dconf、Qt5ct/Qt6ct、mpv、Zathura、Fcitx5、完整 MIME 默认关联
 │           └── vscode.nix          # VS Code 扩展组合与可写 settings.json
 ├── overlays/
 │   └── default.nix                 # fcitx5-themes-candlelight、QQ Wayland IME 包装
@@ -101,6 +102,7 @@ nh clean all --keep 5            # 清理旧 generation 并保留最近 5 个
 | `nix develop .#rust` / `.#cpp` | 直接进入内置 Rust 或 C++ 工具链 Shell |
 | `nix flake init -t github:uontabc/nixos-config#rust` | 在当前目录初始化独立 Rust 项目 Flake（含 `.envrc`） |
 | `nix flake init -t github:uontabc/nixos-config#cpp` | 在当前目录初始化独立 C++ 项目 Flake（含 `.envrc`） |
+| `, <command>` | 通过 `comma` + `nix-index-database` 临时运行未安装的 Nix 包命令 |
 
 > [!TIP]
 > 将图片放到 `~/Pictures/nvim-dashboard.png`（同时支持 `.jpg` / `.jpeg` / `.webp` / `.avif` / `.svg`）即可替换 Neovim 主页左侧默认插画，重开 `nvim` 立即生效。
@@ -145,6 +147,11 @@ nh clean all --keep 5            # 清理旧 generation 并保留最近 5 个
      --option extra-trusted-public-keys "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
    ```
 
+5. **首次启动后按需开启进阶安全功能**：
+   - **Secure Boot（Lanzaboote）**：执行 `sudo sbctl create-keys`（密钥自动持久化在 `/var/lib/sbctl`）→ 在 `hosts/studio/default.nix` 设置 `my.boot.secureBoot.enable = true` 并 `nh os switch` → BIOS 中切换 Secure Boot 为 Setup Mode → 执行 `sudo sbctl enroll-keys --microsoft` 并启用 Secure Boot。
+   - **声明式密钥（`sops-nix`）**：执行 `sudo age-keygen -o /persist/secrets/age-key.txt` → 用公钥写好 `.sops.yaml` 并 `sops secrets/studio.yaml`（写入 `user-password` 的 yescrypt 哈希）→ 在 `hosts/studio/default.nix` 设置 `my.secrets.enable = true` 与 `my.secrets.defaultSopsFile = ../../secrets/studio.yaml`。
+   - **Git SSH 签名**：将公钥添加到 GitHub Signing Keys，并在主机配置或 `modules/core/default.nix` 中设置 `my.user.sshSigningKey = "~/.ssh/id_ed25519.pub";`（或直接填 `ssh-ed25519 AAAA...` 公钥字符串以自动生成 `allowed_signers`）。
+
 ### `core`（Windows NixOS-WSL）
 
 1. 从 [NixOS-WSL Releases](https://github.com/nix-community/NixOS-WSL/releases) 下载 `nixos.wsl`，在 PowerShell 中导入并启动（目标目录需预先存在）：
@@ -184,12 +191,13 @@ nh clean all --keep 5            # 清理旧 generation 并保留最近 5 个
 | `Mod+T` / `Mod+Return` | 启动 Ghostty 终端 | `Mod+方向键` | 切换焦点列 / 窗口 |
 | `Mod+E` | 在 Ghostty 中打开 Yazi | `Mod+Shift+方向键` | 移动列 / 窗口位置 |
 | `Mod+D` | 打开 Fuzzel 应用启动器 | `Mod+Ctrl+Left` / `Right` | 切换显示器焦点 |
-| `Mod+L` | Swaylock 锁屏 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移动列到工作区 1–9 |
-| `Mod+Q` | 关闭当前窗口 | `Mod+R` / `Mod+C` | 切换预设列宽（50/70/85%）/ 居中当前列 |
-| `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+-` / `Mod+=` | 调整列宽 ±10%（加 `Ctrl` 调高度） |
-| `Mod+O` / `Mod+Grave` | 切换工作区总览 | `Mod+[` / `Mod+]` | 合并或移出左侧 / 右侧窗口到当前列 |
-| `Mod+Space` / `Mod+Shift+Space` | 平铺与浮动切换焦点 / 切换浮动 | `Print` / `Shift+Print` / `Ctrl+Print` | 区域截图 / 截屏 / 截窗（存至 `~/Pictures/Screenshots`） |
-| `Mod+Shift+/` | 显示快捷键浮层 | `Mod+Shift+E` / `Ctrl+Alt+Delete` | 退出 Niri 会话 |
+| `Mod+V` | 打开 `cliphist` 剪贴板历史 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移动列到工作区 1–9 |
+| `Mod+L` | Swaylock 锁屏 | `Mod+R` / `Mod+C` | 切换预设列宽（50/70/85%）/ 居中当前列 |
+| `Mod+Q` | 关闭当前窗口 | `Mod+-` / `Mod+=` | 调整列宽 ±10%（加 `Ctrl` 调高度） |
+| `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+[` / `Mod+]` | 合并或移出左侧 / 右侧窗口到当前列 |
+| `Mod+O` / `Mod+Grave` | 切换工作区总览 | `Print` / `Shift+Print` / `Ctrl+Print` | 区域截图 / 截屏 / 截窗（存至 `~/Pictures/Screenshots`） |
+| `Mod+Space` / `Mod+Shift+Space` | 平铺与浮动切换焦点 / 切换浮动 | `Mod+Shift+E` / `Ctrl+Alt+Delete` | 退出 Niri 会话 |
+| `Mod+Shift+/` | 显示快捷键浮层 | | |
 
 ### Ghostty
 

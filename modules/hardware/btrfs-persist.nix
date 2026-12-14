@@ -105,9 +105,41 @@ in
     # /persist must be mounted during early boot for preservation and hashedPasswordFile.
     fileSystems."/persist".neededForBoot = true;
 
-    # Seed hashedPasswordFile on /persist/secrets/password before nixos-install.
+    # Mount the Btrfs top-level volume so btrbk can snapshot @persist into @snapshots.
+    fileSystems."/btrfs" = {
+      device = cfg.device;
+      fsType = "btrfs";
+      options = [
+        "subvol=/"
+        "compress-force=zstd"
+        "noatime"
+      ];
+    };
+
+    systemd.tmpfiles.rules = [
+      "d /btrfs/@snapshots 0750 root btrbk -"
+    ];
+
+    services.btrbk.instances.persist = {
+      onCalendar = "hourly";
+      settings = {
+        timestamp_format = "long";
+        snapshot_preserve_min = "2d";
+        snapshot_preserve = "24h 7d 4w";
+        volume."/btrfs" = {
+          snapshot_dir = "@snapshots";
+          subvolume."@persist" = { };
+        };
+      };
+    };
+
+    # Seed hashedPasswordFile on /persist/secrets/password before nixos-install, or switch to sops-nix when enabled.
     users.mutableUsers = false;
-    users.users.${user}.hashedPasswordFile = cfg.hashedPasswordFile;
+    users.users.${user}.hashedPasswordFile =
+      if config.my.secrets.enable then
+        config.sops.secrets."user-password".path
+      else
+        cfg.hashedPasswordFile;
 
     # Avoid failing systemd-machine-id-commit.service when /etc/machine-id is bind-mounted in initrd.
     systemd.suppressedSystemUnits = [ "systemd-machine-id-commit.service" ];
@@ -136,6 +168,11 @@ in
           "/var/lib/systemd"
           "/var/lib/upower"
         ]
+        ++ lib.optional config.services.fwupd.enable "/var/lib/fwupd"
+        ++ lib.optional config.my.boot.enable {
+          directory = "/var/lib/sbctl";
+          mode = "0700";
+        }
         ++ lib.optional config.virtualisation.libvirtd.enable "/var/lib/libvirt"
         ++ lib.optional config.my.desktop.greetd.enable {
           directory = "/var/cache/tuigreet";
@@ -188,11 +225,15 @@ in
           ".local/share/direnv"
           ".local/share/Steam"
           ".local/share/TelegramDesktop"
+          ".local/share/org.localsend.localsend_app"
+          ".local/share/zathura"
+          ".local/state/mpv"
           ".config/Code"
           ".config/QQ"
           ".config/btop"
           ".config/fcitx5"
           ".config/gh"
+          ".config/keepassxc"
           ".config/obs-studio"
           ".zen"
         ]

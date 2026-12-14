@@ -155,12 +155,23 @@ in
       enableZshIntegration = true;
     };
 
+    services.ssh-agent.enable = true;
+
     programs.git = {
       enable = true;
       settings = {
         user = {
           name = user.fullName;
           email = user.email;
+        }
+        // lib.optionalAttrs (user.sshSigningKey != null) {
+          signingkey = user.sshSigningKey;
+        };
+        gpg = {
+          format = "ssh";
+        }
+        // lib.optionalAttrs (user.sshSigningKey != null && lib.hasPrefix "ssh-" user.sshSigningKey) {
+          ssh.allowedSignersFile = "${config.xdg.configHome}/git/allowed_signers";
         };
         init.defaultBranch = "main";
         pull.ff = "only";
@@ -173,6 +184,10 @@ in
           "https://github.com".helper = "!${lib.getExe pkgs.gh} auth git-credential";
           "https://gist.github.com".helper = "!${lib.getExe pkgs.gh} auth git-credential";
         };
+      }
+      // lib.optionalAttrs (user.sshSigningKey != null) {
+        commit.gpgsign = true;
+        tag.gpgsign = true;
       };
     };
 
@@ -467,6 +482,9 @@ in
           "uptime"
         ];
       };
+    }
+    // lib.optionalAttrs (user.sshSigningKey != null && lib.hasPrefix "ssh-" user.sshSigningKey) {
+      "git/allowed_signers".text = "${user.email} namespaces=\"git\" ${user.sshSigningKey}\n";
     };
 
     # btop saves layout edits on exit; keep a writable copy seeded from Nix.
