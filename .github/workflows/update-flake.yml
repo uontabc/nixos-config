@@ -48,6 +48,13 @@ jobs:
             extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
+      - name: Setup Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: uontabc
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          skipPush: true
+
       - name: Update flake.lock
         id: update
         run: |
@@ -96,6 +103,15 @@ jobs:
             --option allow-import-from-derivation false \
             '.#nixosConfigurations.studio.config.system.build.toplevel'
           df -h /
+
+      - name: Push custom packages to Cachix
+        if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          nix build --no-link --print-out-paths \
+            --option allow-import-from-derivation false \
+            '.#packages.x86_64-linux.rkdeveloptool-gui' \
+            '.#packages.x86_64-linux.fcitx5-themes-candlelight' \
+            | cachix push uontabc
 
       - name: Commit and push updated flake.lock
         if: steps.update.outputs.changed == 'true'

@@ -89,9 +89,13 @@ in
           ];
           auto-optimise-store = true;
           warn-dirty = false;
-          extra-substituters = [ "https://cache.numtide.com" ];
+          extra-substituters = [
+            "https://cache.numtide.com"
+            "https://uontabc.cachix.org"
+          ];
           extra-trusted-public-keys = [
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+            "uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
           ];
         };
       };
