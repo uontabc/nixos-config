@@ -27,6 +27,8 @@ final: prev: {
     };
   };
 
+  bay-browser = final.callPackage ./bay-browser.nix { libsForQt5 = null; };
+
   # Wrap the cached QQ binary for Wayland + native IME without repacking upstream artifacts.
   qq = prev.symlinkJoin {
     name = "${prev.qq.name}-wayland";

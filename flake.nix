@@ -29,9 +29,10 @@
 
     preservation.url = "github:nix-community/preservation";
 
-    sops-nix = {
-      url = "github:Mic92/sops-nix";
+    vaultix = {
+      url = "github:milieuim/vaultix";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
     };
 
     lanzaboote = {
@@ -73,6 +74,7 @@
         {
           system ? "x86_64-linux",
           hostPath,
+          enableVaultix ? false,
         }:
         inputs.nixpkgs.lib.nixosSystem {
           inherit system;
@@ -82,10 +84,13 @@
           modules = [
             ./modules/core
             hostPath
-          ];
+          ]
+          ++ inputs.nixpkgs.lib.optional enableVaultix inputs.vaultix.nixosModules.default;
         };
     in
     flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ inputs.vaultix.flakeModules.default ];
+
       systems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -95,8 +100,22 @@
         overlays.default = import ./overlays;
 
         nixosConfigurations = {
+          # Flip enableVaultix = true after setting vaultix.settings.hostPubkey and running `renc`.
           studio = mkHost { hostPath = ./hosts/studio; };
           core = mkHost { hostPath = ./hosts/core; };
+        };
+
+        vaultix = {
+          # Automatically include every NixOS host that enables vaultix.
+          nodes = inputs.nixpkgs.lib.filterAttrs (_: cfg: cfg.config ? vaultix) self.nixosConfigurations;
+          cache = "./secrets/cache";
+          defaultSecretDirectory = "./secrets";
+          # Set to your YubiKey / age identity file once created (e.g. ./secrets/yubikey-identity.txt).
+          identity = null;
+          extraRecipients = [ ];
+          extraPackages = [
+            inputs.nixpkgs.legacyPackages.x86_64-linux.age-plugin-yubikey
+          ];
         };
 
         templates = {
@@ -127,6 +146,10 @@
 
           packages = {
             inherit (pkgs) fcitx5-themes-candlelight;
+            vaultix = inputs'.vaultix.packages.default;
+          }
+          // inputs.nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+            inherit (pkgs) bay-browser;
           };
 
           checks = {
@@ -157,6 +180,7 @@
                 nil
                 nixos-anywhere
                 nh
+                inputs'.vaultix.packages.default
               ];
             };
             rust = import ./templates/rust/shell.nix { inherit pkgs; };

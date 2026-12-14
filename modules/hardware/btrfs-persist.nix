@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  options,
   pkgs,
   utils,
   ...
@@ -133,11 +134,11 @@ in
       };
     };
 
-    # Seed hashedPasswordFile on /persist/secrets/password before nixos-install, or switch to sops-nix when enabled.
+    # Seed hashedPasswordFile on /persist/secrets/password before nixos-install, or use vaultix when configured.
     users.mutableUsers = false;
     users.users.${user}.hashedPasswordFile =
-      if config.my.secrets.enable then
-        config.sops.secrets."user-password".path
+      if (options ? vaultix) && (config.vaultix.secrets ? "user-password") then
+        config.vaultix.secrets."user-password".path
       else
         cfg.hashedPasswordFile;
 
@@ -230,6 +231,7 @@ in
           ".local/state/mpv"
           ".config/Code"
           ".config/QQ"
+          ".config/bay"
           ".config/btop"
           ".config/fcitx5"
           ".config/gh"

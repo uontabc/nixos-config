@@ -110,6 +110,8 @@ jobs:
           nix build --no-link --print-out-paths \
             --option allow-import-from-derivation false \
             '.#packages.x86_64-linux.fcitx5-themes-candlelight' \
+            '.#packages.x86_64-linux.bay-browser' \
+            '.#packages.x86_64-linux.vaultix' \
             | cachix push uontabc
 
       - name: Commit and push updated flake.lock

@@ -2,6 +2,7 @@
   config,
   inputs,
   lib,
+  options,
   pkgs,
   self,
   ...
@@ -14,7 +15,6 @@ in
     inputs.home-manager.nixosModules.home-manager
     inputs.lanzaboote.nixosModules.lanzaboote
     inputs.nix-index-database.nixosModules.nix-index
-    inputs.sops-nix.nixosModules.sops
     ./theme.nix
     ../hardware
     ../hardware/btrfs-persist.nix
@@ -62,25 +62,8 @@ in
     };
 
     boot = {
-      enable = lib.mkEnableOption "bare-metal UEFI systemd-boot, networking, Bluetooth, fwupd, and zram defaults";
+      enable = lib.mkEnableOption "bare-metal UEFI systemd-boot, networking, Bluetooth, fwupd, pcscd, and zram defaults";
       secureBoot.enable = lib.mkEnableOption "UEFI Secure Boot via Lanzaboote (enable after creating keys with sbctl)";
-    };
-    secrets = {
-      enable = lib.mkEnableOption "sops-nix declarative secrets management";
-      defaultSopsFile = lib.mkOption {
-        type = lib.types.nullOr lib.types.path;
-        default = null;
-        description = "Path to the host's sops-encrypted YAML secrets file.";
-      };
-      ageKeyFile = lib.mkOption {
-        type = lib.types.str;
-        default =
-          if config.my.hardware.btrfsPersist.enable then
-            "/persist/secrets/age-key.txt"
-          else
-            "/var/lib/sops-nix/key.txt";
-        description = "Age private key file used by sops-nix to decrypt secrets.";
-      };
     };
     dev.enable = lib.mkEnableOption "shared Zsh registration, direnv, nix-ld, and CLI development tools";
     llmAgents = lib.mkOption {
@@ -141,9 +124,6 @@ in
       programs.nix-index-database.comma.enable = true;
       programs.zsh.enable = true;
 
-      sops.age.sshKeyPaths = lib.mkDefault [ ];
-      sops.gnupg.sshKeyPaths = lib.mkDefault [ ];
-
       environment.systemPackages = [
         pkgs.git
         pkgs.gh
@@ -180,18 +160,23 @@ in
       };
     }
 
-    # Declarative sops-nix secret decryption (enabled per host once age key and secrets file exist).
-    (lib.mkIf config.my.secrets.enable {
-      sops = {
-        defaultSopsFile = lib.mkIf (
-          config.my.secrets.defaultSopsFile != null
-        ) config.my.secrets.defaultSopsFile;
-        age.keyFile = config.my.secrets.ageKeyFile;
-        secrets."user-password".neededForUsers = true;
+    # Shared defaults whenever a host imports inputs.vaultix.nixosModules.default (enableVaultix = true).
+    (lib.optionalAttrs (options ? vaultix) {
+      services.userborn.enable = lib.mkDefault true;
+      vaultix = {
+        extraPackages = [ pkgs.age-plugin-yubikey ];
+        settings.hostKeys = lib.mkDefault [
+          (
+            if config.my.hardware.btrfsPersist.enable then
+              "/persist/secrets/age-key.txt"
+            else
+              "/var/lib/vaultix/age-key.txt"
+          )
+        ];
       };
     })
 
-    # Bare-metal UEFI boot, networking, Bluetooth, fwupd, and zram defaults.
+    # Bare-metal UEFI boot, networking, Bluetooth, fwupd, pcscd (YubiKey), and zram defaults.
     (lib.mkIf config.my.boot.enable {
       boot.loader = {
         systemd-boot = {
@@ -219,6 +204,7 @@ in
       powerManagement.enable = true;
       services.upower.enable = true;
       services.fwupd.enable = true;
+      services.pcscd.enable = true;
       services.libinput.enable = true;
 
       environment.systemPackages = [ pkgs.sbctl ];
@@ -274,9 +260,9 @@ in
         lua-language-server
         stylua
         prettier
-        # Secrets tooling for sops-nix.
+        # Age + YubiKey tooling for vaultix secrets.
         age
-        sops
+        age-plugin-yubikey
         # Core CLI utilities shared across hosts.
         git-lfs
         lazygit

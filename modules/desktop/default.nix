@@ -65,7 +65,7 @@ in
         description = "Host-specific kanshi display profiles (services.kanshi.settings).";
       };
     };
-    apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Ghostty, Nautilus, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, QQ, OBS, RKDevelopTool)";
+    apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Bay Browser, Ghostty, Nautilus, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, QQ, OBS, RKDevelopTool)";
     gaming.enable = lib.mkEnableOption "Steam, Gamescope, and compatibility tools";
   };
 
@@ -267,6 +267,7 @@ in
 
       environment.systemPackages = [
         inputs.zen-browser.packages.${system}.beta
+        pkgs.bay-browser
         pkgs.ghostty
         pkgs.telegram-desktop
         pkgs.qq
