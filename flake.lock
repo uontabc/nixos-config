@@ -353,6 +353,22 @@
         "type": "github"
       }
     },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1796459985,
+        "narHash": "sha256-AZFmkgxVzf8pAhn1IBXYyU2NJbHI5o0zg+6ptEIfHbA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "81aaf405385a4a2b475fa9983647adf5e057f87b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixvim": {
       "inputs": {
         "flake-parts": "flake-parts_3",
@@ -411,6 +427,24 @@
         "type": "github"
       }
     },
+    "rkdeveloptool-gui": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1797245767,
+        "narHash": "sha256-8au/k2yvzaniMce7afg7qIMxs7IPuAO6tQhUANC2PLU=",
+        "owner": "uontabc",
+        "repo": "RKDevelopTool-GUI.nix",
+        "rev": "e8b37334f222edf88827e244d6961db6c0186305",
+        "type": "github"
+      },
+      "original": {
+        "owner": "uontabc",
+        "repo": "RKDevelopTool-GUI.nix",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "disko": "disko",
@@ -423,6 +457,7 @@
         "nixvim": "nixvim",
         "nur": "nur",
         "preservation": "preservation",
+        "rkdeveloptool-gui": "rkdeveloptool-gui",
         "zen-browser": "zen-browser"
       }
     },

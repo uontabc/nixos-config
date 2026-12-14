@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "overlays/**"
-      - "modules/core/theme.nix"
       - "flake.lock"
       - ".github/workflows/cache-packages.yml"
   workflow_dispatch:
@@ -46,6 +45,5 @@ jobs:
         run: |
           nix build --no-link --print-out-paths \
             --option allow-import-from-derivation false \
-            '.#packages.x86_64-linux.rkdeveloptool-gui' \
             '.#packages.x86_64-linux.fcitx5-themes-candlelight' \
             | cachix push uontabc

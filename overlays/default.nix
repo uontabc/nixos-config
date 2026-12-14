@@ -1,8 +1,4 @@
-final: prev:
-let
-  defaultTheme = (final.lib.evalModules { modules = [ ../modules/core/theme.nix ]; }).config.my.theme;
-in
-{
+final: prev: {
   fcitx5-themes-candlelight = final.stdenvNoCC.mkDerivation {
     pname = "fcitx5-themes-candlelight";
     version = "0-unstable-2025-07-02";
@@ -30,8 +26,6 @@ in
       platforms = final.lib.platforms.linux;
     };
   };
-
-  rkdeveloptool-gui = final.callPackage ./rkdeveloptool-gui.nix { theme = defaultTheme; };
 
   # Wrap the cached QQ binary for Wayland + native IME without repacking upstream artifacts.
   qq = prev.symlinkJoin {

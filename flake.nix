@@ -42,6 +42,9 @@
     # Keep llm-agents' own nixpkgs pin so prebuilt binaries hit cache.numtide.com.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
+    # Keep rkdeveloptool-gui's own nixpkgs pin so prebuilt binaries hit uontabc.cachix.org.
+    rkdeveloptool-gui.url = "github:uontabc/RKDevelopTool-GUI.nix";
+
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -108,7 +111,7 @@
           };
 
           packages = {
-            inherit (pkgs) fcitx5-themes-candlelight rkdeveloptool-gui;
+            inherit (pkgs) fcitx5-themes-candlelight;
           };
 
           checks = {

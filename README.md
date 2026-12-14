@@ -22,13 +22,13 @@
 
 | 类别 | 实际配置 |
 | --- | --- |
-| **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（自打包 overlay） |
+| **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 与自打包 overlay） |
 | **存储与持久化 (`studio`)** | `disko` 整盘 GPT（2G ESP + Btrfs `NIXROOT`，`compress-force=zstd`）；子卷 `@root`、`@nix`、`@persist`、`@log` 与只读空快照 `@root-blank`；`initrd` 每次启动重置 `@root`（旧根保留 14 天），通过 `preservation` 持久化指定系统/用户路径；`users.mutableUsers = false`，密码哈希存放在 `/persist/secrets/password` |
 | **主题与输入法** | 统一 **Tokyo Night (Night)** 暗色色板（[modules/core/theme.nix](modules/core/theme.nix)：`#1a1b26` / `#24283b` / `#c0caf5` / `#7aa2f7`）；GTK `adw-gtk3-dark`、Qt `qt5ct`/`qt6ct` Fusion、图标 `Tela-dark`、光标 `Bibata-Modern-Classic`、Fcitx5 Candlelight `macOS-dark` + Rime 万象词库、字体 `Hanekokoro Sans/Mono` + `Noto CJK` + `Symbols Nerd Font Mono` |
 | **Shell 与 CLI** | Zsh（`autosuggestion` + `syntaxHighlighting`）、Starship、Zoxide、FZF、Yazi（`y`）、`eza`、`bat`、`ripgrep`、`fd`、`btop`、`fastfetch`、`lazygit`、`gh`（已配置为 GitHub HTTPS 凭据助手） |
 | **编辑器** | **Neovim (`nixvim`)**：禁用 Python3/Ruby provider、`tokyonight` 主题、`snacks.dashboard` 双栏主页 + `chafa` 渲图（自动读取 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}`，无图时回退内置 Tokyo Night SVG）、`image.nvim`（`studio` 用 `kitty` / `core` 用 `sixel`）、`blink.cmp`、`treesitter`、`gitsigns`、`conform.nvim`、LSP（`nil_ls`、`lua_ls`、`clangd`、`rust_analyzer`、`gopls`、`ts_ls`、`bashls`）<br>**VS Code (`studio`)**：声明式扩展（`enkia.tokyo-night`、`nix-ide`、`direnv`、`rust-analyzer`、`clangd` 等）+ 可写种子 `settings.json` |
 | **虚拟化 (`studio`)** | KVM/QEMU + `libvirtd` + `virt-manager` + `swtpm` + `virtiofsd` + AMD VFIO（`iommu=pt`）；`/var/lib/libvirt/images` 自动设置 `+C` 禁用 Btrfs CoW，并由 `libvirt-defaults` 自动初始化默认 NAT 网络与存储池 |
-| **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、校验 `flake` 与 6 项零警告、构建 `core` 与 `studio` `toplevel`、推送自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**`、`modules/core/theme.nix` 或 `flake.lock` 变更时快速构建并更新 Cachix |
+| **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、校验 `flake` 与 6 项零警告、构建 `core` 与 `studio` `toplevel`、推送本地自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**` 或 `flake.lock` 变更时快速构建并更新 Cachix；`rkdeveloptool-gui` 由独立仓库 [RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 源码构建并推送至 `uontabc.cachix.org` |
 
 ---
 
@@ -38,7 +38,7 @@
 nixos-config/
 ├── .github/workflows/
 │   ├── update-flake.yml            # 每日定时更新 flake.lock、校验并构建双主机 + 推送 Cachix
-│   └── cache-packages.yml          # overlay/主题变更时快速构建并推送自定义包到 uontabc.cachix.org
+│   └── cache-packages.yml          # overlay 变更时快速构建并推送自定义包到 uontabc.cachix.org
 ├── flake.nix                       # Flake 输入、nixosConfigurations、packages、checks、apps、devShells、templates
 ├── flake.lock
 ├── hosts/
@@ -68,8 +68,7 @@ nixos-config/
 │           ├── environment.nix     # GTK 2/3/4、dconf、Qt5ct/Qt6ct、Fcitx5、MIME 默认关联
 │           └── vscode.nix          # VS Code 扩展组合与可写 settings.json
 ├── overlays/
-│   ├── default.nix                 # fcitx5-themes-candlelight、rkdeveloptool-gui、QQ Wayland IME 包装
-│   └── rkdeveloptool-gui.nix       # RKDevelopTool-GUI AppImage 封装（注入 Tokyo Night QSS 与 udev 规则）
+│   └── default.nix                 # fcitx5-themes-candlelight、QQ Wayland IME 包装
 └── templates/
     ├── rust/                       # Rust devShell 模板（rustc、cargo、rustfmt、clippy、rust-analyzer、pkg-config）
     └── cpp/                        # C++ devShell 模板（cmake、ninja、gnumake、ccache、gdb、clang-tools）

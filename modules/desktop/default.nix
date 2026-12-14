@@ -43,7 +43,7 @@ let
   sessionCmd =
     if cfg.niri.enable then "${config.programs.niri.package}/bin/niri-session" else "niri-session";
 
-  rkdeveloptoolGui = pkgs.rkdeveloptool-gui.override { inherit theme; };
+  rkdeveloptoolGui = inputs.rkdeveloptool-gui.packages.${system}.rkdeveloptool-gui;
 in
 {
   # When Home Manager is enabled as a NixOS module, niri-flake automatically injects its HM module.
