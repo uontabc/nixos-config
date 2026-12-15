@@ -61,6 +61,9 @@
     # Keep rkdeveloptool-gui's own nixpkgs pin so prebuilt binaries hit uontabc.cachix.org.
     rkdeveloptool-gui.url = "github:uontabc/RKDevelopTool-GUI.nix";
 
+    # Keep bay-browser's own nixpkgs pin so prebuilt binaries hit uontabc.cachix.org.
+    bay-browser.url = "github:uontabc/bay-browser.nix";
+
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -143,9 +146,6 @@
 
           packages = {
             inherit (pkgs) fcitx5-themes-candlelight;
-          }
-          // inputs.nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
-            inherit (pkgs) bay-browser;
           };
 
           checks = {

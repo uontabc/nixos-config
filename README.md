@@ -22,14 +22,14 @@
 
 | 类别 | 实际配置 |
 | --- | --- |
-| **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`、`nix-index-database` + `comma`（`,` 临时运行未安装命令）；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix)、`bay-browser` 与 `fcitx5-themes-candlelight`） |
+| **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`、`nix-index-database` + `comma`（`,` 临时运行未安装命令）；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix)、[bay-browser.nix](https://github.com/uontabc/bay-browser.nix) 与 `fcitx5-themes-candlelight`） |
 | **存储、快照与安全 (`studio`)** | `disko` 整盘 GPT（2G ESP + Btrfs `NIXROOT`，`compress-force=zstd`）；子卷 `@root`、`@nix`、`@persist`、`@snapshots`、`@log` 与只读空快照 `@root-blank`；`initrd` 每次启动重置 `@root`（旧根保留 14 天），通过 `preservation` 持久化指定路径；`btrbk` 每小时给 `@persist` 创建只读快照（保留 `24h 7d 4w`，最短保留 2 天）；`fwupd` 固件更新、`pcscd` 智能卡服务；已接入 `vaultix`（支持 YubiKey 与多主机 rekey）与 `lanzaboote`（首次安装完成后按需开启） |
 | **主题与输入法** | 统一 **Tokyo Night (Night)** 暗色色板（[modules/core/theme.nix](modules/core/theme.nix)：`#1a1b26` / `#24283b` / `#c0caf5` / `#7aa2f7`）；GTK `adw-gtk3-dark`、Qt `qt5ct`/`qt6ct` Fusion、Zathura Tokyo Night、图标 `Tela-dark`、光标 `Bibata-Modern-Classic`、Fcitx5 Candlelight `macOS-dark` + Rime 万象词库、字体 `Hanekokoro Sans/Mono` + `Noto CJK` + `Symbols Nerd Font Mono` |
-| **桌面日常 (`studio`)** | 浏览器：**Zen Browser Beta**（默认）+ **Bay Browser**（[baybrowser.in](https://baybrowser.in)，当前经本地 overlay 封装，待合入 `nixpkgs` 后自动优先使用官方包）；媒体与文件关联：Nautilus + File Roller + Loupe（看图）+ mpv（Wayland 硬件解码）+ Zathura（PDF）；剪贴板历史 `cliphist`（`Mod+V` 呼出 Fuzzel 面板，支持图文）；移动存储 `udisks2` + `udiskie` 自动挂载与通知；KeePassXC 密码库；LocalSend 局域网互传（自动放行 53317 端口） |
+| **桌面日常 (`studio`)** | 浏览器：**Zen Browser Beta**（默认）+ **Bay Browser**（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)，独立 Flake 每日追踪上游并缓存）；媒体与文件关联：Nautilus + File Roller + Loupe（看图）+ mpv（Wayland 硬件解码）+ Zathura（PDF）；剪贴板历史 `cliphist`（`Mod+V` 呼出 Fuzzel 面板，支持图文）；移动存储 `udisks2` + `udiskie` 自动挂载与通知；KeePassXC 密码库；LocalSend 局域网互传（自动放行 53317 端口） |
 | **Shell 与 CLI** | Zsh（`autosuggestion` + `syntaxHighlighting`）、Starship、Zoxide、FZF、Yazi（`y`）、`eza`、`bat`、`ripgrep`、`fd`、`btop`、`fastfetch`、`lazygit`、`ssh-agent`、Git SSH 签名支持（配置 `my.user.sshSigningKey` 即启用）、`gh`（已配置为 GitHub HTTPS 凭据助手）、`age` + `age-plugin-yubikey` |
 | **编辑器** | **Neovim (`nixvim`)**：禁用 Python3/Ruby provider、`tokyonight` 主题、`snacks.dashboard` 双栏主页 + `chafa` 渲图（自动读取 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}`，无图时回退内置 Tokyo Night SVG）、`image.nvim`（`studio` 用 `kitty` / `core` 用 `sixel`）、`blink.cmp`、`treesitter`、`gitsigns`、`conform.nvim`、LSP（`nil_ls`、`lua_ls`、`clangd`、`rust_analyzer`、`gopls`、`ts_ls`、`bashls`）<br>**VS Code (`studio`)**：声明式扩展（`enkia.tokyo-night`、`nix-ide`、`direnv`、`rust-analyzer`、`clangd` 等）+ 可写种子 `settings.json` |
 | **虚拟化 (`studio`)** | KVM/QEMU + `libvirtd` + `virt-manager` + `swtpm` + `virtiofsd` + AMD VFIO（`iommu=pt`）；`/var/lib/libvirt/images` 自动设置 `+C` 禁用 Btrfs CoW，并由 `libvirt-defaults` 自动初始化默认 NAT 网络与存储池 |
-| **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、校验 `flake` 与 6 项零警告、构建 `core` 与 `studio` `toplevel`、推送自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**` 或 `flake.lock` 变更时快速构建并更新 Cachix；`rkdeveloptool-gui` 由独立仓库 [RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 源码构建并推送至 `uontabc.cachix.org` |
+| **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、校验 `flake` 与 6 项零警告、构建 `core` 与 `studio` `toplevel`、推送本地自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**` 或 `flake.lock` 变更时快速构建并更新 Cachix；`rkdeveloptool-gui` 与 `bay-browser` 分别由独立仓库 [RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 与 [bay-browser.nix](https://github.com/uontabc/bay-browser.nix) 定时构建并推送至 `uontabc.cachix.org` |
 
 ---
 
@@ -69,8 +69,7 @@ nixos-config/
 │           ├── environment.nix     # GTK 2/3/4、dconf、Qt5ct/Qt6ct、mpv、Zathura、Fcitx5、完整 MIME 默认关联
 │           └── vscode.nix          # VS Code 扩展组合与可写 settings.json
 ├── overlays/
-│   ├── default.nix                 # fcitx5-themes-candlelight、bay-browser（上游合入前过渡）、QQ Wayland IME 包装
-│   └── bay-browser.nix             # Bay Browser 官方 Linux 包原生 NixOS 封装（无 FHS、Wayland + Fcitx5 IME）
+│   └── default.nix                 # fcitx5-themes-candlelight、QQ Wayland IME 包装
 └── templates/
     ├── rust/                       # Rust devShell 模板（rustc、cargo、rustfmt、clippy、rust-analyzer、pkg-config）
     └── cpp/                        # C++ devShell 模板（cmake、ninja、gnumake、ccache、gdb、clang-tools）

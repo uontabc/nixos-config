@@ -267,7 +267,7 @@ in
 
       environment.systemPackages = [
         inputs.zen-browser.packages.${system}.beta
-        pkgs.bay-browser
+        inputs.bay-browser.packages.${system}.bay-browser
         pkgs.ghostty
         pkgs.telegram-desktop
         pkgs.qq

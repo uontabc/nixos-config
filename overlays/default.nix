@@ -27,9 +27,6 @@ final: prev: {
     };
   };
 
-  # Fallback until bay-browser lands in nixpkgs; automatically prefers upstream once available.
-  bay-browser = prev.bay-browser or (final.callPackage ./bay-browser.nix { libsForQt5 = null; });
-
   # Wrap the cached QQ binary for Wayland + native IME without repacking upstream artifacts.
   qq = prev.symlinkJoin {
     name = "${prev.qq.name}-wayland";
