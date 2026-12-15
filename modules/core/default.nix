@@ -160,7 +160,7 @@ in
       };
     }
 
-    # Shared defaults whenever a host imports inputs.vaultix.nixosModules.default (enableVaultix = true).
+    # Shared defaults whenever a host imports inputs.vaultix.nixosModules.default.
     (lib.optionalAttrs (options ? vaultix) {
       services.userborn.enable = lib.mkDefault true;
       vaultix = {

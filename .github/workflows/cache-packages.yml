@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "overlays/**"
-      - "flake.nix"
       - "flake.lock"
       - ".github/workflows/cache-packages.yml"
   workflow_dispatch:
@@ -48,5 +47,4 @@ jobs:
             --option allow-import-from-derivation false \
             '.#packages.x86_64-linux.fcitx5-themes-candlelight' \
             '.#packages.x86_64-linux.bay-browser' \
-            '.#packages.x86_64-linux.vaultix' \
             | cachix push uontabc

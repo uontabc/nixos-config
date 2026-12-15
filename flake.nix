@@ -74,7 +74,6 @@
         {
           system ? "x86_64-linux",
           hostPath,
-          enableVaultix ? false,
         }:
         inputs.nixpkgs.lib.nixosSystem {
           inherit system;
@@ -84,8 +83,7 @@
           modules = [
             ./modules/core
             hostPath
-          ]
-          ++ inputs.nixpkgs.lib.optional enableVaultix inputs.vaultix.nixosModules.default;
+          ];
         };
     in
     flake-parts.lib.mkFlake { inherit inputs; } {
@@ -100,13 +98,12 @@
         overlays.default = import ./overlays;
 
         nixosConfigurations = {
-          # Flip enableVaultix = true after setting vaultix.settings.hostPubkey and running `renc`.
           studio = mkHost { hostPath = ./hosts/studio; };
           core = mkHost { hostPath = ./hosts/core; };
         };
 
         vaultix = {
-          # Automatically include every NixOS host that enables vaultix.
+          # Automatically include every NixOS host that imports inputs.vaultix.nixosModules.default.
           nodes = inputs.nixpkgs.lib.filterAttrs (_: cfg: cfg.config ? vaultix) self.nixosConfigurations;
           cache = "./secrets/cache";
           defaultSecretDirectory = "./secrets";
@@ -146,7 +143,6 @@
 
           packages = {
             inherit (pkgs) fcitx5-themes-candlelight;
-            vaultix = inputs'.vaultix.packages.default;
           }
           // inputs.nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
             inherit (pkgs) bay-browser;
@@ -180,7 +176,6 @@
                 nil
                 nixos-anywhere
                 nh
-                inputs'.vaultix.packages.default
               ];
             };
             rust = import ./templates/rust/shell.nix { inherit pkgs; };
