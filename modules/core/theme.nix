@@ -1,52 +1,52 @@
-# Tokyo Night (Night variant) shared palette for desktop, terminal, and CLI tools.
+# GitHub Light Default shared palette for desktop, terminal, and CLI tools.
 { lib, ... }:
 let
   defaultAnsi = [
-    "#15161e" # black
-    "#f7768e" # red
-    "#9ece6a" # green
-    "#e0af68" # yellow
-    "#7aa2f7" # blue
-    "#bb9af7" # magenta
-    "#7dcfff" # cyan
-    "#a9b1d6" # white
-    "#414868" # bright black
-    "#f7768e" # bright red
-    "#9ece6a" # bright green
-    "#e0af68" # bright yellow
-    "#7aa2f7" # bright blue
-    "#bb9af7" # bright magenta
-    "#7dcfff" # bright cyan
-    "#c0caf5" # bright white
+    "#24292f" # black
+    "#cf222e" # red
+    "#116329" # green
+    "#9a6700" # yellow
+    "#0969da" # blue
+    "#8250df" # magenta
+    "#1b7c83" # cyan
+    "#6e7781" # white
+    "#57606a" # bright black
+    "#a40e26" # bright red
+    "#1a7f37" # bright green
+    "#bf8700" # bright yellow
+    "#218bff" # bright blue
+    "#a475f9" # bright magenta
+    "#3192aa" # bright cyan
+    "#8c959f" # bright white
   ];
   defaultColors = {
-    rosewater = "#c0caf5";
-    flamingo = "#db4b4b";
-    pink = "#bb9af7";
-    mauve = "#bb9af7";
-    red = "#f7768e";
-    maroon = "#db4b4b";
-    peach = "#ff9e64";
-    yellow = "#e0af68";
-    green = "#9ece6a";
-    teal = "#2ac3de";
-    sky = "#7dcfff";
-    sapphire = "#73daca";
-    blue = "#7aa2f7";
-    lavender = "#9d7cd8";
-    text = "#c0caf5";
-    subtext1 = "#a9b1d6";
-    subtext0 = "#565f89";
-    overlay2 = "#565f89";
-    overlay1 = "#565f89";
-    overlay0 = "#3b4261";
-    surface2 = "#3b4261";
-    surface1 = "#292e42";
-    surface0 = "#24283b";
-    selection = "#283457";
-    base = "#1a1b26";
-    mantle = "#16161e";
-    crust = "#15161e";
+    rosewater = "#1f2328";
+    flamingo = "#a40e26";
+    pink = "#bf3989";
+    mauve = "#8250df";
+    red = "#cf222e";
+    maroon = "#a40e26";
+    peach = "#bc4c00";
+    yellow = "#9a6700";
+    green = "#1a7f37";
+    teal = "#1b7c83";
+    sky = "#218bff";
+    sapphire = "#0550ae";
+    blue = "#0969da";
+    lavender = "#6639ba";
+    text = "#1f2328";
+    subtext1 = "#57606a";
+    subtext0 = "#656d76";
+    overlay2 = "#6e7781";
+    overlay1 = "#8c959f";
+    overlay0 = "#d0d7de";
+    surface2 = "#d0d7de";
+    surface1 = "#eaeef2";
+    surface0 = "#f6f8fa";
+    selection = "#ddf4ff";
+    base = "#ffffff";
+    mantle = "#f6f8fa";
+    crust = "#eaeef2";
   };
   mkStr =
     default: description:
@@ -57,13 +57,13 @@ let
 in
 {
   options.my.theme = {
-    name = mkStr "tokyo-night" "Theme identifier.";
+    name = mkStr "github-light" "Theme identifier.";
     style = lib.mkOption {
       type = lib.types.enum [
         "light"
         "dark"
       ];
-      default = "dark";
+      default = "light";
       description = "Base theme polarity.";
     };
     bg = mkStr defaultColors.base "Primary background hex color.";
@@ -89,15 +89,15 @@ in
         description = "Base UI font size in points.";
       };
     };
-    gtkName = mkStr "Tokyo-Night" "Generated GTK 2 theme name.";
-    fcitxName = mkStr "macOS-dark" "Fcitx5 ClassicUI theme name.";
+    gtkName = mkStr "GitHub-Light" "Generated GTK 2 theme name.";
+    fcitxName = mkStr "macOS-light" "Fcitx5 ClassicUI theme name.";
     cursorName = mkStr "Bibata-Modern-Classic" "Xcursor theme name.";
     cursorSize = lib.mkOption {
       type = lib.types.int;
       default = 24;
       description = "Xcursor size in pixels.";
     };
-    icons = mkStr "Tela-dark" "Desktop icon theme name.";
+    icons = mkStr "Tela-light" "Desktop icon theme name.";
     colors = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = defaultColors;

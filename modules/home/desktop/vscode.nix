@@ -12,7 +12,7 @@ let
       commandLineArgs = "--enable-wayland-ime --wayland-text-input-version=3";
     };
     vscodeExtensions = with pkgs.vscode-extensions; [
-      enkia.tokyo-night
+      github.github-vscode-theme
       jnoortheen.nix-ide
       mkhl.direnv
       rust-lang.rust-analyzer
@@ -26,7 +26,7 @@ let
   };
 
   settings = {
-    "workbench.colorTheme" = "Tokyo Night";
+    "workbench.colorTheme" = "GitHub Light Default";
     "workbench.iconTheme" = "material-icon-theme";
     "window.titleBarStyle" = "custom";
     "editor.fontFamily" = "'${theme.fonts.mono}', '${theme.fonts.cjkMono}', monospace";

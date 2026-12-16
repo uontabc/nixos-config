@@ -3,7 +3,7 @@
 [![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
 ![Nix](https://img.shields.io/badge/Nix-Lix-7aa2f7)
-![Theme](https://img.shields.io/badge/Theme-Tokyo%20Night-1a1b26)
+![Theme](https://img.shields.io/badge/Theme-GitHub%20Light-0969da)
 
 基于 Flake、`flake-parts`、Lix 与 Home Manager 的双主机 NixOS 配置，覆盖桌面主机 `studio` 与 WSL 开发环境 `core`。
 
@@ -24,10 +24,10 @@
 | --- | --- |
 | **Nix 与缓存** | 跟踪 `nixpkgs/nixos-unstable`；使用 `pkgs.lixPackageSets.latest.lix`、`nh`、`direnv` + `nix-direnv`、`nix-ld`、`nix-index-database` + `comma`（`,` 临时运行未安装命令）；附加缓存 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix)、[bay-browser.nix](https://github.com/uontabc/bay-browser.nix) 与 `fcitx5-themes-candlelight`） |
 | **存储、快照与安全 (`studio`)** | `disko` 整盘 GPT（2G ESP + Btrfs `NIXROOT`，`compress-force=zstd`）；子卷 `@root`、`@nix`、`@persist`、`@snapshots`、`@log` 与只读空快照 `@root-blank`；`initrd` 每次启动重置 `@root`（旧根保留 14 天），通过 `preservation` 持久化指定路径；`btrbk` 每小时给 `@persist` 创建只读快照（保留 `24h 7d 4w`，最短保留 2 天）；`fwupd` 固件更新、`pcscd` 智能卡服务；已接入 `vaultix`（支持 YubiKey 与多主机 rekey）与 `lanzaboote`（首次安装完成后按需开启） |
-| **主题与输入法** | 统一 **Tokyo Night (Night)** 暗色色板（[modules/core/theme.nix](modules/core/theme.nix)：`#1a1b26` / `#24283b` / `#c0caf5` / `#7aa2f7`）；GTK `adw-gtk3-dark`、Qt `qt5ct`/`qt6ct` Fusion、Zathura Tokyo Night、图标 `Tela-dark`、光标 `Bibata-Modern-Classic`、Fcitx5 Candlelight `macOS-dark` + Rime 万象词库、字体 `Hanekokoro Sans/Mono` + `Noto CJK` + `Symbols Nerd Font Mono` |
+| **主题与输入法** | 统一 **GitHub Light Default** 亮蓝浅色色板（[modules/core/theme.nix](modules/core/theme.nix)：`#ffffff` / `#f6f8fa` / `#1f2328` / `#0969da`）；GTK `adw-gtk3`、Qt `qt5ct`/`qt6ct` Fusion、Zathura GitHub Light、图标 `Tela-light`、光标 `Bibata-Modern-Classic`、Fcitx5 Candlelight `macOS-light` + Rime 万象词库、字体 `Hanekokoro Sans/Mono` + `Noto CJK` + `Symbols Nerd Font Mono` |
 | **桌面日常 (`studio`)** | 浏览器：**Zen Browser Beta**（默认）+ **Bay Browser**（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)，独立 Flake 每日追踪上游并缓存）；媒体与文件关联：Nautilus + File Roller + Loupe（看图）+ mpv（Wayland 硬件解码）+ Zathura（PDF）；剪贴板历史 `cliphist`（`Mod+V` 呼出 Fuzzel 面板，支持图文）；移动存储 `udisks2` + `udiskie` 自动挂载与通知；KeePassXC 密码库；LocalSend 局域网互传（自动放行 53317 端口） |
 | **Shell 与 CLI** | Zsh（`autosuggestion` + `syntaxHighlighting`）、Starship、Zoxide、FZF、Yazi（`y`）、`eza`、`bat`、`ripgrep`、`fd`、`btop`、`fastfetch`、`lazygit`、`ssh-agent`、Git SSH 签名支持（配置 `my.user.sshSigningKey` 即启用）、`gh`（已配置为 GitHub HTTPS 凭据助手）、`age` + `age-plugin-yubikey` |
-| **编辑器** | **Neovim (`nixvim`)**：禁用 Python3/Ruby provider、`tokyonight` 主题、`snacks.dashboard` 双栏主页 + `chafa` 渲图（自动读取 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}`，无图时回退内置 Tokyo Night SVG）、`image.nvim`（`studio` 用 `kitty` / `core` 用 `sixel`）、`blink.cmp`、`treesitter`、`gitsigns`、`conform.nvim`、LSP（`nil_ls`、`lua_ls`、`clangd`、`rust_analyzer`、`gopls`、`ts_ls`、`bashls`）<br>**VS Code (`studio`)**：声明式扩展（`enkia.tokyo-night`、`nix-ide`、`direnv`、`rust-analyzer`、`clangd` 等）+ 可写种子 `settings.json` |
+| **编辑器** | **Neovim (`nixvim`)**：禁用 Python3/Ruby provider、`github-theme`（`github_light_default`）主题、`snacks.dashboard` 双栏主页 + `chafa` 渲图（自动读取 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}`，无图时回退内置 GitHub Light SVG）、`image.nvim`（`studio` 用 `kitty` / `core` 用 `sixel`）、`blink.cmp`、`treesitter`、`gitsigns`、`conform.nvim`、LSP（`nil_ls`、`lua_ls`、`clangd`、`rust_analyzer`、`gopls`、`ts_ls`、`bashls`）<br>**VS Code (`studio`)**：声明式扩展（`github.github-vscode-theme`、`nix-ide`、`direnv`、`rust-analyzer`、`clangd` 等）+ 可写种子 `settings.json` |
 | **虚拟化 (`studio`)** | KVM/QEMU + `libvirtd` + `virt-manager` + `swtpm` + `virtiofsd` + AMD VFIO（`iommu=pt`）；`/var/lib/libvirt/images` 自动设置 `+C` 禁用 Btrfs CoW，并由 `libvirt-defaults` 自动初始化默认 NAT 网络与存储池 |
 | **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、校验 `flake` 与 6 项零警告、构建 `core` 与 `studio` `toplevel`、推送本地自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**` 或 `flake.lock` 变更时快速构建并更新 Cachix；`rkdeveloptool-gui` 与 `bay-browser` 分别由独立仓库 [RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 与 [bay-browser.nix](https://github.com/uontabc/bay-browser.nix) 定时构建并推送至 `uontabc.cachix.org` |
 
@@ -52,7 +52,7 @@ nixos-config/
 ├── modules/
 │   ├── core/
 │   │   ├── default.nix             # my.{user,boot,dev,llmAgents}、Lix、nix-index+comma、vaultix 默认项、lanzaboote、fwupd、pcscd
-│   │   └── theme.nix               # Tokyo Night 调色板、字体、图标与光标选项 (my.theme)
+│   │   └── theme.nix               # GitHub Light Default 调色板、字体、图标与光标选项 (my.theme)
 │   ├── hardware/
 │   │   ├── default.nix             # AMD CPU (amd_pstate) 与 NVIDIA 开源驱动 (my.hardware.{amd,nvidia})
 │   │   └── btrfs-persist.nix       # initrd rollback-root、preservation 持久化清单与 btrbk 定时快照
@@ -62,7 +62,7 @@ nixos-config/
 │   │   └── virt.nix                # KVM/QEMU、libvirtd、virt-manager、VFIO 与默认网络/存储池
 │   └── home/
 │       ├── common.nix              # my.writableConfig、Zsh、Starship、Git SSH 签名、ssh-agent、Yazi、btop、Fastfetch
-│       ├── neovim.nix              # Nixvim 声明式配置（tokyonight、双栏主页、image.nvim、LSP）
+│       ├── neovim.nix              # Nixvim 声明式配置（github-theme、双栏主页、image.nvim、LSP）
 │       └── desktop/
 │           ├── default.nix         # 桌面 Home Manager 聚合入口
 │           ├── niri.nix            # Niri 布局与快捷键、Ashell、Ghostty、Fuzzel、cliphist、udiskie、Swaylock/Swayidle/Kanshi

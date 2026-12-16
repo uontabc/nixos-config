@@ -22,7 +22,7 @@ let
   border = fg c.surface2;
   selected = {
     fg = c.text;
-    bg = c.surface1;
+    bg = c.selection;
     bold = true;
   };
 
@@ -404,7 +404,7 @@ in
         theme[mem_box]="${c.teal}"
         theme[net_box]="${accent}"
         theme[proc_box]="${c.teal}"
-        theme[div_line]="${theme.surface}"
+        theme[div_line]="${theme.border}"
         theme[temp_start]="${accent}"
         theme[temp_mid]="${c.yellow}"
         theme[temp_end]="${c.red}"

@@ -146,7 +146,7 @@ in
         command = [
           "swaybg"
           "-c"
-          theme.bg
+          c.mantle
           "-m"
           "solid_color"
         ];
@@ -159,7 +159,7 @@ in
 
     layout = {
       gaps = 8;
-      background-color = theme.bg;
+      background-color = c.mantle;
       center-focused-column = "on-overflow";
       always-center-single-column = true;
       preset-column-widths = [
@@ -378,7 +378,7 @@ in
         placeholder=${stripHash c.subtext0}ff
         input=${stripHash theme.fg}ff
         match=${stripHash theme.accent}ff
-        selection=${stripHash theme.surface}ff
+        selection=${stripHash c.selection}ff
         selection-text=${stripHash theme.fg}ff
         selection-match=${stripHash theme.accent}ff
         border=${stripHash theme.accent}ff
@@ -389,14 +389,14 @@ in
       '';
 
       "swaylock/config".text = ''
-        color=${stripHash theme.bg}
+        color=${stripHash c.mantle}
         font=${theme.fonts.sans}
         indicator-radius=96
         indicator-thickness=8
-        inside-color=${stripHash theme.surface}ee
-        inside-clear-color=${stripHash theme.surface}ee
-        inside-ver-color=${stripHash theme.surface}ee
-        inside-wrong-color=${stripHash theme.surface}ee
+        inside-color=${stripHash theme.bg}ee
+        inside-clear-color=${stripHash theme.bg}ee
+        inside-ver-color=${stripHash theme.bg}ee
+        inside-wrong-color=${stripHash theme.bg}ee
         ring-color=${stripHash theme.border}ff
         ring-clear-color=${stripHash c.yellow}ff
         ring-ver-color=${stripHash theme.accent}ff

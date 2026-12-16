@@ -21,23 +21,23 @@ let
     lib.concatStringsSep ", " [
       text # 0: WindowText
       c.surface0 # 1: Button
-      c.surface2 # 2: Light
-      c.surface1 # 3: Midlight
-      c.crust # 4: Dark
+      (if isDark then c.surface2 else c.base) # 2: Light
+      (if isDark then c.surface1 else c.surface0) # 3: Midlight
+      (if isDark then c.crust else c.overlay0) # 4: Dark
       c.overlay0 # 5: Mid
       text # 6: Text
       c.text # 7: BrightText
       text # 8: ButtonText
-      c.mantle # 9: Base
-      c.base # 10: Window
-      c.crust # 11: Shadow
+      (if isDark then c.mantle else c.base) # 9: Base
+      (if isDark then c.base else c.mantle) # 10: Window
+      (if isDark then c.crust else c.overlay1) # 11: Shadow
       highlight # 12: Highlight
       highlightedText # 13: HighlightedText
       c.sky # 14: Link
       c.mauve # 15: LinkVisited
       c.surface0 # 16: AlternateBase
       c.base # 17: NoRole
-      c.surface1 # 18: ToolTipBase
+      (if isDark then c.surface1 else c.surface0) # 18: ToolTipBase
       c.text # 19: ToolTipText
       c.subtext0 # 20: PlaceholderText
     ];
@@ -267,8 +267,8 @@ in
         globalSection = {
           "Vertical Candidate List" = "False";
           PerScreenDPI = "True";
-          Theme = if isDark then theme.fcitxName else "macOS-light";
-          DarkTheme = theme.fcitxName;
+          Theme = theme.fcitxName;
+          DarkTheme = if isDark then theme.fcitxName else "macOS-dark";
           UseDarkTheme = if isDark then "True" else "False";
           UseAccentColor = "False";
           Font = "${theme.fonts.sans} ${toString theme.fonts.size}";

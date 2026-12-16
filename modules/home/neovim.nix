@@ -16,41 +16,28 @@ let
     <svg xmlns="http://www.w3.org/2000/svg" width="520" height="440" viewBox="0 0 520 440">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${c.crust}"/>
-          <stop offset="48%" stop-color="${c.base}"/>
-          <stop offset="72%" stop-color="${c.selection}"/>
-          <stop offset="100%" stop-color="${c.mantle}"/>
+          <stop offset="0%" stop-color="${c.sky}"/>
+          <stop offset="48%" stop-color="#80ccff"/>
+          <stop offset="82%" stop-color="${c.selection}"/>
+          <stop offset="100%" stop-color="${c.base}"/>
         </linearGradient>
-        <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="${c.text}" stop-opacity="0.9"/>
-          <stop offset="30%" stop-color="${c.blue}" stop-opacity="0.5"/>
-          <stop offset="65%" stop-color="${c.mauve}" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="${c.base}" stop-opacity="0"/>
+        <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+          <stop offset="40%" stop-color="${c.selection}" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="${c.sky}" stop-opacity="0"/>
         </radialGradient>
-        <radialGradient id="moonDisc" cx="38%" cy="35%" r="65%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="55%" stop-color="${c.text}"/>
-          <stop offset="100%" stop-color="${c.blue}"/>
-        </radialGradient>
-        <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0.3">
-          <stop offset="0%" stop-color="${c.sky}" stop-opacity="0"/>
-          <stop offset="28%" stop-color="${c.blue}" stop-opacity="0.45"/>
-          <stop offset="58%" stop-color="${c.mauve}" stop-opacity="0.5"/>
-          <stop offset="84%" stop-color="${c.red}" stop-opacity="0.32"/>
-          <stop offset="100%" stop-color="${c.red}" stop-opacity="0"/>
-        </linearGradient>
-        <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${c.blue}" stop-opacity="0"/>
-          <stop offset="100%" stop-color="${c.blue}" stop-opacity="0.28"/>
-        </linearGradient>
-        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${c.surface0}"/>
-          <stop offset="45%" stop-color="${c.base}"/>
-          <stop offset="100%" stop-color="${c.crust}"/>
+        <linearGradient id="fujiBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c.blue}"/>
+          <stop offset="100%" stop-color="${c.sapphire}"/>
         </linearGradient>
         <linearGradient id="fujiSnow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${c.text}"/>
-          <stop offset="100%" stop-color="${c.sky}"/>
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="${c.selection}"/>
+        </linearGradient>
+        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#b6e3ff"/>
+          <stop offset="48%" stop-color="${c.selection}"/>
+          <stop offset="100%" stop-color="${c.surface0}"/>
         </linearGradient>
         <clipPath id="frame">
           <rect x="8" y="8" width="504" height="424" rx="28" ry="28"/>
@@ -59,36 +46,29 @@ let
       <rect width="520" height="440" fill="${c.base}"/>
       <g clip-path="url(#frame)">
         <rect x="8" y="8" width="504" height="424" fill="url(#sky)"/>
-        <path d="M 0 155 Q 140 65 270 125 T 520 92 L 520 185 Q 370 218 245 168 T 0 212 Z" fill="url(#aurora)"/>
-        <circle cx="352" cy="116" r="112" fill="url(#moonGlow)"/>
-        <circle cx="352" cy="116" r="38" fill="url(#moonDisc)"/>
-        <circle cx="78" cy="62" r="3.2" fill="${c.text}"/>
-        <circle cx="134" cy="94" r="2.4" fill="${c.sky}"/>
-        <circle cx="198" cy="54" r="3" fill="${c.yellow}"/>
-        <circle cx="250" cy="82" r="2.2" fill="${c.text}"/>
-        <circle cx="446" cy="68" r="3.2" fill="${c.mauve}"/>
-        <circle cx="468" cy="126" r="2.4" fill="${c.sky}"/>
-        <circle cx="96" cy="142" r="2.2" fill="${c.mauve}"/>
-        <rect x="8" y="218" width="504" height="90" fill="url(#mist)"/>
-        <path d="M 8 302 L 105 224 L 188 274 L 280 232 L 385 268 L 462 216 L 512 270 L 512 308 L 8 308 Z" fill="${c.surface1}"/>
-        <path d="M 48 308 Q 168 238 228 144 L 264 144 Q 324 238 448 308 Z" fill="${c.mantle}"/>
+        <circle cx="358" cy="108" r="108" fill="url(#sunGlow)"/>
+        <circle cx="358" cy="108" r="34" fill="#ffffff"/>
+        <path d="M 46 116 Q 68 92 104 98 Q 124 78 156 92 Q 180 94 186 116 Z" fill="#ffffff" opacity="0.88"/>
+        <path d="M 382 162 Q 402 144 432 148 Q 450 134 476 146 Q 492 150 496 164 Z" fill="#ffffff" opacity="0.82"/>
+        <path d="M 8 302 L 105 228 L 188 274 L 280 236 L 385 268 L 462 222 L 512 272 L 512 308 L 8 308 Z" fill="#54aeff" opacity="0.58"/>
+        <path d="M 48 308 Q 168 238 228 144 L 264 144 Q 324 238 448 308 Z" fill="url(#fujiBody)"/>
         <path d="M 228 144 L 264 144 Q 282 174 298 194 L 278 183 L 262 201 L 246 185 L 230 201 L 214 183 L 194 194 Q 210 174 228 144 Z" fill="url(#fujiSnow)"/>
-        <path d="M 8 308 L 8 282 L 96 294 L 160 308 Z" fill="${c.crust}"/>
-        <path d="M 392 308 L 456 286 L 512 276 L 512 308 Z" fill="${c.crust}"/>
+        <path d="M 8 308 L 8 282 L 96 294 L 160 308 Z" fill="${c.sapphire}" opacity="0.85"/>
+        <path d="M 392 308 L 456 286 L 512 276 L 512 308 Z" fill="${c.sapphire}" opacity="0.85"/>
         <rect x="412" y="250" width="48" height="7" rx="2.5" fill="${c.red}"/>
         <rect x="418" y="263" width="36" height="4.5" fill="${c.red}"/>
         <rect x="423" y="257" width="5.5" height="38" fill="${c.red}"/>
         <rect x="444" y="257" width="5.5" height="38" fill="${c.red}"/>
         <rect x="8" y="306" width="504" height="126" fill="url(#water)"/>
-        <path d="M 96 308 Q 186 356 228 408 L 264 408 Q 306 356 402 308 Z" fill="${c.crust}" opacity="0.72"/>
-        <rect x="320" y="318" width="64" height="5.5" rx="2.5" fill="${c.blue}" opacity="0.78"/>
-        <rect x="330" y="334" width="44" height="5" rx="2.5" fill="${c.text}" opacity="0.72"/>
-        <rect x="338" y="352" width="28" height="4.5" rx="2" fill="${c.sky}" opacity="0.58"/>
-        <rect x="344" y="370" width="16" height="4" rx="2" fill="${c.mauve}" opacity="0.48"/>
-        <rect x="416" y="318" width="40" height="5" rx="2" fill="${c.red}" opacity="0.62"/>
-        <rect x="423" y="335" width="26" height="4" rx="2" fill="${c.red}" opacity="0.42"/>
-        <rect x="224" y="388" width="44" height="4" rx="2" fill="${c.sky}" opacity="0.32"/>
-        <rect x="132" y="325" width="46" height="4" rx="2" fill="${c.sky}" opacity="0.3"/>
+        <path d="M 96 308 Q 186 356 228 408 L 264 408 Q 306 356 402 308 Z" fill="${c.blue}" opacity="0.24"/>
+        <rect x="326" y="318" width="64" height="5.5" rx="2.5" fill="#ffffff" opacity="0.9"/>
+        <rect x="336" y="334" width="44" height="5" rx="2.5" fill="#ffffff" opacity="0.78"/>
+        <rect x="344" y="352" width="28" height="4.5" rx="2" fill="${c.sky}" opacity="0.62"/>
+        <rect x="350" y="370" width="16" height="4" rx="2" fill="${c.blue}" opacity="0.48"/>
+        <rect x="416" y="318" width="40" height="5" rx="2" fill="${c.red}" opacity="0.52"/>
+        <rect x="423" y="335" width="26" height="4" rx="2" fill="${c.red}" opacity="0.34"/>
+        <rect x="224" y="388" width="44" height="4" rx="2" fill="${c.blue}" opacity="0.3"/>
+        <rect x="132" y="325" width="46" height="4" rx="2" fill="#ffffff" opacity="0.72"/>
         <rect x="10" y="10" width="500" height="420" rx="26" ry="26" fill="none" stroke="${c.overlay0}" stroke-width="3"/>
       </g>
     </svg>
@@ -166,10 +146,8 @@ in
     dependencies.imagemagick.enable = true;
     extraPackages = [ pkgs.chafa ];
 
-    colorschemes.tokyonight = {
-      enable = true;
-      settings.style = "night";
-    };
+    colorscheme = "github_light_default";
+    colorschemes.github-theme.enable = true;
 
     globals = {
       mapleader = " ";
@@ -572,7 +550,7 @@ in
                     hl = "footer";
                   }
                   {
-                    __unkeyed-1 = "Tokyo Night";
+                    __unkeyed-1 = "GitHub Light";
                     hl = "special";
                   }
                 ];
