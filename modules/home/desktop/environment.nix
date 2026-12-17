@@ -129,6 +129,7 @@ let
     @define-color theme_unfocused_selected_bg_color @accent_bg_color;
     @define-color theme_unfocused_selected_fg_color @accent_fg_color;
   '';
+  # zen-browser-flake's default release channel currently ships zen-beta.desktop as its desktop entry.
   mimeDefaults = {
     "x-scheme-handler/http" = "zen-beta.desktop";
     "x-scheme-handler/https" = "zen-beta.desktop";

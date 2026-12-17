@@ -266,7 +266,7 @@ in
       environment.sessionVariables.TERMINAL = "ghostty";
 
       environment.systemPackages = [
-        inputs.zen-browser.packages.${system}.beta
+        inputs.zen-browser.packages.${system}.default
         inputs.bay-browser.packages.${system}.bay-browser
         pkgs.ghostty
         pkgs.telegram-desktop
