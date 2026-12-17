@@ -41,9 +41,16 @@ jobs:
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
           skipPush: true
 
-      - name: Build and push custom packages
+      - name: Build, push, and pin custom packages
         run: |
-          nix build --no-link --print-out-paths \
+          set -euo pipefail
+          out_path=$(nix build --no-link --print-out-paths \
             --option allow-import-from-derivation false \
-            '.#packages.x86_64-linux.fcitx5-themes-candlelight' \
-            | cachix push uontabc
+            '.#packages.x86_64-linux.fcitx5-themes-candlelight' | head -n 1)
+          printf '%s\n' "$out_path" | cachix push uontabc
+          current_pin=$(cachix pins get uontabc fcitx5-themes-candlelight --json 2>/dev/null | jq -r '.lastRevision.storePath // empty' || true)
+          if [ "$current_pin" != "$out_path" ]; then
+            cachix pin uontabc fcitx5-themes-candlelight "$out_path" --keep-revisions 2
+          else
+            echo "Pin fcitx5-themes-candlelight already points to ${out_path}."
+          fi
