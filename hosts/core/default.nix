@@ -26,6 +26,44 @@
     wslConf.automount.options = "metadata,uid=${toString config.my.user.uid},gid=100,umask=022";
   };
 
+  # nixpkgs now migrates /bin to a symlink to usr/bin, but its migration assumes /bin only holds
+  # `sh`. NixOS-WSL fills /bin (wslpath, bash, mount, login, ...), so `rmdir /.bin.tmp` fails and
+  # activation exits with status 2. Merge leftovers into /usr/bin instead (also repairs a
+  # /.bin.tmp directory left behind by a previous failed activation).
+  system.activationScripts.binsh = lib.mkForce (
+    lib.stringAfter [ "stdio" ] ''
+      mkdir -p -m 0755 /usr/bin
+      ln -sfn "${config.environment.binsh}" /usr/bin/.sh.tmp
+      mv /usr/bin/.sh.tmp /usr/bin/sh
+
+      mergeOldBin() {
+        local dir="$1" entry name
+        [ -d "$dir" ] && [ ! -L "$dir" ] || return 0
+        for entry in "$dir"/* "$dir"/.[!.]* "$dir"/..?*; do
+          [ -e "$entry" ] || [ -L "$entry" ] || continue
+          name="''${entry##*/}"
+          if [ "$name" = sh ] || [ "$name" = bin ] || [ -e "/usr/bin/$name" ] || [ -L "/usr/bin/$name" ]; then
+            rm -rf "$entry"
+          else
+            mv "$entry" "/usr/bin/$name"
+          fi
+        done
+        rmdir "$dir"
+      }
+
+      mergeOldBin /.bin.tmp
+      rm -f /.bin.tmp
+
+      ln -sfn usr/bin /.bin.tmp
+      if [ -d /bin ] && [ ! -L /bin ]; then
+        mv --exchange --no-target-directory /.bin.tmp /bin
+        mergeOldBin /.bin.tmp
+      else
+        mv --no-target-directory /.bin.tmp /bin
+      fi
+    ''
+  );
+
   # NixOS-WSL mounts the Windows NVIDIA driver under /run/opengl-driver/lib.
   hardware.graphics.enable = true;
 
