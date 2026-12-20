@@ -89,7 +89,7 @@ in
       # Keep `nix shell nixpkgs#...` aligned with this flake's pinned nixpkgs instead of FlakeHub weekly.
       registry.nixpkgs.flake = inputs.nixpkgs;
       settings = {
-        experimental-features = [
+        extra-experimental-features = [
           "nix-command"
           "flakes"
         ];
