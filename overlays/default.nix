@@ -51,7 +51,4 @@ final: prev: {
     '';
     inherit (prev.qq) meta;
   };
-
-  # Disable local whisper/parakeet speech inference to avoid heavy local AI dependencies.
-  vicinae = prev.vicinae.override { withLocalAI = false; };
 }

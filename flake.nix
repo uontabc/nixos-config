@@ -136,7 +136,7 @@
           vaultix.extraPackages = [ pkgs.age-plugin-yubikey ];
 
           packages = {
-            inherit (pkgs) fcitx5-themes-candlelight vicinae;
+            inherit (pkgs) fcitx5-themes-candlelight;
           };
 
           checks = {

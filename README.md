@@ -15,7 +15,7 @@
 | **`studio`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、KVM/VFIO | `26.11` |
 | **`core`** | Windows WSL 开发环境 | `nixos-wsl`、Windows GPU 桥接、WSLg 剪贴板、Zsh + Nixvim + Zellij 纯 CLI 工作流 | `26.05` |
 
-二进制缓存除官方源外还启用了 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`、无本地 AI 的 `vicinae`）。
+二进制缓存除官方源外还启用了 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
 
 ## 目录结构
 
@@ -35,7 +35,7 @@
 │       ├── *.nix               # default.nix、writable-config.nix、shell.nix、git.nix、yazi.nix、tools.nix
 │       ├── neovim/             # default.nix、lsp.nix、ui.nix、keymaps.nix
 │       └── desktop/            # default.nix、niri.nix、bar.nix、launcher.nix、session.nix、terminal.nix、theme.nix、fcitx5.nix、apps.nix、vscode.nix
-├── overlays/default.nix        # fcitx5-themes-candlelight、QQ Wayland IME 包装、vicinae（关闭本地 AI）
+├── overlays/default.nix        # fcitx5-themes-candlelight、QQ Wayland IME 包装
 └── templates/{rust,cpp}/       # 独立项目 devShell 模板
 ```
 
