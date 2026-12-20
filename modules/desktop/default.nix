@@ -66,7 +66,7 @@ in
       };
     };
     apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Bay Browser, Ghostty, Nautilus, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, QQ, OBS, RKDevelopTool)";
-    gaming.enable = lib.mkEnableOption "Steam, Gamescope, and compatibility tools";
+    gaming.enable = lib.mkEnableOption "Steam and compatibility tools";
   };
 
   config = lib.mkMerge [
@@ -281,10 +281,8 @@ in
       services.udev.packages = [ rkdeveloptoolGui ];
     })
 
-    # Steam, Gamescope, and compatibility tools.
+    # Steam and compatibility tools.
     (lib.mkIf cfg.gaming.enable {
-      programs.gamescope.enable = true;
-
       programs.steam = {
         enable = true;
         package = pkgs.steam.override {
@@ -293,10 +291,7 @@ in
             export XCURSOR_PATH="${pkgs.bibata-cursors}/share/icons''${XCURSOR_PATH:+:$XCURSOR_PATH}"
           '';
         };
-        extraPackages = [
-          pkgs.bibata-cursors
-          pkgs.gamescope
-        ];
+        extraPackages = [ pkgs.bibata-cursors ];
         extraCompatPackages = [ pkgs.dwproton-bin ];
       };
     })

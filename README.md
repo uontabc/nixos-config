@@ -13,7 +13,7 @@
 
 | 主机 | 平台与硬件 | 会话与显示 | 核心配置与工具 | `stateVersion` |
 | --- | --- | --- | --- | --- |
-| **`studio`** | 物理机（AMD Ryzen `amd_pstate=active` + NVIDIA 开源内核模块 `open = true`）、`disko` + Btrfs 无状态根 + `preservation` + `btrbk` 定时快照、`fwupd`、`pcscd`（YubiKey）、`lanzaboote`（按需开启）、100% `zstd` zram | `greetd` / `tuigreet` → `niri` + `xwayland-satellite`、`ashell`、`fuzzel`、`cliphist`、`udiskie`、`swaylock-effects`、`swayidle`、`kanshi`（`DP-1` 2560×1440@210Hz / `eDP-1` 2560×1600@240Hz） | Ghostty、Zen Browser、Bay Browser、VS Code、Nautilus、File Roller、Loupe、mpv、Zathura、KeePassXC、LocalSend、Telegram、QQ、OBS Studio、`rkdeveloptool-gui`、Steam + Gamescope + `dwproton-bin`、KVM/QEMU + libvirt + VFIO、`antigravity-cli`、`dsh` | `26.11` |
+| **`studio`** | 物理机（AMD Ryzen `amd_pstate=active` + NVIDIA 开源内核模块 `open = true`）、`disko` + Btrfs 无状态根 + `preservation` + `btrbk` 定时快照、`fwupd`、`pcscd`（YubiKey）、`lanzaboote`（按需开启）、100% `zstd` zram | `greetd` / `tuigreet` → `niri` + `xwayland-satellite`、`ashell`、`fuzzel`、`cliphist`、`udiskie`、`swaylock-effects`、`swayidle`、`kanshi`（`DP-1` 2560×1440@210Hz / `eDP-1` 2560×1600@240Hz） | Ghostty、Zen Browser、Bay Browser、VS Code、Nautilus、File Roller、Loupe、mpv、Zathura、KeePassXC、LocalSend、Telegram、QQ、OBS Studio、`rkdeveloptool-gui`、Steam + `dwproton-bin`、KVM/QEMU + libvirt + VFIO、`antigravity-cli`、`dsh` | `26.11` |
 | **`core`** | Windows NixOS-WSL（`nixos-wsl`、GPU 驱动桥接 + `nvidia-smi`、`wl-clipboard` WSLg 剪贴板） | 无桌面会话（Zsh + Zellij） | Zsh、Starship、Yazi、Nixvim（`sixel` 看图）、`nix-index` + `comma`、`age` + `age-plugin-yubikey`、CLI 开发工具链、`antigravity-cli` | `26.05` |
 
 ---
