@@ -166,6 +166,7 @@ in
             directory = "/var/lib/nixos";
             inInitrd = true;
           }
+          "/var/lib/btrfs"
           "/var/lib/systemd"
           "/var/lib/upower"
         ]
@@ -241,6 +242,10 @@ in
         ]
         ++ lib.optional (lib.elem "antigravity-cli" config.my.llmAgents) {
           directory = ".gemini";
+          mode = "0700";
+        }
+        ++ lib.optional (lib.elem "dsh" config.my.llmAgents) {
+          directory = ".dsh";
           mode = "0700";
         };
       };

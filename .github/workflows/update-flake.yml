@@ -67,10 +67,12 @@ jobs:
             git diff --stat flake.lock
           fi
 
-      - name: Check flake and verify zero warnings
+      - name: Check flake, formatting, and zero warnings
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           nix flake check --no-build --option allow-import-from-derivation false
+          nix build --no-link --option allow-import-from-derivation false \
+            '.#checks.x86_64-linux.formatting'
           for attr in \
             '.#nixosConfigurations.studio.config.warnings' \
             '.#nixosConfigurations.core.config.warnings' \
@@ -81,6 +83,11 @@ jobs:
             val=$(nix eval --json --option allow-import-from-derivation false "$attr")
             echo "$attr => $val"
             test "$val" = "[]"
+          done
+          for app in edit renc; do
+            nix eval --raw --option allow-import-from-derivation false \
+              ".#vaultix.app.x86_64-linux.${app}.drvPath"
+            echo
           done
 
       - name: Build core host (WSL)

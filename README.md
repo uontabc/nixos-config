@@ -1,5 +1,6 @@
 # nixos-config
 
+[![CI](https://github.com/uontabc/nixos-config/actions/workflows/ci.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/ci.yml)
 [![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
 ![Nix](https://img.shields.io/badge/Nix-Lix-7aa2f7)
@@ -29,7 +30,7 @@
 | **Shell 与 CLI** | Zsh（`autosuggestion` + `syntaxHighlighting`）、Starship、Zoxide、FZF、Yazi（`y`）、`eza`、`bat`、`ripgrep`、`fd`、`btop`、`fastfetch`、`lazygit`、`ssh-agent`、Git SSH 签名支持（配置 `my.user.sshSigningKey` 即启用）、`gh`（已配置为 GitHub HTTPS 凭据助手）、`age` + `age-plugin-yubikey` |
 | **编辑器** | **Neovim (`nixvim`)**：禁用 Python3/Ruby provider、`github-theme`（`github_light_default`）主题、`snacks.dashboard` 双栏主页 + `chafa` 渲图（自动读取 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}`，无图时回退内置 GitHub Light SVG）、`image.nvim`（`studio` 用 `kitty` / `core` 用 `sixel`）、`blink.cmp`、`treesitter`、`gitsigns`、`conform.nvim`、LSP（`nil_ls`、`lua_ls`、`clangd`、`rust_analyzer`、`gopls`、`ts_ls`、`bashls`）<br>**VS Code (`studio`)**：声明式扩展（`github.github-vscode-theme`、`nix-ide`、`direnv`、`rust-analyzer`、`clangd` 等）+ 可写种子 `settings.json` |
 | **虚拟化 (`studio`)** | KVM/QEMU + `libvirtd` + `virt-manager` + `swtpm` + `virtiofsd` + AMD VFIO（`iommu=pt`）；`/var/lib/libvirt/images` 自动设置 `+C` 禁用 Btrfs CoW，并由 `libvirt-defaults` 自动初始化默认 NAT 网络与存储池 |
-| **自动化 CI** | [.github/workflows/update-flake.yml](.github/workflows/update-flake.yml)：每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、校验 `flake` 与 6 项零警告、构建 `core` 与 `studio` `toplevel`、推送本地自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**` 或 `flake.lock` 变更时快速构建并更新 Cachix；`rkdeveloptool-gui` 与 `bay-browser` 分别由独立仓库 [RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 与 [bay-browser.nix](https://github.com/uontabc/bay-browser.nix) 定时构建并推送至 `uontabc.cachix.org` |
+| **自动化 CI** | [.github/workflows/ci.yml](.github/workflows/ci.yml) 在每次推送到 `main` 或 PR 时自动校验 `flake`、`nixfmt --check`、6 项零警告、`vaultix` app 并构建双主机 `toplevel`；[.github/workflows/update-flake.yml](.github/workflows/update-flake.yml) 每天北京时间 **04:00**（`0 20 * * *` UTC）自动 `nix flake update`、执行全部校验与构建、推送本地自定义包到 `uontabc.cachix.org` 并推回 `main`；[.github/workflows/cache-packages.yml](.github/workflows/cache-packages.yml) 在 `overlays/**` 或 `flake.lock` 变更时快速构建并更新 Cachix；`rkdeveloptool-gui` 与 `bay-browser` 分别由独立仓库 [RKDevelopTool-GUI.nix](https://github.com/uontabc/RKDevelopTool-GUI.nix) 与 [bay-browser.nix](https://github.com/uontabc/bay-browser.nix) 定时构建并推送至 `uontabc.cachix.org` |
 
 ---
 
@@ -38,6 +39,7 @@
 ```text
 nixos-config/
 ├── .github/workflows/
+│   ├── ci.yml                      # push / PR 校验 flake、nixfmt、零警告并构建双主机
 │   ├── update-flake.yml            # 每日定时更新 flake.lock、校验并构建双主机 + 推送 Cachix
 │   └── cache-packages.yml          # overlay 变更时快速构建并推送自定义包到 uontabc.cachix.org
 ├── flake.nix                       # Flake 输入、vaultix 配置、nixosConfigurations、packages、checks、apps、devShells、templates

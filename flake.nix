@@ -113,9 +113,6 @@
           # Set to your YubiKey / age identity file once created (e.g. ./secrets/yubikey-identity.txt).
           identity = null;
           extraRecipients = [ ];
-          extraPackages = [
-            inputs.nixpkgs.legacyPackages.x86_64-linux.age-plugin-yubikey
-          ];
         };
 
         templates = {
@@ -143,6 +140,8 @@
             config.allowUnfree = true;
             overlays = [ self.overlays.default ];
           };
+
+          vaultix.extraPackages = [ pkgs.age-plugin-yubikey ];
 
           packages = {
             inherit (pkgs) fcitx5-themes-candlelight;

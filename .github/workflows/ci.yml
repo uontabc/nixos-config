@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**.nix"
+      - "flake.lock"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "**.nix"
+      - "flake.lock"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Validate flake, formatting, and NixOS hosts
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Free runner disk space
+        run: |
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/.ghcup \
+            /usr/local/share/boost
+          df -h /
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            warn-dirty = false
+            extra-substituters = https://cache.numtide.com
+            extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+
+      - name: Setup Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: uontabc
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+          skipPush: true
+
+      - name: Check flake, formatting, and zero warnings
+        run: |
+          nix flake check --no-build --option allow-import-from-derivation false
+          nix build --no-link --option allow-import-from-derivation false \
+            '.#checks.x86_64-linux.formatting'
+          for attr in \
+            '.#nixosConfigurations.studio.config.warnings' \
+            '.#nixosConfigurations.core.config.warnings' \
+            '.#nixosConfigurations.studio.config.home-manager.users.uontabc.warnings' \
+            '.#nixosConfigurations.core.config.home-manager.users.uontabc.warnings' \
+            '.#nixosConfigurations.studio.config.home-manager.users.uontabc.programs.nixvim.warnings' \
+            '.#nixosConfigurations.core.config.home-manager.users.uontabc.programs.nixvim.warnings'; do
+            val=$(nix eval --json --option allow-import-from-derivation false "$attr")
+            echo "$attr => $val"
+            test "$val" = "[]"
+          done
+          for app in edit renc; do
+            nix eval --raw --option allow-import-from-derivation false \
+              ".#vaultix.app.x86_64-linux.${app}.drvPath"
+            echo
+          done
+
+      - name: Build core host (WSL)
+        run: |
+          nix build --no-link --print-build-logs \
+            --option allow-import-from-derivation false \
+            '.#nixosConfigurations.core.config.system.build.toplevel'
+          df -h /
+
+      - name: Build studio host (desktop)
+        run: |
+          avail_gb=$(df -BG --output=avail / | tail -n 1 | tr -dc '0-9')
+          if [ "$avail_gb" -lt 25 ]; then
+            echo "Available disk (${avail_gb}G) < 25G, collecting garbage before studio build..."
+            nix-collect-garbage -d
+          fi
+          nix build --no-link --print-build-logs \
+            --option allow-import-from-derivation false \
+            '.#nixosConfigurations.studio.config.system.build.toplevel'
+          df -h /

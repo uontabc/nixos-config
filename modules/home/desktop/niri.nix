@@ -83,6 +83,7 @@ in
       {
         timeout = 420;
         command = "${niriBin} msg action power-off-monitors";
+        resumeCommand = "${niriBin} msg action power-on-monitors";
       }
     ];
   };
@@ -178,7 +179,6 @@ in
 
     window-rules = [
       {
-        default-column-width.proportion = 0.8;
         geometry-corner-radius = {
           top-left = 10.0;
           top-right = 10.0;
@@ -331,7 +331,7 @@ in
             "SystemInfo"
             "Notifications"
             [
-              "Clock"
+              "Tempo"
               "Privacy"
               "Settings"
             ]
@@ -342,6 +342,12 @@ in
           toast = true;
           toast_timeout = 5000;
           show_bodies = true;
+        };
+        settings = {
+          lock_cmd = lockIfUnlocked;
+          logout_cmd = "${niriBin} msg action quit --skip-confirmation";
+          audio_sinks_more_cmd = "pavucontrol";
+          audio_sources_more_cmd = "pavucontrol";
         };
         osd = {
           enabled = true;

@@ -12,6 +12,9 @@ let
   accent = theme.accent;
   at = builtins.elemAt theme.ansi;
   historyDir = "${config.xdg.stateHome}/zsh";
+  isInlineSshKey =
+    user.sshSigningKey != null
+    && builtins.match "(sk-)?(ssh-|ecdsa-sha2-)[^ ]+ .+" user.sshSigningKey != null;
 
   fg = color: { fg = color; };
   badge = color: {
@@ -170,7 +173,7 @@ in
         gpg = {
           format = "ssh";
         }
-        // lib.optionalAttrs (user.sshSigningKey != null && lib.hasPrefix "ssh-" user.sshSigningKey) {
+        // lib.optionalAttrs isInlineSshKey {
           ssh.allowedSignersFile = "${config.xdg.configHome}/git/allowed_signers";
         };
         init.defaultBranch = "main";
@@ -483,7 +486,7 @@ in
         ];
       };
     }
-    // lib.optionalAttrs (user.sshSigningKey != null && lib.hasPrefix "ssh-" user.sshSigningKey) {
+    // lib.optionalAttrs isInlineSshKey {
       "git/allowed_signers".text = "${user.email} namespaces=\"git\" ${user.sshSigningKey}\n";
     };
 
