@@ -4,6 +4,9 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    # Keep Determinate Nix's own inputs intact so prebuilt binaries hit install.determinate.systems.
+    determinate.url = "github:DeterminateSystems/determinate";
+
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";

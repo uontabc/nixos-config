@@ -3,11 +3,11 @@
 [![CI](https://github.com/uontabc/nixos-config/actions/workflows/ci.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/ci.yml)
 [![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
-![Nix](https://img.shields.io/badge/Nix-Lix-7aa2f7)
+![Nix](https://img.shields.io/badge/Nix-Determinate%20Nix-5277C3)
 ![Theme](https://img.shields.io/badge/Theme-GitHub%20Light-0969da)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-基于 Flake、`flake-parts`、Lix 与 Home Manager 的双主机 NixOS 配置，统一使用 **GitHub Light Default** 主题与模块化结构。
+基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的双主机 NixOS 配置，统一使用 **GitHub Light Default** 主题与模块化结构。
 
 ## 主机概览
 
@@ -16,7 +16,7 @@
 | **`studio`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、KVM/VFIO | `26.11` |
 | **`core`** | Windows WSL 开发环境 | `nixos-wsl`、Windows GPU 桥接、WSLg 剪贴板、Zsh + Nixvim + Zellij 纯 CLI 工作流 | `26.05` |
 
-二进制缓存除官方源外还启用了 `https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
+二进制缓存除官方源外还启用了 `https://install.determinate.systems`（Determinate Nix）、`https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
 
 ## 目录结构
 
@@ -186,8 +186,8 @@ sudo chown -R 1000:100 /mnt/persist/home/uontabc
 ```sh
 cd /mnt/persist/home/uontabc/nixos-config
 sudo nixos-install --no-root-passwd --root /mnt --flake .#studio \
-  --option extra-substituters "https://cache.numtide.com https://uontabc.cachix.org" \
-  --option extra-trusted-public-keys "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
+  --option extra-substituters "https://install.determinate.systems https://cache.numtide.com https://uontabc.cachix.org" \
+  --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
 ```
 
 #### 8. 卸载、关闭加密卷并重启验证
@@ -289,8 +289,8 @@ wsl -d core
 
 ```sh
 sudo nixos-rebuild switch --flake github:uontabc/nixos-config#core \
-  --option extra-substituters "https://cache.numtide.com" \
-  --option extra-trusted-public-keys "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+  --option extra-substituters "https://install.determinate.systems https://cache.numtide.com" \
+  --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
 ```
 
 3. 在 PowerShell 重启 WSL 使默认用户 `uontabc` 与主机名 `core` 生效，再克隆仓库至 `~/nixos-config`：

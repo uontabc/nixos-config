@@ -11,6 +11,7 @@ let
 in
 {
   imports = [
+    inputs.determinate.nixosModules.default
     inputs.home-manager.nixosModules.home-manager
     inputs.nix-index-database.nixosModules.nix-index
     ./boot.nix
@@ -85,7 +86,8 @@ in
     };
 
     nix = {
-      package = pkgs.lixPackageSets.latest.lix;
+      # Keep `nix shell nixpkgs#...` aligned with this flake's pinned nixpkgs instead of FlakeHub weekly.
+      registry.nixpkgs.flake = inputs.nixpkgs;
       settings = {
         experimental-features = [
           "nix-command"
@@ -94,10 +96,12 @@ in
         auto-optimise-store = true;
         warn-dirty = false;
         extra-substituters = [
+          "https://install.determinate.systems"
           "https://cache.numtide.com"
           "https://uontabc.cachix.org"
         ];
         extra-trusted-public-keys = [
+          "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
           "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
           "uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
         ];
