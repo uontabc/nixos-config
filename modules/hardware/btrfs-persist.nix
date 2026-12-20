@@ -231,6 +231,7 @@ in
           ".local/share/Steam"
           ".local/share/TelegramDesktop"
           ".local/share/org.localsend.localsend_app"
+          ".local/share/vicinae"
           ".local/share/zathura"
           ".local/state/mpv"
           ".config/Code"
@@ -241,6 +242,7 @@ in
           ".config/gh"
           ".config/keepassxc"
           ".config/obs-studio"
+          ".config/vicinae"
           ".zen"
         ]
         ++ lib.optional (lib.elem "antigravity-cli" config.my.llmAgents) {

@@ -40,6 +40,10 @@ in
     # Required so swaylock-effects can authenticate the user when unlocking.
     security.pam.services.swaylock = { };
 
+    # Enable /dev/uinput access so Vicinae's input-server can paste directly into active windows.
+    hardware.uinput.enable = true;
+    users.users.${user}.extraGroups = [ "uinput" ];
+
     environment.systemPackages = with pkgs; [
       xwayland-satellite
       wl-clipboard

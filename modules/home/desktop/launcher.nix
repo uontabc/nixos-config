@@ -8,49 +8,125 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
-  stripHash = hex: lib.removePrefix "#" hex;
-
-  cliphistMenu = pkgs.writeShellScript "cliphist-fuzzel" ''
-    selection=$(${lib.getExe pkgs.cliphist} list | ${lib.getExe pkgs.fuzzel} --dmenu --prompt "Clip> ")
-    [ -n "$selection" ] || exit 0
-    printf '%s\n' "$selection" | ${lib.getExe pkgs.cliphist} decode | ${pkgs.wl-clipboard}/bin/wl-copy
-  '';
+  vicinae = lib.getExe pkgs.vicinae;
+  inherit (config.lib.niri.actions) spawn;
 in
 lib.mkIf osConfig.my.desktop.niri.enable {
-  home.packages = [ pkgs.fuzzel ];
-
-  services.cliphist = {
+  programs.vicinae = {
     enable = true;
-    allowImages = true;
+    package = pkgs.vicinae;
+    mutableSettings = true;
+    systemd = {
+      enable = true;
+      autoStart = true;
+      target = "graphical-session.target";
+    };
+
+    themes.github-light = {
+      meta = {
+        name = "GitHub Light";
+        description = "GitHub Light Default palette for Vicinae";
+        variant = "light";
+        inherits = "vicinae-light";
+      };
+
+      colors = {
+        core = {
+          background = theme.bg;
+          foreground = theme.fg;
+          secondary_background = theme.surface;
+          border = theme.border;
+          accent = theme.accent;
+          accent_foreground = theme.bg;
+        };
+        main_window = {
+          border = theme.border;
+          footer.background = theme.surface;
+        };
+        accents = {
+          blue = c.blue;
+          green = c.green;
+          magenta = c.pink;
+          orange = c.peach;
+          purple = c.mauve;
+          red = c.red;
+          yellow = c.yellow;
+          cyan = c.teal;
+        };
+        text = {
+          default = theme.fg;
+          muted = c.subtext0;
+          danger = c.red;
+          success = c.green;
+          placeholder = c.overlay1;
+          selection = {
+            background = theme.accent;
+            foreground = theme.bg;
+          };
+          links = {
+            default = c.blue;
+            visited = c.mauve;
+          };
+        };
+        input = {
+          border = theme.border;
+          border_focus = theme.accent;
+          border_error = c.red;
+        };
+        list.item = {
+          hover = {
+            foreground = theme.fg;
+            secondary_foreground = c.subtext0;
+          };
+          selection = {
+            background = c.selection;
+            foreground = theme.fg;
+            secondary_background = c.surface1;
+            secondary_foreground = c.subtext0;
+          };
+        };
+      };
+    };
+
+    settings = {
+      telemetry.system_info = false;
+      tray.enabled = false;
+      updates.show_notice = false;
+      search_files_in_root = false;
+      pop_to_root_on_close = true;
+      font.normal = {
+        family = theme.fonts.sans;
+        size = theme.fonts.size;
+      };
+      theme = {
+        light = {
+          name = "github-light";
+          icon_theme = theme.icons;
+        };
+        dark = {
+          name = "github-light";
+          icon_theme = theme.icons;
+        };
+      };
+      launcher_window = {
+        material = "none";
+        rounding = 10;
+        client_side_decorations = {
+          enabled = true;
+          border_width = 1;
+        };
+        layer_shell = {
+          enabled = true;
+          layer = "top";
+          keyboard_interactivity = "exclusive";
+        };
+      };
+      favorites = [ "clipboard:history" ];
+    };
   };
 
-  programs.niri.settings.binds."Mod+V".action = config.lib.niri.actions.spawn "${cliphistMenu}";
-
-  xdg.configFile."fuzzel/fuzzel.ini".text = ''
-    [main]
-    font=${theme.fonts.sans}:size=${toString theme.fonts.size}
-    icon-theme=${theme.icons}
-    terminal=ghostty
-    prompt="> "
-    width=38
-    horizontal-pad=16
-    vertical-pad=12
-    inner-pad=8
-
-    [colors]
-    background=${stripHash theme.bg}f2
-    text=${stripHash theme.fg}ff
-    prompt=${stripHash theme.accent}ff
-    placeholder=${stripHash c.subtext0}ff
-    input=${stripHash theme.fg}ff
-    match=${stripHash theme.accent}ff
-    selection=${stripHash c.selection}ff
-    selection-text=${stripHash theme.fg}ff
-    selection-match=${stripHash theme.accent}ff
-    border=${stripHash theme.accent}ff
-
-    [border]
-    width=2
-    radius=10
-  '';
+  programs.niri.settings.binds = {
+    "Mod+D".action = spawn vicinae "toggle";
+    "Mod+V".action = spawn vicinae "deeplink" "vicinae://launch/clipboard/history?toggle=true";
+  };
 }

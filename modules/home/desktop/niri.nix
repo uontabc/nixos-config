@@ -143,8 +143,7 @@ in
         "Mod+T".action = spawn "ghostty";
         "Mod+Return".action = spawn "ghostty";
         "Mod+E".action = spawn "ghostty" "-e" "yazi";
-        "Mod+D".action = spawn "fuzzel";
-        # Mod+V (cliphist picker) is bound in ./launcher.nix.
+        # Mod+D (Vicinae launcher) and Mod+V (Vicinae clipboard history) are bound in ./launcher.nix.
         "Mod+L".action = spawn "swaylock";
         "Mod+Q" = {
           repeat = false;
