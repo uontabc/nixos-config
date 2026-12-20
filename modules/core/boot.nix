@@ -1,33 +1,60 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   cfg = config.my.boot;
+  theme = config.my.theme;
+  stripHash = lib.removePrefix "#";
 in
 {
-  imports = [ inputs.lanzaboote.nixosModules.lanzaboote ];
-
   options.my.boot = {
-    enable = lib.mkEnableOption "bare-metal UEFI systemd-boot, networking, Bluetooth, fwupd, pcscd, and zram defaults";
-    secureBoot.enable = lib.mkEnableOption "UEFI Secure Boot via Lanzaboote (enable after creating keys with sbctl)";
+    enable = lib.mkEnableOption "bare-metal UEFI Limine bootloader, networking, Bluetooth, fwupd, pcscd, and zram defaults";
+    secureBoot.enable = lib.mkEnableOption "UEFI Secure Boot via Limine and sbctl (enable after creating keys with sbctl)";
+    extraEntries = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "Extra limine.conf boot entries (e.g. cross-disk Windows Boot Manager chainload).";
+    };
   };
 
   config = lib.mkIf cfg.enable {
     boot.loader = {
-      systemd-boot = {
-        enable = !cfg.secureBoot.enable;
-        configurationLimit = 10;
+      limine = {
+        enable = true;
+        efiSupport = true;
+        biosSupport = false;
+        enableEditor = false;
+        maxGenerations = 10;
+        inherit (cfg) extraEntries;
+        secureBoot.enable = cfg.secureBoot.enable;
+        style = {
+          wallpapers = [ ];
+          backdrop = stripHash theme.colors.surface0;
+          interface = {
+            branding = "NixOS";
+            brandingColor = stripHash theme.colors.blue;
+            helpColor = stripHash theme.colors.subtext0;
+            helpColorBright = stripHash theme.colors.blue;
+          };
+          graphicalTerminal = {
+            enable = true;
+            font.scale = "2x2";
+            palette = lib.concatMapStringsSep ";" stripHash (lib.take 8 theme.ansi);
+            brightPalette = lib.concatMapStringsSep ";" stripHash (lib.drop 8 theme.ansi);
+            foreground = stripHash theme.fg;
+            background = "00${stripHash theme.bg}";
+            brightForeground = stripHash theme.colors.blue;
+            brightBackground = stripHash theme.colors.surface0;
+            margin = 0;
+            marginGradient = 0;
+          };
+        };
       };
       efi.canTouchEfiVariables = true;
       timeout = 5;
-    };
-    boot.lanzaboote = lib.mkIf cfg.secureBoot.enable {
-      enable = true;
-      pkiBundle = "/var/lib/sbctl";
     };
     time.hardwareClockInLocalTime = false;
 

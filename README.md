@@ -67,7 +67,7 @@ nh clean all --keep 5                                    # 清理旧 generation
 
 #### 1. BIOS 与 Live ISO 准备
 
-- 在 BIOS 中启用 **UEFI**（关闭 CSM）、开启 **AMD-V / IOMMU**（供 KVM/VFIO），并**先关闭 Secure Boot**（首次安装使用 `systemd-boot`，进入系统后再按需开启 Lanzaboote）。
+- 在 BIOS 中启用 **UEFI**（关闭 CSM）、开启 **AMD-V / IOMMU**（供 KVM/VFIO），并**先关闭 Secure Boot**（首次安装使用 Limine 常规 UEFI 引导，进入系统后再按需开启 Limine + `sbctl` Secure Boot）。
 - 从 NixOS Live ISO（Minimal 或 Graphical 均可）启动，确保联网并同步时间：
 
 ```sh
@@ -187,9 +187,17 @@ cd ~/nixos-config && git status   # 检查本地 hardware.nix / disko.nix 改动
 ```
 
 <details>
-<summary>首次启动后按需开启：Secure Boot / Vaultix / Git SSH 签名</summary>
+<summary>首次启动后按需开启：Secure Boot / 跨盘引导 Windows / Vaultix / Git SSH 签名</summary>
 
-- **Secure Boot（Lanzaboote）**：执行 `sudo sbctl create-keys`（密钥自动持久化在 `/var/lib/sbctl`）→ 在 `hosts/studio/default.nix` 开启 `my.boot.secureBoot.enable = true` 并 `nh os switch` → 进入 BIOS 将 Secure Boot 设为 Setup Mode → 执行 `sudo sbctl enroll-keys --microsoft` 并启用 Secure Boot。
+- **Secure Boot（Limine + `sbctl`）**：执行 `sudo sbctl create-keys`（密钥自动持久化在 `/var/lib/sbctl`）→ 进入 BIOS 将 Secure Boot 设为 Setup Mode → 执行 `sudo sbctl enroll-keys --microsoft` → 在 `hosts/studio/default.nix` 开启 `my.boot.secureBoot.enable = true` 并 `nh os switch` → 重启并在 BIOS 中启用 Secure Boot。
+- **跨盘引导 Windows（Limine）**：用 `lsblk -o NAME,PARTUUID,FSTYPE` 找到 Windows ESP 分区的 `PARTUUID`，在 `hosts/studio/default.nix` 中配置 `my.boot.extraEntries`：
+  ```nix
+  my.boot.extraEntries = ''
+    /Windows
+      protocol: efi
+      path: guid(<WINDOWS_ESP_PARTUUID>):/EFI/Microsoft/Boot/bootmgfw.efi
+  '';
+  ```
 - **Vaultix（YubiKey / 多主机密钥）**：在 `flake.nix` 填入 `flake.vaultix.identity`（可加离线 `extraRecipients`）→ 目标主机导入 `inputs.vaultix.nixosModules.default` 并配置 `vaultix.settings.hostPubkey` → 使用 `nix run .#vaultix.app.x86_64-linux.edit` / `renc` 管理密文并提交 `secrets/cache/<host>/`；声明 `vaultix.secrets."user-password"` 与 `vaultix.beforeUserborn = [ "user-password" ]` 即可接管用户密码。
 - **Git SSH 签名**：设置 `my.user.sshSigningKey`（支持密钥路径，或 `ssh-*` / `sk-ssh-*` / `ecdsa-sha2-*` 内联公钥并自动生成 `allowed_signers`）。
 
