@@ -23,7 +23,10 @@
     hardware = {
       amd.enable = true;
       nvidia.enable = true;
-      btrfsPersist.enable = true;
+      btrfsPersist = {
+        enable = true;
+        device = "/dev/mapper/cryptroot";
+      };
     };
     desktop = {
       enable = true;

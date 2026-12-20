@@ -11,6 +11,9 @@ let
   cfg = config.my.hardware.btrfsPersist;
   user = config.my.user.name;
   deviceUnit = "${utils.escapeSystemdPath cfg.device}.device";
+  luksUnits = lib.mapAttrsToList (
+    name: _: "systemd-cryptsetup@${utils.escapeSystemdPath name}.service"
+  ) config.boot.initrd.luks.devices;
 in
 {
   imports = [ inputs.preservation.nixosModules.preservation ];
@@ -20,7 +23,7 @@ in
     device = lib.mkOption {
       type = lib.types.str;
       default = "/dev/disk/by-label/NIXROOT";
-      description = "Btrfs partition path containing @root and @root-blank (matches disko label NIXROOT).";
+      description = "Btrfs device path containing @root and @root-blank (e.g. /dev/mapper/cryptroot or /dev/disk/by-label/NIXROOT).";
     };
     hashedPasswordFile = lib.mkOption {
       type = lib.types.str;
@@ -40,7 +43,7 @@ in
         wantedBy = [ "initrd.target" ];
         requiredBy = [ "sysroot.mount" ];
         requires = [ deviceUnit ];
-        after = [ deviceUnit ];
+        after = [ deviceUnit ] ++ luksUnits;
         before = [ "sysroot.mount" ];
         unitConfig = {
           DefaultDependencies = false;

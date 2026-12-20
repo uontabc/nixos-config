@@ -11,12 +11,12 @@ let
 in
 {
   options.my.boot = {
-    enable = lib.mkEnableOption "bare-metal UEFI Limine bootloader, networking, Bluetooth, fwupd, pcscd, and zram defaults";
+    enable = lib.mkEnableOption "bare-metal UEFI Limine bootloader, TPM2, networking, Bluetooth, fwupd, pcscd, and zram defaults";
     secureBoot.enable = lib.mkEnableOption "UEFI Secure Boot via Limine and sbctl (enable after creating keys with sbctl)";
     extraEntries = lib.mkOption {
       type = lib.types.lines;
       default = "";
-      description = "Extra limine.conf boot entries (e.g. cross-disk Windows Boot Manager chainload).";
+      description = "Extra limine.conf boot entries (e.g. Windows Boot Manager chainload).";
     };
   };
 
@@ -55,6 +55,11 @@ in
       };
       efi.canTouchEfiVariables = true;
       timeout = 5;
+    };
+    boot.initrd.systemd.tpm2.enable = true;
+    security.tpm2 = {
+      enable = true;
+      tctiEnvironment.enable = true;
     };
     time.hardwareClockInLocalTime = false;
 
