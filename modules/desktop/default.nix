@@ -42,8 +42,6 @@ let
 
   sessionCmd =
     if cfg.niri.enable then "${config.programs.niri.package}/bin/niri-session" else "niri-session";
-
-  rkdeveloptoolGui = inputs.rkdeveloptool-gui.packages.${system}.rkdeveloptool-gui;
 in
 {
   # When Home Manager is enabled as a NixOS module, niri-flake automatically injects its HM module.
@@ -65,7 +63,7 @@ in
         description = "Host-specific kanshi display profiles (services.kanshi.settings).";
       };
     };
-    apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Bay Browser, Ghostty, Nautilus, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, QQ, OBS, RKDevelopTool)";
+    apps.enable = lib.mkEnableOption "desktop GUI applications (Zen Browser, Bay Browser, Ghostty, Nautilus, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, QQ, OBS)";
     gaming.enable = lib.mkEnableOption "Steam and compatibility tools";
   };
 
@@ -275,10 +273,7 @@ in
         pkgs.file-roller
         pkgs.loupe
         pkgs.keepassxc
-        rkdeveloptoolGui
       ];
-
-      services.udev.packages = [ rkdeveloptoolGui ];
     })
 
     # Steam and compatibility tools.
