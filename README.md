@@ -22,7 +22,7 @@
 
 ```text
 .
-├── .github/workflows/          # ci.yml（push/PR 校验与双机构建）、update-flake.yml（每日更新）、cache-packages.yml
+├── .github/workflows/          # ci.yml（push/PR 快速校验，手动可触发双机构建）、update-flake.yml（每日更新与双机构建）、cache-packages.yml
 ├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks、apps、devShells、templates
 ├── hosts/
 │   ├── studio/                 # default.nix、disko.nix、hardware.nix

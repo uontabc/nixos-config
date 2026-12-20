@@ -71,21 +71,24 @@ jobs:
       - name: Check flake, formatting, and zero warnings
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
+          set -euo pipefail
           nix flake check --no-build --option allow-import-from-derivation false
           nix build --no-link --option allow-import-from-derivation false \
             '.#checks.x86_64-linux.formatting' \
             '.#nixosConfigurations.studio.config.system.build.formatMount'
-          for attr in \
-            '.#nixosConfigurations.studio.config.warnings' \
-            '.#nixosConfigurations.core.config.warnings' \
-            '.#nixosConfigurations.studio.config.home-manager.users.uontabc.warnings' \
-            '.#nixosConfigurations.core.config.home-manager.users.uontabc.warnings' \
-            '.#nixosConfigurations.studio.config.home-manager.users.uontabc.programs.nixvim.warnings' \
-            '.#nixosConfigurations.core.config.home-manager.users.uontabc.programs.nixvim.warnings'; do
-            val=$(nix eval --json --option allow-import-from-derivation false "$attr")
-            echo "$attr => $val"
-            test "$val" = "[]"
-          done
+          warnings=$(nix eval --json --option allow-import-from-derivation false \
+            '.#nixosConfigurations' --apply '
+              cfgs: {
+                "studio.nixos" = cfgs.studio.config.warnings;
+                "core.nixos" = cfgs.core.config.warnings;
+                "studio.home-manager" = cfgs.studio.config.home-manager.users.uontabc.warnings;
+                "core.home-manager" = cfgs.core.config.home-manager.users.uontabc.warnings;
+                "studio.nixvim" = cfgs.studio.config.home-manager.users.uontabc.programs.nixvim.warnings;
+                "core.nixvim" = cfgs.core.config.home-manager.users.uontabc.programs.nixvim.warnings;
+              }
+            ')
+          echo "$warnings" | jq .
+          echo "$warnings" | jq -e 'to_entries | all(.value == [])' >/dev/null
           if [ "$(nix eval --json --option allow-import-from-derivation false '.#vaultix.identity')" != "null" ]; then
             for app in edit renc; do
               nix eval --raw --option allow-import-from-derivation false \
