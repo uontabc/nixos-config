@@ -5,6 +5,7 @@
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
 ![Nix](https://img.shields.io/badge/Nix-Lix-7aa2f7)
 ![Theme](https://img.shields.io/badge/Theme-GitHub%20Light-0969da)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 基于 Flake、`flake-parts`、Lix 与 Home Manager 的双主机 NixOS 配置，统一使用 **GitHub Light Default** 主题与模块化结构。
 
@@ -332,3 +333,7 @@ git clone https://github.com/uontabc/nixos-config.git ~/nixos-config
 | `Ctrl+Shift+T` / `Ctrl+T` | 新建标签页 / 切换下一标签页 |
 
 </details>
+
+## 许可证
+
+本仓库原创配置采用 **MIT + NO CLAUDE License (`MITNC-1.0` / `LicenseRef-MITNC-1.0`)**，完整条款见 [LICENSE](LICENSE)。上游 Flake 输入与第三方软件包继续遵循其各自原有协议。
