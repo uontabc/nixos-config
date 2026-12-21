@@ -61,9 +61,6 @@ let
       fallback_color = "${theme.accent}"
       source_color_index = 0
 
-      [config.wallpaper]
-      set = false
-
       # Semantic ANSI / syntax accents harmonized with the wallpaper's dominant color.
       [config.custom_colors]
       red = "#e06c75"
