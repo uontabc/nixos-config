@@ -1,8 +1,14 @@
-{ osConfig, ... }:
+{
+  config,
+  lib,
+  osConfig,
+  ...
+}:
 let
   theme = osConfig.my.theme;
   c = theme.colors;
   accent = theme.accent;
+  dynamicTheme = config.my.dynamicTheme;
 
   fg = color: { fg = color; };
   badge = color: {
@@ -18,11 +24,15 @@ let
   };
 in
 {
+  xdg.configFile."yazi/theme.toml" = lib.mkIf dynamicTheme.enable {
+    source = config.lib.file.mkOutOfStoreSymlink "${dynamicTheme.genDir}/yazi-theme.toml";
+  };
+
   programs.yazi = {
     enable = true;
     enableNushellIntegration = true;
     shellWrapperName = "y";
-    theme = {
+    theme = lib.mkIf (!dynamicTheme.enable) {
       app.overall = {
         fg = c.text;
         bg = c.base;

@@ -99,16 +99,29 @@ lib.mkIf osConfig.my.desktop.niri.enable {
         family = theme.fonts.sans;
         size = theme.fonts.size;
       };
-      theme = {
-        light = {
-          name = theme.name;
-          icon_theme = theme.icons;
-        };
-        dark = {
-          name = theme.name;
-          icon_theme = theme.icons;
-        };
-      };
+      theme =
+        if config.my.dynamicTheme.enable then
+          {
+            light = {
+              name = "matugen";
+              icon_theme = "auto";
+            };
+            dark = {
+              name = "matugen";
+              icon_theme = "auto";
+            };
+          }
+        else
+          {
+            light = {
+              name = theme.name;
+              icon_theme = theme.icons;
+            };
+            dark = {
+              name = theme.name;
+              icon_theme = theme.icons;
+            };
+          };
       launcher_window = {
         material = "none";
         rounding = 10;

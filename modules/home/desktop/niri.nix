@@ -8,6 +8,7 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  dynamicTheme = config.my.dynamicTheme;
   wpctl = "${pkgs.wireplumber}/bin/wpctl";
   brightnessctl = lib.getExe pkgs.brightnessctl;
   playerctl = lib.getExe pkgs.playerctl;
@@ -82,16 +83,31 @@ in
           "--replace"
         ];
       }
-      {
-        command = [
-          "swaybg"
-          "-c"
-          c.mantle
-          "-m"
-          "solid_color"
-        ];
-      }
-    ];
+    ]
+    ++ (
+      if dynamicTheme.enable then
+        [
+          { command = [ "awww-daemon" ]; }
+          {
+            command = [
+              "theme-switch"
+              "--restore"
+            ];
+          }
+        ]
+      else
+        [
+          {
+            command = [
+              "swaybg"
+              "-c"
+              c.mantle
+              "-m"
+              "solid_color"
+            ];
+          }
+        ]
+    );
 
     prefer-no-csd = true;
     screenshot-path = "~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png";
@@ -253,6 +269,35 @@ in
           action = spawn playerctl "previous";
         };
       }
+      // lib.optionalAttrs dynamicTheme.enable {
+        "Mod+W" = {
+          repeat = false;
+          action = spawn "theme-switch" "--pick";
+        };
+        "Mod+Shift+W" = {
+          repeat = false;
+          action = spawn "theme-switch" "--toggle-mode";
+        };
+      }
       // workspaceBinds;
   };
+
+  # Append Niri 26.04 optional include for live-reloaded dynamic colors and validate at build time.
+  xdg.configFile.niri-config.source = lib.mkIf (niriEnabled && dynamicTheme.enable) (
+    lib.mkForce (
+      pkgs.runCommand "config.kdl"
+        {
+          config = ''
+            ${config.programs.niri.finalConfig}
+            include optional=true ${builtins.toJSON "${dynamicTheme.genDir}/niri-colors.kdl"}
+          '';
+          passAsFile = [ "config" ];
+          nativeBuildInputs = [ config.programs.niri.package ];
+        }
+        ''
+          niri validate -c "$configPath"
+          cp "$configPath" "$out"
+        ''
+    )
+  );
 }

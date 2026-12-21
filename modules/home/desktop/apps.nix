@@ -1,11 +1,14 @@
 {
+  config,
   lib,
   osConfig,
+  pkgs,
   ...
 }:
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  dynamicTheme = config.my.dynamicTheme;
 
   # zen-browser-flake's default release channel currently ships zen-beta.desktop as its desktop entry.
   mimeDefaults = {
@@ -51,6 +54,8 @@ let
   };
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
+  home.packages = lib.optional dynamicTheme.enable pkgs.zathura;
+
   programs.mpv = {
     enable = true;
     config = {
@@ -63,7 +68,7 @@ lib.mkIf osConfig.my.desktop.apps.enable {
     };
   };
 
-  programs.zathura = {
+  programs.zathura = lib.mkIf (!dynamicTheme.enable) {
     enable = true;
     options = {
       font = "${theme.fonts.sans} ${toString theme.fonts.size}";
@@ -103,5 +108,8 @@ lib.mkIf osConfig.my.desktop.apps.enable {
       "Default Applications" = mimeDefaults;
       "Added Associations" = lib.mapAttrs (_: desktop: "${desktop};") mimeDefaults;
     };
+  }
+  // lib.optionalAttrs dynamicTheme.enable {
+    "zathura/zathurarc".source = config.lib.file.mkOutOfStoreSymlink "${dynamicTheme.genDir}/zathurarc";
   };
 }

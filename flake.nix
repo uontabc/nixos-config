@@ -141,6 +141,89 @@
               find ${self} -name '*.nix' -exec nixfmt --check {} +
               touch "$out"
             '';
+          }
+          // inputs.nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
+            dynamic-theme =
+              let
+                cocoaCfg = self.nixosConfigurations.cocoa.config;
+                hmUser = cocoaCfg.home-manager.users.${cocoaCfg.my.user.name};
+                dt = hmUser.my.dynamicTheme;
+              in
+              pkgs.runCommand "check-dynamic-theme"
+                {
+                  nativeBuildInputs = [
+                    pkgs.matugen
+                    pkgs.jq
+                    pkgs.lua
+                    pkgs.python3
+                    cocoaCfg.programs.niri.package
+                    dt.package
+                  ];
+                }
+                ''
+                  set -euo pipefail
+
+                  theme-switch --help >/dev/null
+
+                  validate_bundle() {
+                    local gen="$1"
+                    local vicinae_toml="$2"
+                    local btop_theme="$3"
+
+                    if grep -rnE '\{\{|<[*]' "$gen" "$vicinae_toml" "$btop_theme"; then
+                      echo "Unrendered Matugen placeholder detected in $gen" >&2
+                      exit 1
+                    fi
+
+                    niri validate -c "$gen/niri-colors.kdl"
+                    jq empty "$gen/nushell-colors.json" "$gen/fastfetch.jsonc" "$gen/vscode-colors.json"
+                    luac -p "$gen/nvim-theme.lua"
+                    bash -n "$gen/meta.env"
+
+                    python3 - \
+                      "$gen/ashell.toml" \
+                      "$gen/yazi-theme.toml" \
+                      "$gen/starship.toml" \
+                      "$vicinae_toml" <<'PY'
+                  import sys, tomllib
+                  for path in sys.argv[1:]:
+                      with open(path, "rb") as f:
+                          tomllib.load(f)
+                  PY
+                  }
+
+                  # Validate static Gruvbox presets.
+                  for preset in gruvbox-dark gruvbox-light; do
+                    validate_bundle \
+                      "${dt.presetsDir}/$preset" \
+                      "${dt.presetsDir}/$preset/vicinae.toml" \
+                      "${dt.presetsDir}/$preset/btop.theme"
+                  done
+
+                  # Validate live Matugen rendering in both dark and light modes.
+                  for pair in "dark:#fe8019:scheme-tonal-spot" "light:#458588:scheme-vibrant"; do
+                    IFS=':' read -r mode hex scheme <<<"$pair"
+                    prefix="$TMPDIR/matugen-$mode"
+                    mkdir -p "$prefix"
+                    matugen color hex \
+                      --config "${dt.matugenConfig}" \
+                      --prefix "$prefix" \
+                      --mode "$mode" \
+                      --type "$scheme" \
+                      "$hex"
+
+                    rel_gen="${inputs.nixpkgs.lib.removePrefix "/" dt.genDir}"
+                    rel_vicinae="${inputs.nixpkgs.lib.removePrefix "/" "${hmUser.xdg.dataHome}/vicinae/themes/matugen.toml"}"
+                    rel_btop="${inputs.nixpkgs.lib.removePrefix "/" "${hmUser.xdg.configHome}/btop/themes/matugen.theme"}"
+
+                    validate_bundle \
+                      "$prefix/$rel_gen" \
+                      "$prefix/$rel_vicinae" \
+                      "$prefix/$rel_btop"
+                  done
+
+                  touch "$out"
+                '';
           };
 
           apps = {

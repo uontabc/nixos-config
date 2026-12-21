@@ -57,6 +57,11 @@ in
         inherit user;
         group = config.users.users.${user}.group;
       };
+      "${config.users.users.${user}.home}/Pictures/Wallpapers".d = {
+        mode = "0755";
+        inherit user;
+        group = config.users.users.${user}.group;
+      };
     };
   };
 }

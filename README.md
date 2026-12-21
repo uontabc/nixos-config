@@ -4,16 +4,16 @@
 [![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
 ![Nix](https://img.shields.io/badge/Nix-Determinate%20Nix-5277C3)
-![Theme](https://img.shields.io/badge/Theme-Gruvbox%20Dark-fe8019)
+![Theme](https://img.shields.io/badge/Theme-Matugen%20%2B%20Gruvbox-fe8019)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的 NixOS 桌面配置，统一使用 **Gruvbox Dark** 主题与模块化结构。
+基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的 NixOS 桌面配置，支持 **Matugen 4 + `awww` 壁纸实时取色与热切换**（默认回退为 **Gruvbox Dark**）。
 
 ## 主机概览
 
 | 主机 | 定位 | 核心形态 | `stateVersion` |
 | --- | --- | --- | --- |
-| **`cocoa`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、Nushell、KVM/VFIO | `26.11` |
+| **`cocoa`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、`awww` + Matugen 动态配色、Nushell、KVM/VFIO | `26.11` |
 
 二进制缓存除官方源外还启用了 `https://install.determinate.systems`（Determinate Nix）、`https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
 
@@ -32,6 +32,7 @@
 │   ├── services/               # default.nix、virt.nix
 │   └── home/
 │       ├── *.nix               # default.nix、writable-config.nix、shell.nix、git.nix、yazi.nix、tools.nix
+│       ├── theme/              # default.nix、templates.nix、script.nix（awww + Matugen 4 动态配色与 theme-switch）
 │       ├── neovim/             # default.nix、lsp.nix、ui.nix、keymaps.nix
 │       └── desktop/            # default.nix、niri.nix、bar.nix、launcher.nix、session.nix、terminal.nix、theme.nix、fcitx5.nix、apps.nix、vscode.nix
 ├── overlays/default.nix        # fcitx5-themes-candlelight、QQ Wayland IME 包装
@@ -45,6 +46,7 @@ git add -N .                                             # 新增 .nix 文件后
 nix fmt                                                  # 格式化全部 .nix 文件
 nix flake check --no-build                               # 校验 Flake 输出
 nix build --no-link .#checks.x86_64-linux.formatting     # 运行 nixfmt --check
+nix build --no-link .#checks.x86_64-linux.dynamic-theme  # 校验 Matugen 模板渲染与 KDL/TOML/JSON/Lua
 
 nh os test                                               # 临时激活测试（重启回退）
 nh os switch                                             # 切换并设为默认启动项
@@ -52,10 +54,15 @@ nh os boot                                               # 仅写入下次启动
 nh clean all --keep 5                                    # 清理旧 generation
 ```
 
+- **动态壁纸与主题切换**（将壁纸放入 `~/Pictures/Wallpapers`，状态持久化在 `~/.local/state/theme`）：
+  - `Mod+W` 打开 Vicinae 图形壁纸预览选择器（支持 `Enter` 应用、`Alt+D` 深色、`Alt+L` 浅色、`Alt+R` 随机、`Alt+X` 重置默认）
+  - `Mod+Shift+W` 一键切换深色 / 浅色模式（无壁纸时在 Gruvbox Dark / Light 间切换）
+  - `theme-switch <图片>` / `--random` / `--mode dark|light` / `--scheme vibrant` / `--color "#83a598"` / `--reset` / `--status`
+  - 实时联动覆盖 Niri、Ashell、Vicinae、Ghostty、GTK/Qt、Swaylock、Fcitx5、Yazi、Zathura、btop、Starship、Nushell、Fastfetch、Neovim（`mini.base16` + `SIGUSR1` 热重载）与 VS Code（工作台与语法高亮）
 - **开发 Shell**：`nix develop`（别名 `dev`）、`nix develop .#rust` / `.#cpp`
 - **项目模板**：`nix flake init -t github:uontabc/nixos-config#rust`（或 `#cpp`）
 - **临时运行命令**：`, <command>`（基于 `nix-index-database` + `comma`）
-- **替换 Neovim 首页插画**：将图片放到 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}` 即可生效
+- **替换 Neovim 首页插画**：将图片放到 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}` 即可覆盖动态富士山 SVG
 
 ## 系统部署
 
@@ -286,12 +293,13 @@ cd ~/nixos-config && git status   # 按需提交本地 hardware.nix 改动
 | `Mod+T` / `Mod+Return` | Ghostty 终端 | `Mod+方向键` | 切换列 / 窗口焦点 |
 | `Mod+E` | Ghostty + Yazi | `Mod+Shift+方向键` | 移动列 / 窗口 |
 | `Mod+D` / `Mod+V` | Vicinae 启动器 / 剪贴板历史 | `Mod+Ctrl+Left` / `Right` | 切换显示器焦点 |
-| `Mod+L` | Swaylock 锁屏 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移动列到工作区 1–9 |
-| `Mod+Q` | 关闭窗口 | `Mod+R` / `Mod+C` | 切换预设列宽（50/70/85%）/ 居中列 |
-| `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+-` / `Mod+=` | 调列宽 ±10%（加 `Ctrl` 调高度） |
-| `Mod+O` / `Mod+Grave` | 工作区总览 | `Mod+[` / `Mod+]` | 合并或移出左 / 右窗口 |
-| `Mod+Space` / `Mod+Shift+Space` | 平铺浮动焦点 / 切换浮动 | `Print` / `Shift+Print` / `Ctrl+Print` | 区域 / 全屏 / 窗口截图 |
-| `Mod+Shift+/` | 快捷键浮层 | `Mod+Shift+E` / `Ctrl+Alt+Delete` | 退出 Niri 会话 |
+| `Mod+W` / `Mod+Shift+W` | 壁纸选择器 / 切换深浅模式 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移动列到工作区 1–9 |
+| `Mod+L` | Swaylock 锁屏 | `Mod+R` / `Mod+C` | 切换预设列宽（50/70/85%）/ 居中列 |
+| `Mod+Q` | 关闭窗口 | `Mod+-` / `Mod+=` | 调列宽 ±10%（加 `Ctrl` 调高度） |
+| `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+[` / `Mod+]` | 合并或移出左 / 右窗口 |
+| `Mod+O` / `Mod+Grave` | 工作区总览 | `Print` / `Shift+Print` / `Ctrl+Print` | 区域 / 全屏 / 窗口截图 |
+| `Mod+Space` / `Mod+Shift+Space` | 平铺浮动焦点 / 切换浮动 | `Mod+Shift+/` | 快捷键浮层 |
+| `Mod+Shift+E` / `Ctrl+Alt+Delete` | 退出 Niri 会话 | | |
 
 ### Ghostty
 

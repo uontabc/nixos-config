@@ -10,6 +10,7 @@ let
   c = theme.colors;
   accent = theme.accent;
   nuBaseTheme = if theme.style == "dark" then "dark-theme" else "light-theme";
+  dynamicTheme = config.my.dynamicTheme;
   historyDir = "${config.xdg.stateHome}/nushell";
 in
 {
@@ -47,67 +48,95 @@ in
       mkdir ${lib.hm.nushell.toNushell { } historyDir}
     '';
     extraConfig = lib.mkMerge [
-      (lib.mkOrder 1000 ''
-        use std/config ${nuBaseTheme}
-        $env.config.color_config = ((${nuBaseTheme}) | merge {
-          separator: "${c.overlay0}"
-          leading_trailing_space_bg: { attr: "n" }
-          header: { fg: "${accent}" attr: "b" }
-          empty: "${accent}"
-          bool: "${c.mauve}"
-          int: "${c.blue}"
-          filesize: "${c.teal}"
-          duration: "${c.subtext0}"
-          datetime: "${c.mauve}"
-          range: "${c.peach}"
-          float: "${c.blue}"
-          string: "${c.text}"
-          nothing: "${c.overlay2}"
-          binary: "${c.mauve}"
-          cell-path: "${c.subtext1}"
-          row_index: { fg: "${c.subtext0}" attr: "b" }
-          record: "${c.text}"
-          list: "${c.text}"
-          block: "${c.text}"
-          hints: "${c.overlay1}"
-          search_result: { fg: "${c.text}" bg: "${c.selection}" }
-          shape_binary: { fg: "${c.mauve}" attr: "b" }
-          shape_block: { fg: "${accent}" attr: "b" }
-          shape_bool: "${c.mauve}"
-          shape_closure: { fg: "${c.green}" attr: "b" }
-          shape_custom: "${c.green}"
-          shape_datetime: "${c.mauve}"
-          shape_directory: "${accent}"
-          shape_external: "${c.teal}"
-          shape_externalarg: "${c.text}"
-          shape_external_resolved: { fg: "${accent}" attr: "b" }
-          shape_filepath: "${c.teal}"
-          shape_flag: { fg: "${c.yellow}" attr: "b" }
-          shape_float: "${c.blue}"
-          shape_garbage: { fg: "${c.base}" bg: "${c.red}" attr: "b" }
-          shape_globpattern: "${c.peach}"
-          shape_int: "${c.blue}"
-          shape_internalcall: { fg: "${accent}" attr: "b" }
-          shape_keyword: { fg: "${c.red}" attr: "b" }
-          shape_list: "${accent}"
-          shape_literal: "${c.blue}"
-          shape_match_pattern: "${c.green}"
-          shape_matching_brackets: { attr: "u" }
-          shape_nothing: "${c.overlay2}"
-          shape_operator: "${c.peach}"
-          shape_pipe: { fg: "${c.mauve}" attr: "b" }
-          shape_range: "${c.peach}"
-          shape_record: "${accent}"
-          shape_redirection: { fg: "${c.mauve}" attr: "b" }
-          shape_signature: { fg: "${c.green}" attr: "b" }
-          shape_string: "${c.green}"
-          shape_string_interpolation: "${c.teal}"
-          shape_table: { fg: "${accent}" attr: "b" }
-          shape_variable: "${c.mauve}"
-          shape_vardecl: "${c.mauve}"
-          shape_raw_string: "${c.green}"
-        })
-      '')
+      (lib.mkOrder 1000 (
+        ''
+          use std/config ${nuBaseTheme}
+          $env.config.color_config = ((${nuBaseTheme}) | merge {
+            separator: "${c.overlay0}"
+            leading_trailing_space_bg: { attr: "n" }
+            header: { fg: "${accent}" attr: "b" }
+            empty: "${accent}"
+            bool: "${c.mauve}"
+            int: "${c.blue}"
+            filesize: "${c.teal}"
+            duration: "${c.subtext0}"
+            datetime: "${c.mauve}"
+            range: "${c.peach}"
+            float: "${c.blue}"
+            string: "${c.text}"
+            nothing: "${c.overlay2}"
+            binary: "${c.mauve}"
+            cell-path: "${c.subtext1}"
+            row_index: { fg: "${c.subtext0}" attr: "b" }
+            record: "${c.text}"
+            list: "${c.text}"
+            block: "${c.text}"
+            hints: "${c.overlay1}"
+            search_result: { fg: "${c.text}" bg: "${c.selection}" }
+            shape_binary: { fg: "${c.mauve}" attr: "b" }
+            shape_block: { fg: "${accent}" attr: "b" }
+            shape_bool: "${c.mauve}"
+            shape_closure: { fg: "${c.green}" attr: "b" }
+            shape_custom: "${c.green}"
+            shape_datetime: "${c.mauve}"
+            shape_directory: "${accent}"
+            shape_external: "${c.teal}"
+            shape_externalarg: "${c.text}"
+            shape_external_resolved: { fg: "${accent}" attr: "b" }
+            shape_filepath: "${c.teal}"
+            shape_flag: { fg: "${c.yellow}" attr: "b" }
+            shape_float: "${c.blue}"
+            shape_garbage: { fg: "${c.base}" bg: "${c.red}" attr: "b" }
+            shape_globpattern: "${c.peach}"
+            shape_int: "${c.blue}"
+            shape_internalcall: { fg: "${accent}" attr: "b" }
+            shape_keyword: { fg: "${c.red}" attr: "b" }
+            shape_list: "${accent}"
+            shape_literal: "${c.blue}"
+            shape_match_pattern: "${c.green}"
+            shape_matching_brackets: { attr: "u" }
+            shape_nothing: "${c.overlay2}"
+            shape_operator: "${c.peach}"
+            shape_pipe: { fg: "${c.mauve}" attr: "b" }
+            shape_range: "${c.peach}"
+            shape_record: "${accent}"
+            shape_redirection: { fg: "${c.mauve}" attr: "b" }
+            shape_signature: { fg: "${c.green}" attr: "b" }
+            shape_string: "${c.green}"
+            shape_string_interpolation: "${c.teal}"
+            shape_table: { fg: "${accent}" attr: "b" }
+            shape_variable: "${c.mauve}"
+            shape_vardecl: "${c.mauve}"
+            shape_raw_string: "${c.green}"
+          })
+        ''
+        + lib.optionalString dynamicTheme.enable ''
+          use std/config dark-theme
+          use std/config light-theme
+
+          def --env apply-dynamic-theme [] {
+            let path = ${lib.hm.nushell.toNushell { } "${dynamicTheme.genDir}/nushell-colors.json"}
+            if not ($path | path exists) {
+              return
+            }
+            let mtime = (try { ls $path | first | get modified } catch { return })
+            if ($env.__THEME_MTIME? == $mtime) {
+              return
+            }
+            let data = (try { open $path } catch { return })
+            let base = if ($data.mode? == "light") { light-theme } else { dark-theme }
+            $env.config.color_config = ($base | merge ($data.colors? | default {}))
+            $env.__THEME_MTIME = $mtime
+          }
+
+          apply-dynamic-theme
+          $env.config.hooks.pre_prompt = (
+            $env.config.hooks.pre_prompt?
+            | default []
+            | append { apply-dynamic-theme }
+          )
+        ''
+      ))
       # Register nh's dynamic completer with Nushell 0.116+'s `place` record (after carapace at
       # order 1000, before fzf's `@interactive` wrapper at order 1500) to avoid deprecation warnings
       # and keep fzf interactive completion working.
@@ -158,7 +187,8 @@ in
   programs.starship = {
     enable = true;
     enableNushellIntegration = true;
-    settings = {
+    configPath = lib.mkIf dynamicTheme.enable "${dynamicTheme.genDir}/starship.toml";
+    settings = lib.mkIf (!dynamicTheme.enable) {
       add_newline = true;
       format = "$directory$git_branch$git_status$rust$nix_shell$cmd_duration$line_break$character";
       palette = "theme";

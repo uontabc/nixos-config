@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   osConfig,
   pkgs,
@@ -7,6 +8,7 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  dynamicTheme = config.my.dynamicTheme;
   stripHash = hex: lib.removePrefix "#" hex;
 
   swaylock = lib.getExe pkgs.swaylock-effects;
@@ -16,10 +18,7 @@ let
   kanshiProfiles = osConfig.my.desktop.niri.kanshiProfiles;
 in
 lib.mkIf osConfig.my.desktop.niri.enable {
-  home.packages = with pkgs; [
-    swaylock-effects
-    swaybg
-  ];
+  home.packages = [ pkgs.swaylock-effects ] ++ lib.optional (!dynamicTheme.enable) pkgs.swaybg;
 
   # Auto-mount removable drives via udisks2 and send notifications to ashell (no tray target needed).
   services.udiskie = {
@@ -54,27 +53,35 @@ lib.mkIf osConfig.my.desktop.niri.enable {
     settings = kanshiProfiles;
   };
 
-  xdg.configFile."swaylock/config".text = ''
-    color=${stripHash c.mantle}
-    font=${theme.fonts.sans}
-    indicator-radius=96
-    indicator-thickness=8
-    inside-color=${stripHash theme.bg}ee
-    inside-clear-color=${stripHash theme.bg}ee
-    inside-ver-color=${stripHash theme.bg}ee
-    inside-wrong-color=${stripHash theme.bg}ee
-    ring-color=${stripHash theme.border}ff
-    ring-clear-color=${stripHash c.yellow}ff
-    ring-ver-color=${stripHash theme.accent}ff
-    ring-wrong-color=${stripHash c.red}ff
-    key-hl-color=${stripHash theme.accent}ff
-    bs-hl-color=${stripHash c.red}ff
-    line-color=00000000
-    separator-color=00000000
-    text-color=${stripHash theme.fg}ff
-    text-clear-color=${stripHash theme.fg}ff
-    text-ver-color=${stripHash theme.fg}ff
-    text-wrong-color=${stripHash c.red}ff
-    show-failed-attempts
-  '';
+  xdg.configFile."swaylock/config" =
+    if dynamicTheme.enable then
+      {
+        source = config.lib.file.mkOutOfStoreSymlink "${dynamicTheme.genDir}/swaylock.conf";
+      }
+    else
+      {
+        text = ''
+          color=${stripHash c.mantle}
+          font=${theme.fonts.sans}
+          indicator-radius=96
+          indicator-thickness=8
+          inside-color=${stripHash theme.bg}ee
+          inside-clear-color=${stripHash theme.bg}ee
+          inside-ver-color=${stripHash theme.bg}ee
+          inside-wrong-color=${stripHash theme.bg}ee
+          ring-color=${stripHash theme.border}ff
+          ring-clear-color=${stripHash c.yellow}ff
+          ring-ver-color=${stripHash theme.accent}ff
+          ring-wrong-color=${stripHash c.red}ff
+          key-hl-color=${stripHash theme.accent}ff
+          bs-hl-color=${stripHash c.red}ff
+          line-color=00000000
+          separator-color=00000000
+          text-color=${stripHash theme.fg}ff
+          text-clear-color=${stripHash theme.fg}ff
+          text-ver-color=${stripHash theme.fg}ff
+          text-wrong-color=${stripHash c.red}ff
+          show-failed-attempts
+        '';
+      };
 }

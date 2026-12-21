@@ -130,6 +130,10 @@ let
     @define-color theme_unfocused_selected_bg_color @accent_bg_color;
     @define-color theme_unfocused_selected_fg_color @accent_fg_color;
   '';
+  dynamicTheme = config.my.dynamicTheme;
+  mkLink = file: {
+    source = config.lib.file.mkOutOfStoreSymlink "${dynamicTheme.genDir}/${file}";
+  };
 in
 {
   dconf.settings."org/gnome/desktop/interface" = {
@@ -145,25 +149,44 @@ in
 
   home.file = {
     ".icons/default/index.theme".text = cursorSettings;
-    ".gtkrc-2.0".text = ''
-      gtk-theme-name="${theme.gtkName}"
-      gtk-icon-theme-name="${theme.icons}"
-      gtk-font-name="${theme.fonts.sans} ${toString theme.fonts.size}"
-      gtk-cursor-theme-name="${theme.cursorName}"
-      gtk-cursor-theme-size=${toString theme.cursorSize}
-    '';
+    ".gtkrc-2.0" =
+      if dynamicTheme.enable then
+        mkLink "gtkrc-2.0"
+      else
+        {
+          text = ''
+            gtk-theme-name="${theme.gtkName}"
+            gtk-icon-theme-name="${theme.icons}"
+            gtk-font-name="${theme.fonts.sans} ${toString theme.fonts.size}"
+            gtk-cursor-theme-name="${theme.cursorName}"
+            gtk-cursor-theme-size=${toString theme.cursorSize}
+          '';
+        };
   };
 
   xdg.dataFile."icons/default/index.theme".text = cursorSettings;
 
-  xdg.configFile = {
-    "gtk-3.0/settings.ini".text = gtkSettings;
-    "gtk-4.0/settings.ini".text = gtkSettings;
-    "gtk-3.0/gtk.css".text = gtkCss;
-    "gtk-4.0/gtk.css".text = gtkCss;
-    "qt5ct/colors/${theme.name}.conf".text = qtColorScheme;
-    "qt6ct/colors/${theme.name}.conf".text = qtColorScheme;
-    "qt5ct/qt5ct.conf".text = mkQtCtConf "qt5ct";
-    "qt6ct/qt6ct.conf".text = mkQtCtConf "qt6ct";
-  };
+  xdg.configFile =
+    if dynamicTheme.enable then
+      {
+        "gtk-3.0/settings.ini" = mkLink "gtk-settings.ini";
+        "gtk-4.0/settings.ini" = mkLink "gtk-settings.ini";
+        "gtk-3.0/gtk.css" = mkLink "gtk-colors.css";
+        "gtk-4.0/gtk.css" = mkLink "gtk-colors.css";
+        "qt5ct/colors/dynamic.conf" = mkLink "qtct-colors.conf";
+        "qt6ct/colors/dynamic.conf" = mkLink "qtct-colors.conf";
+        "qt5ct/qt5ct.conf" = mkLink "qt5ct.conf";
+        "qt6ct/qt6ct.conf" = mkLink "qt6ct.conf";
+      }
+    else
+      {
+        "gtk-3.0/settings.ini".text = gtkSettings;
+        "gtk-4.0/settings.ini".text = gtkSettings;
+        "gtk-3.0/gtk.css".text = gtkCss;
+        "gtk-4.0/gtk.css".text = gtkCss;
+        "qt5ct/colors/${theme.name}.conf".text = qtColorScheme;
+        "qt6ct/colors/${theme.name}.conf".text = qtColorScheme;
+        "qt5ct/qt5ct.conf".text = mkQtCtConf "qt5ct";
+        "qt6ct/qt6ct.conf".text = mkQtCtConf "qt6ct";
+      };
 }

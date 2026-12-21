@@ -1,10 +1,13 @@
 {
+  config,
   inputs,
+  lib,
   osConfig,
   ...
 }:
 let
   theme = osConfig.my.theme;
+  dynamicTheme = config.my.dynamicTheme;
   raw = expr: { __raw = expr; };
 in
 {
@@ -180,5 +183,29 @@ in
         '';
       }
     ];
+
+    extraConfigLuaPost = lib.mkIf dynamicTheme.enable ''
+      local dynamic_theme_path = ${builtins.toJSON "${dynamicTheme.genDir}/nvim-theme.lua"}
+      local function load_dynamic_theme()
+        if vim.fn.filereadable(dynamic_theme_path) == 1 then
+          local ok, err = pcall(dofile, dynamic_theme_path)
+          if not ok then
+            vim.schedule(function()
+              vim.notify("Dynamic theme load failed: " .. tostring(err), vim.log.levels.WARN)
+            end)
+          end
+        end
+      end
+
+      load_dynamic_theme()
+
+      vim.api.nvim_create_autocmd("Signal", {
+        group = vim.api.nvim_create_augroup("user_dynamic_theme", { clear = true }),
+        pattern = "SIGUSR1",
+        callback = function()
+          vim.schedule(load_dynamic_theme)
+        end,
+      })
+    '';
   };
 }

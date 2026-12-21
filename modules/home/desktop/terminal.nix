@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   osConfig,
   ...
@@ -6,11 +7,13 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  dynamicTheme = config.my.dynamicTheme;
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
   xdg.configFile = {
     "ghostty/config.ghostty".text = ''
       theme = ${theme.name}
+      ${lib.optionalString dynamicTheme.enable "config-file = ?${dynamicTheme.genDir}/ghostty.conf"}
       font-family = ${theme.fonts.mono}
       font-family = ${theme.fonts.cjkMono}
       font-family = ${theme.fonts.symbols}

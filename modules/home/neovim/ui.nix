@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   osConfig,
   pkgs,
@@ -7,6 +8,7 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  dynamicTheme = config.my.dynamicTheme;
   flakePath = osConfig.my.user.flakePath;
   raw = expr: { __raw = expr; };
 
@@ -72,9 +74,21 @@ let
     </svg>
   '';
 
-  # Prefer a user-supplied image in ~/Pictures (persisted on cocoa), falling back to the built-in SVG.
+  # Prefer a user-supplied image in ~/Pictures (persisted on cocoa), falling back to the dynamic or built-in SVG.
   dashboardRender = pkgs.writeShellScript "nvim-dashboard-render" ''
+    theme_bg=${lib.escapeShellArg theme.bg}
     img="${defaultDashboardBanner}"
+    ${lib.optionalString dynamicTheme.enable ''
+      meta_file=${lib.escapeShellArg "${dynamicTheme.genDir}/meta.env"}
+      dynamic_svg=${lib.escapeShellArg "${dynamicTheme.genDir}/nvim-dashboard.svg"}
+      if [ -r "$meta_file" ]; then
+        . "$meta_file"
+        [ -n "''${THEME_BG:-}" ] && theme_bg="$THEME_BG"
+      fi
+      if [ -r "$dynamic_svg" ]; then
+        img="$dynamic_svg"
+      fi
+    ''}
     for ext in png jpg jpeg webp avif svg; do
       candidate="$HOME/Pictures/nvim-dashboard.$ext"
       if [ -r "$candidate" ]; then
@@ -86,7 +100,7 @@ let
       --format symbols \
       --symbols vhalf \
       --colors full \
-      --bg "${theme.bg}" \
+      --bg "$theme_bg" \
       --view-size=52x22 \
       --size=52x22 \
       --align=mid,mid
@@ -218,24 +232,33 @@ in
                 padding = 1;
                 ttl = 0;
               }
-              {
-                align = "center";
-                padding = 1;
-                text = [
-                  {
-                    __unkeyed-1 = "N E O V I M";
-                    hl = "header";
+              (raw ''
+                function()
+                  local label = ${builtins.toJSON theme.displayName}
+                  ${lib.optionalString dynamicTheme.enable ''
+                    local f = io.open(${builtins.toJSON "${dynamicTheme.genDir}/meta.env"}, "r")
+                    if f then
+                      for line in f:lines() do
+                        local v = line:match("^THEME_LABEL=['\"]?(.-)['\"]?$")
+                        if v and v ~= "" then
+                          label = v
+                          break
+                        end
+                      end
+                      f:close()
+                    end
+                  ''}
+                  return {
+                    align = "center",
+                    padding = 1,
+                    text = {
+                      { "N E O V I M", hl = "header" },
+                      { "  ·  ", hl = "footer" },
+                      { label, hl = "special" },
+                    },
                   }
-                  {
-                    __unkeyed-1 = "  ·  ";
-                    hl = "footer";
-                  }
-                  {
-                    __unkeyed-1 = theme.displayName;
-                    hl = "special";
-                  }
-                ];
-              }
+                end
+              '')
               (raw ''
                 function()
                   local v = vim.version()
