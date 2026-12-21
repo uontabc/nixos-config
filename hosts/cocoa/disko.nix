@@ -1,5 +1,5 @@
 # Partition-level Disko layout for dual-booting alongside Windows on the same disk.
-# Before running `disko --mode format,mount ./hosts/studio/disko.nix`, create two empty GPT
+# Before running `disko --mode format,mount ./hosts/cocoa/disko.nix`, create two empty GPT
 # partitions in the unallocated space without touching any Windows partitions:
 #   - PARTLABEL=NIXBOOT (2G, type EF00 EFI System Partition)
 #   - PARTLABEL=NIXLUKS (remaining free space, type 8309 Linux LUKS)

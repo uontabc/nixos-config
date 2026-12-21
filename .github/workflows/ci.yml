@@ -15,8 +15,8 @@ on:
       - ".github/workflows/ci.yml"
   workflow_dispatch:
     inputs:
-      build_hosts:
-        description: "Build full core and studio system toplevels"
+      build_host:
+        description: "Build full cocoa system toplevel"
         type: boolean
         default: true
 
@@ -53,16 +53,13 @@ jobs:
           nix flake check --no-build --option allow-import-from-derivation false
           nix build --no-link --option allow-import-from-derivation false \
             '.#checks.x86_64-linux.formatting' \
-            '.#nixosConfigurations.studio.config.system.build.formatMount'
+            '.#nixosConfigurations.cocoa.config.system.build.formatMount'
           warnings=$(nix eval --json --option allow-import-from-derivation false \
             '.#nixosConfigurations' --apply '
               cfgs: {
-                "studio.nixos" = cfgs.studio.config.warnings;
-                "core.nixos" = cfgs.core.config.warnings;
-                "studio.home-manager" = cfgs.studio.config.home-manager.users.uontabc.warnings;
-                "core.home-manager" = cfgs.core.config.home-manager.users.uontabc.warnings;
-                "studio.nixvim" = cfgs.studio.config.home-manager.users.uontabc.programs.nixvim.warnings;
-                "core.nixvim" = cfgs.core.config.home-manager.users.uontabc.programs.nixvim.warnings;
+                "cocoa.nixos" = cfgs.cocoa.config.warnings;
+                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.uontabc.warnings;
+                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.uontabc.programs.nixvim.warnings;
               }
             ')
           echo "$warnings" | jq .
@@ -76,9 +73,9 @@ jobs:
           fi
 
   build:
-    name: Build NixOS hosts (manual)
+    name: Build cocoa host (manual)
     needs: check
-    if: github.event_name == 'workflow_dispatch' && inputs.build_hosts
+    if: github.event_name == 'workflow_dispatch' && inputs.build_host
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -108,21 +105,9 @@ jobs:
             extra-substituters = https://install.determinate.systems https://cache.numtide.com https://uontabc.cachix.org
             extra-trusted-public-keys = cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY=
 
-      - name: Build core host (WSL)
+      - name: Build cocoa host (desktop)
         run: |
           nix build --no-link --print-build-logs \
             --option allow-import-from-derivation false \
-            '.#nixosConfigurations.core.config.system.build.toplevel'
-          df -h /
-
-      - name: Build studio host (desktop)
-        run: |
-          avail_gb=$(df -BG --output=avail / | tail -n 1 | tr -dc '0-9')
-          if [ "$avail_gb" -lt 25 ]; then
-            echo "Available disk (${avail_gb}G) < 25G, collecting garbage before studio build..."
-            nix-collect-garbage -d
-          fi
-          nix build --no-link --print-build-logs \
-            --option allow-import-from-derivation false \
-            '.#nixosConfigurations.studio.config.system.build.toplevel'
+            '.#nixosConfigurations.cocoa.config.system.build.toplevel'
           df -h /

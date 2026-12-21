@@ -7,14 +7,13 @@
 ![Theme](https://img.shields.io/badge/Theme-Gruvbox%20Dark-fe8019)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的双主机 NixOS 配置，统一使用 **Gruvbox Dark** 主题与模块化结构。
+基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的 NixOS 桌面配置，统一使用 **Gruvbox Dark** 主题与模块化结构。
 
 ## 主机概览
 
 | 主机 | 定位 | 核心形态 | `stateVersion` |
 | --- | --- | --- | --- |
-| **`studio`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、KVM/VFIO | `26.11` |
-| **`core`** | Windows WSL 开发环境 | `nixos-wsl`、Windows GPU 桥接、WSLg 剪贴板、Nushell + Nixvim + Zellij 纯 CLI 工作流 | `26.05` |
+| **`cocoa`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、Nushell、KVM/VFIO | `26.11` |
 
 二进制缓存除官方源外还启用了 `https://install.determinate.systems`（Determinate Nix）、`https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
 
@@ -22,11 +21,10 @@
 
 ```text
 .
-├── .github/workflows/          # ci.yml（push/PR 快速校验，手动可触发双机构建）、update-flake.yml（每日更新与双机构建）、cache-packages.yml
+├── .github/workflows/          # ci.yml（push/PR 快速校验，手动可触发完整构建）、update-flake.yml（每日更新与完整构建）、cache-packages.yml
 ├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks、apps、devShells、templates
 ├── hosts/
-│   ├── studio/                 # default.nix、disko.nix、hardware.nix
-│   └── core/                   # default.nix（NixOS-WSL）
+│   └── cocoa/                  # default.nix、disko.nix、hardware.nix
 ├── modules/
 │   ├── core/                   # default.nix、boot.nix、dev.nix、secrets.nix、theme.nix
 │   ├── hardware/               # default.nix、amd.nix、nvidia.nix、btrfs-persist.nix
@@ -61,10 +59,10 @@ nh clean all --keep 5                                    # 清理旧 generation
 
 ## 系统部署
 
-### `studio`（Live ISO 同盘双系统安装：Disko + LUKS2 + TPM2 + Secure Boot）
+### `cocoa`（Live ISO 同盘双系统安装：Disko + LUKS2 + TPM2 + Secure Boot）
 
 > [!WARNING]
-> [hosts/studio/disko.nix](hosts/studio/disko.nix) 采用**分区级 Disko**（`destroy = false`，仅操作 `NIXBOOT` 和 `NIXLUKS` 两个分区），不会改动同一块盘上的 Windows 分区；执行 Disko 时务必使用 `--mode format,mount`，切勿手动对 Windows 分区执行格式化。若 Windows 开启了 BitLocker，启用 Secure Boot 前请先暂停 BitLocker 保护或备份 48 位恢复密钥。
+> [hosts/cocoa/disko.nix](hosts/cocoa/disko.nix) 采用**分区级 Disko**（`destroy = false`，仅操作 `NIXBOOT` 和 `NIXLUKS` 两个分区），不会改动同一块盘上的 Windows 分区；执行 Disko 时务必使用 `--mode format,mount`，切勿手动对 Windows 分区执行格式化。若 Windows 开启了 BitLocker，启用 Secure Boot 前请先暂停 BitLocker 保护或备份 48 位恢复密钥。
 
 #### 1. Windows 腾出空间、BIOS 设置与 Live ISO 联网
 
@@ -130,7 +128,7 @@ cd /tmp/nixos-config
 
 ```sh
 sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- \
-  --mode format,mount ./hosts/studio/disko.nix
+  --mode format,mount ./hosts/cocoa/disko.nix
 ```
 
 **务必核对加密卷、挂载与快照**（若缺少 `@root-blank`，重启时 initrd 的 `rollback-root` 会拒绝启动）：
@@ -148,7 +146,7 @@ sudo btrfs subvolume list /mnt
 
 #### 4. 写入持久化用户密码
 
-`studio` 启用了无状态根且设置 `users.mutableUsers = false`，用户 `uontabc` 的登录密码哈希必须提前写入 `/mnt/persist/secrets/password`（Minimal ISO 未预装 `mkpasswd`，通过临时 shell 运行）：
+`cocoa` 启用了无状态根且设置 `users.mutableUsers = false`，用户 `uontabc` 的登录密码哈希必须提前写入 `/mnt/persist/secrets/password`（Minimal ISO 未预装 `mkpasswd`，通过临时 shell 运行）：
 
 ```sh
 sudo install -d -m 0700 /mnt/persist/secrets
@@ -158,13 +156,13 @@ sudo chmod 0600 /mnt/persist/secrets/password
 sudo ls -l /mnt/persist/secrets/password   # 确认权限为 0600 且非空
 ```
 
-#### 5. 生成并检查 `hosts/studio/hardware.nix`
+#### 5. 生成并检查 `hosts/cocoa/hardware.nix`
 
 文件系统挂载和 `boot.initrd.luks.devices.cryptroot` 均由 `disko.nix` 统一声明，生成硬件配置时必须带 `--no-filesystems`：
 
 ```sh
-sudo nixos-generate-config --no-filesystems --root /mnt --show-hardware-config > ./hosts/studio/hardware.nix
-cat ./hosts/studio/hardware.nix
+sudo nixos-generate-config --no-filesystems --root /mnt --show-hardware-config > ./hosts/cocoa/hardware.nix
+cat ./hosts/cocoa/hardware.nix
 ```
 
 确认文件中**不包含** `fileSystems` 与 `boot.initrd.luks.devices`，且 `boot.initrd.availableKernelModules` 包含本机 NVMe/磁盘控制器驱动。
@@ -185,7 +183,7 @@ sudo chown -R 1000:100 /mnt/persist/home/uontabc
 
 ```sh
 cd /mnt/persist/home/uontabc/nixos-config
-sudo nixos-install --no-root-passwd --root /mnt --flake .#studio \
+sudo nixos-install --no-root-passwd --root /mnt --flake .#cocoa \
   --option extra-substituters "https://install.determinate.systems https://cache.numtide.com https://uontabc.cachix.org" \
   --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
 ```
@@ -223,7 +221,7 @@ cd ~/nixos-config && git status   # 按需提交本地 hardware.nix 改动
      ```sh
      sudo sbctl enroll-keys --microsoft
      ```
-   - 编辑 `~/nixos-config/hosts/studio/default.nix`，将 `my.boot.secureBoot.enable` 改为 `true`，然后重建并核对 Limine EFI 签名（Limine 通过内置 BLAKE2b 哈希校验内核，因此只需验证 `BOOTX64.EFI` 本身）：
+   - 编辑 `~/nixos-config/hosts/cocoa/default.nix`，将 `my.boot.secureBoot.enable` 改为 `true`，然后重建并核对 Limine EFI 签名（Limine 通过内置 BLAKE2b 哈希校验内核，因此只需验证 `BOOTX64.EFI` 本身）：
      ```sh
      nh os switch
      sudo sbctl verify /boot/efi/limine/BOOTX64.EFI
@@ -254,7 +252,7 @@ cd ~/nixos-config && git status   # 按需提交本地 hardware.nix 改动
 <summary>首次启动后按需配置：Limine 引导 Windows / Vaultix / Git SSH 签名</summary>
 
 - **Limine 菜单引导 Windows**：
-  - 用 `lsblk -o NAME,PARTUUID,PARTLABEL,FSTYPE` 找到 Windows ESP 分区的 `PARTUUID`，在 `hosts/studio/default.nix` 配置 `my.boot.extraEntries`：
+  - 用 `lsblk -o NAME,PARTUUID,PARTLABEL,FSTYPE` 找到 Windows ESP 分区的 `PARTUUID`，在 `hosts/cocoa/default.nix` 配置 `my.boot.extraEntries`：
     ```nix
     my.boot.extraEntries = ''
       /Windows
@@ -270,46 +268,18 @@ cd ~/nixos-config && git status   # 按需提交本地 hardware.nix 改动
         entry: Windows Boot Manager
     '';
     ```
-- **Live ISO 救援挂载**：如需再次从 Live ISO 挂载现有加密系统（不清空数据），只需运行 `sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- --mode mount ./hosts/studio/disko.nix`。
+- **Live ISO 救援挂载**：如需再次从 Live ISO 挂载现有加密系统（不清空数据），只需运行 `sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- --mode mount ./hosts/cocoa/disko.nix`。
 - **Vaultix（YubiKey / 多主机密钥）**：在 `flake.nix` 填入 `flake.vaultix.identity`（可加离线 `extraRecipients`）→ 目标主机导入 `inputs.vaultix.nixosModules.default` 并配置 `vaultix.settings.hostPubkey` → 使用 `nix run .#vaultix.app.x86_64-linux.edit` / `renc` 管理密文并提交 `secrets/cache/<host>/`；声明 `vaultix.secrets."user-password"` 与 `vaultix.beforeUserborn = [ "user-password" ]` 即可接管用户密码。
 - **Git SSH 签名**：设置 `my.user.sshSigningKey`（支持密钥路径，或 `ssh-*` / `sk-ssh-*` / `ecdsa-sha2-*` 内联公钥并自动生成 `allowed_signers`）。
 
 </details>
-
-### `core`（Windows NixOS-WSL）
-
-1. 从 [NixOS-WSL Releases](https://github.com/nix-community/NixOS-WSL/releases) 下载 `nixos.wsl`，在 PowerShell 导入并启动（目标目录需预先存在）：
-
-```powershell
-wsl --install --from-file nixos.wsl --name core --location D:\WSL\core
-wsl -d core
-```
-
-2. 在初始 `nixos` 会话中切换至 `.#core`：
-
-```sh
-sudo nixos-rebuild switch --flake github:uontabc/nixos-config#core \
-  --option extra-substituters "https://install.determinate.systems https://cache.numtide.com" \
-  --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-```
-
-3. 在 PowerShell 重启 WSL 使默认用户 `uontabc` 与主机名 `core` 生效，再克隆仓库至 `~/nixos-config`：
-
-```powershell
-wsl --shutdown
-wsl -d core
-```
-
-```sh
-git clone https://github.com/uontabc/nixos-config.git ~/nixos-config
-```
 
 ## 快捷键速查
 
 <details>
 <summary>Niri 与 Ghostty 快捷键</summary>
 
-### Niri（`studio`）
+### Niri（`cocoa`）
 
 | 快捷键 | 功能 | 快捷键 | 功能 |
 | --- | --- | --- | --- |

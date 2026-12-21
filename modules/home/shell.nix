@@ -15,7 +15,7 @@ in
 {
   programs.nushell = {
     enable = true;
-    # Explicitly enable on both hosts (HM defaults this to false when stateVersion < 26.11).
+    # Explicitly enable session variable loading in env.nu for login shells.
     loadSessionVariables = true;
     settings = {
       show_banner = false;

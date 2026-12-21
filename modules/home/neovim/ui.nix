@@ -8,7 +8,6 @@ let
   theme = osConfig.my.theme;
   c = theme.colors;
   flakePath = osConfig.my.user.flakePath;
-  isWsl = (osConfig.wsl.enable or false);
   raw = expr: { __raw = expr; };
 
   defaultDashboardBanner = pkgs.writeText "nvim-dashboard.svg" ''
@@ -73,7 +72,7 @@ let
     </svg>
   '';
 
-  # Prefer a user-supplied image in ~/Pictures (persisted on studio), falling back to the built-in SVG.
+  # Prefer a user-supplied image in ~/Pictures (persisted on cocoa), falling back to the built-in SVG.
   dashboardRender = pkgs.writeShellScript "nvim-dashboard-render" ''
     img="${defaultDashboardBanner}"
     for ext in png jpg jpeg webp avif svg; do
@@ -121,7 +120,7 @@ in
       image = {
         enable = true;
         settings = {
-          backend = if isWsl then "sixel" else "kitty";
+          backend = "kitty";
           processor = "magick_cli";
           integrations = {
             markdown = {

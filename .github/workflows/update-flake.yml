@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   update:
-    name: Update flake.lock and build NixOS hosts
+    name: Update flake.lock and build cocoa host
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -75,16 +75,13 @@ jobs:
           nix flake check --no-build --option allow-import-from-derivation false
           nix build --no-link --option allow-import-from-derivation false \
             '.#checks.x86_64-linux.formatting' \
-            '.#nixosConfigurations.studio.config.system.build.formatMount'
+            '.#nixosConfigurations.cocoa.config.system.build.formatMount'
           warnings=$(nix eval --json --option allow-import-from-derivation false \
             '.#nixosConfigurations' --apply '
               cfgs: {
-                "studio.nixos" = cfgs.studio.config.warnings;
-                "core.nixos" = cfgs.core.config.warnings;
-                "studio.home-manager" = cfgs.studio.config.home-manager.users.uontabc.warnings;
-                "core.home-manager" = cfgs.core.config.home-manager.users.uontabc.warnings;
-                "studio.nixvim" = cfgs.studio.config.home-manager.users.uontabc.programs.nixvim.warnings;
-                "core.nixvim" = cfgs.core.config.home-manager.users.uontabc.programs.nixvim.warnings;
+                "cocoa.nixos" = cfgs.cocoa.config.warnings;
+                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.uontabc.warnings;
+                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.uontabc.programs.nixvim.warnings;
               }
             ')
           echo "$warnings" | jq .
@@ -97,25 +94,12 @@ jobs:
             done
           fi
 
-      - name: Build core host (WSL)
+      - name: Build cocoa host (desktop)
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           nix build --no-link --print-build-logs \
             --option allow-import-from-derivation false \
-            '.#nixosConfigurations.core.config.system.build.toplevel'
-          df -h /
-
-      - name: Build studio host (desktop)
-        if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
-        run: |
-          avail_gb=$(df -BG --output=avail / | tail -n 1 | tr -dc '0-9')
-          if [ "$avail_gb" -lt 25 ]; then
-            echo "Available disk (${avail_gb}G) < 25G, collecting garbage before studio build..."
-            nix-collect-garbage -d
-          fi
-          nix build --no-link --print-build-logs \
-            --option allow-import-from-derivation false \
-            '.#nixosConfigurations.studio.config.system.build.toplevel'
+            '.#nixosConfigurations.cocoa.config.system.build.toplevel'
           df -h /
 
       - name: Push and pin custom packages on Cachix

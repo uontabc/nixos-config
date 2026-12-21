@@ -1,12 +1,10 @@
 {
   inputs,
-  lib,
   osConfig,
   ...
 }:
 let
   theme = osConfig.my.theme;
-  isWsl = (osConfig.wsl.enable or false);
   raw = expr: { __raw = expr; };
 in
 {
@@ -39,34 +37,6 @@ in
       mapleader = " ";
       maplocalleader = "\\";
     };
-
-    # On WSL, prefer WSLg's native wl-clipboard when available and fall back to Windows interop otherwise.
-    extraConfigLuaPre = lib.mkIf isWsl ''
-      if (vim.env.WAYLAND_DISPLAY == nil or vim.env.WAYLAND_DISPLAY == "") or vim.fn.executable("wl-copy") == 0 then
-        vim.g.clipboard = {
-          name = "Windows",
-          copy = {
-            ["+"] = { "/mnt/c/Windows/System32/clip.exe" },
-            ["*"] = { "/mnt/c/Windows/System32/clip.exe" },
-          },
-          paste = {
-            ["+"] = {
-              "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
-              "-NoProfile",
-              "-Command",
-              [[(Get-Clipboard -Raw) -replace "`r", ""]],
-            },
-            ["*"] = {
-              "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
-              "-NoProfile",
-              "-Command",
-              [[(Get-Clipboard -Raw) -replace "`r", ""]],
-            },
-          },
-          cache_enabled = 0,
-        }
-      end
-    '';
 
     opts = {
       background = theme.style;

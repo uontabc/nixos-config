@@ -1,5 +1,5 @@
 {
-  description = "uontabc's NixOS configurations (studio desktop and core WSL)";
+  description = "uontabc's NixOS configuration (cocoa desktop)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -40,11 +40,6 @@
 
     nix-index-database = {
       url = "github:nix-community/nix-index-database";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    nixos-wsl = {
-      url = "github:nix-community/NixOS-WSL/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -96,8 +91,7 @@
         overlays.default = import ./overlays;
 
         nixosConfigurations = {
-          studio = mkHost { hostPath = ./hosts/studio; };
-          core = mkHost { hostPath = ./hosts/core; };
+          cocoa = mkHost { hostPath = ./hosts/cocoa; };
         };
 
         vaultix = {

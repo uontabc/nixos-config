@@ -6,7 +6,7 @@
     ./disko.nix
   ];
 
-  networking.hostName = "studio";
+  networking.hostName = "cocoa";
 
   my = {
     user.stateVersion = "26.11";
