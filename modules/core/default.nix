@@ -8,6 +8,24 @@
 }:
 let
   user = config.my.user;
+  # Upstream nh 4.5.2 ships a legacy `{|spans| ...}` vendor/autoload/nh.nu that triggers
+  # Nushell 0.117+ deprecation warnings and wraps fzf's `@interactive` completer after config.nu.
+  # Strip that script without rebuilding nh; modules/home/shell.nix registers a `[place]` completer.
+  nhPackage = pkgs.runCommand "nh-${pkgs.nh.version}" { inherit (pkgs.nh) meta; } ''
+    mkdir -p "$out/share"
+    for entry in "${pkgs.nh}"/*; do
+      name=$(basename "$entry")
+      if [ "$name" != "share" ]; then
+        ln -s "$entry" "$out/$name"
+      fi
+    done
+    for dir in "${pkgs.nh}"/share/*; do
+      name=$(basename "$dir")
+      if [ "$name" != "nushell" ]; then
+        ln -s "$dir" "$out/share/$name"
+      fi
+    done
+  '';
 in
 {
   imports = [
@@ -110,6 +128,7 @@ in
 
     programs.nh = {
       enable = true;
+      package = nhPackage;
       flake = user.flakePath;
       clean = {
         enable = lib.mkDefault true;

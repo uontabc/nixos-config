@@ -107,6 +107,30 @@ in
           shape_raw_string: "${c.green}"
         })
       '')
+      # Register nh's dynamic completer with Nushell 0.116+'s `place` record (after carapace at
+      # order 1000, before fzf's `@interactive` wrapper at order 1500) to avoid deprecation warnings
+      # and keep fzf interactive completion working.
+      (lib.mkOrder 1200 ''
+        $env.config.completions.external.completer = (
+          do {
+            let previous = $env.config.completions.external.completer?
+            {|place|
+              let spans = $place.command
+              if ($spans | length) > 1 and ($spans | first) == "nh" {
+                try {
+                  with-env { COMPLETE: "nu" } {
+                    ^nh -- ...($spans | skip 1) | from json
+                  }
+                } catch {
+                  null
+                }
+              } else if $previous != null {
+                do $previous $place
+              }
+            }
+          }
+        )
+      '')
       # Re-apply completion settings after fzf's mkAfter hook (order 1500), which
       # replaces `$env.config.completions` with `{ external: { enable, completer } }`.
       (lib.mkOrder 2000 ''
