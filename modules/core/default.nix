@@ -119,7 +119,10 @@ in
     };
 
     programs.nix-index-database.comma.enable = true;
-    programs.zsh.enable = true;
+    programs.nushell.enable = true;
+    environment.shells = [ pkgs.nushell ];
+    # Expose package-provided Fish completions so Carapace's fish bridge covers tools like determinate-nixd.
+    environment.pathsToLink = [ "/share/fish" ];
 
     environment.systemPackages = [
       pkgs.git
@@ -132,7 +135,7 @@ in
       uid = user.uid;
       home = "/home/${user.name}";
       description = user.fullName;
-      shell = pkgs.zsh;
+      shell = pkgs.nushell;
       extraGroups = [
         "wheel"
         "video"

@@ -2,58 +2,137 @@
   config,
   lib,
   osConfig,
+  pkgs,
   ...
 }:
 let
   theme = osConfig.my.theme;
   c = theme.colors;
   accent = theme.accent;
-  historyDir = "${config.xdg.stateHome}/zsh";
+  historyDir = "${config.xdg.stateHome}/nushell";
 in
 {
-  programs.zsh = {
+  programs.nushell = {
     enable = true;
-    enableCompletion = true;
-    autosuggestion.enable = true;
-    syntaxHighlighting.enable = true;
-    autocd = true;
-    defaultKeymap = "emacs";
-    history = {
-      path = "${historyDir}/history";
-      size = 100000;
-      save = 50000;
-      ignoreAllDups = true;
-      ignoreSpace = true;
-      share = true;
-      extended = true;
+    # Explicitly enable on both hosts (HM defaults this to false when stateVersion < 26.11).
+    loadSessionVariables = true;
+    settings = {
+      show_banner = false;
+      edit_mode = "emacs";
+      auto_cd_implicit = true;
+      highlight_resolved_externals = true;
+      history = {
+        path = "${historyDir}/history.sqlite3";
+        file_format = "sqlite";
+        max_size = 100000;
+        sync_on_enter = true;
+        isolation = false;
+        ignore_space_prefixed = true;
+      };
     };
-    setOptions = [
-      "HIST_FCNTL_LOCK"
-      "HIST_SAVE_BY_COPY"
-      "INTERACTIVE_COMMENTS"
-    ];
+    # Keep Nushell's structured `ls` builtin intact; expose eza under `l`/`ll`/`la`.
     shellAliases = {
       v = "nvim";
-      ".." = "cd ..";
-      dev = "nix develop -c zsh";
+      dev = "nix develop -c nu";
     }
     // lib.optionalAttrs osConfig.my.dev.enable {
-      ls = "eza --group-directories-first";
+      l = "eza --group-directories-first";
       ll = "eza -lh --group-directories-first --git";
       la = "eza -lah --group-directories-first --git";
       cat = "bat --paging=never";
       lg = "lazygit";
     };
-    initContent = ''
-      mkdir -p ${lib.escapeShellArg historyDir}
-      # SHARE_HISTORY already appends each command; keep mutually exclusive options off.
-      unsetopt INC_APPEND_HISTORY INC_APPEND_HISTORY_TIME
+    extraEnv = ''
+      mkdir ${lib.hm.nushell.toNushell { } historyDir}
     '';
+    extraConfig = lib.mkMerge [
+      (lib.mkOrder 1000 ''
+        use std/config light-theme
+        $env.config.color_config = ((light-theme) | merge {
+          separator: "${c.overlay0}"
+          leading_trailing_space_bg: { attr: "n" }
+          header: { fg: "${accent}" attr: "b" }
+          empty: "${accent}"
+          bool: "${c.mauve}"
+          int: "${c.sapphire}"
+          filesize: "${c.teal}"
+          duration: "${c.subtext0}"
+          datetime: "${c.mauve}"
+          range: "${c.peach}"
+          float: "${c.sapphire}"
+          string: "${c.text}"
+          nothing: "${c.overlay2}"
+          binary: "${c.mauve}"
+          cell-path: "${c.subtext1}"
+          row_index: { fg: "${c.subtext0}" attr: "b" }
+          record: "${c.text}"
+          list: "${c.text}"
+          block: "${c.text}"
+          hints: "${c.overlay1}"
+          search_result: { fg: "${c.text}" bg: "${c.selection}" }
+          shape_binary: { fg: "${c.mauve}" attr: "b" }
+          shape_block: { fg: "${accent}" attr: "b" }
+          shape_bool: "${c.mauve}"
+          shape_closure: { fg: "${c.green}" attr: "b" }
+          shape_custom: "${c.green}"
+          shape_datetime: "${c.mauve}"
+          shape_directory: "${accent}"
+          shape_external: "${c.teal}"
+          shape_externalarg: "${c.text}"
+          shape_external_resolved: { fg: "${accent}" attr: "b" }
+          shape_filepath: "${c.teal}"
+          shape_flag: { fg: "${c.sapphire}" attr: "b" }
+          shape_float: "${c.sapphire}"
+          shape_garbage: { fg: "${c.base}" bg: "${c.red}" attr: "b" }
+          shape_globpattern: "${c.peach}"
+          shape_int: "${c.sapphire}"
+          shape_internalcall: { fg: "${accent}" attr: "b" }
+          shape_keyword: { fg: "${c.red}" attr: "b" }
+          shape_list: "${accent}"
+          shape_literal: "${c.sapphire}"
+          shape_match_pattern: "${c.green}"
+          shape_matching_brackets: { attr: "u" }
+          shape_nothing: "${c.overlay2}"
+          shape_operator: "${c.peach}"
+          shape_pipe: { fg: "${c.mauve}" attr: "b" }
+          shape_range: "${c.peach}"
+          shape_record: "${accent}"
+          shape_redirection: { fg: "${c.mauve}" attr: "b" }
+          shape_signature: { fg: "${c.green}" attr: "b" }
+          shape_string: "${c.green}"
+          shape_string_interpolation: "${c.teal}"
+          shape_table: { fg: "${accent}" attr: "b" }
+          shape_variable: "${c.mauve}"
+          shape_vardecl: "${c.mauve}"
+          shape_raw_string: "${c.green}"
+        })
+      '')
+      # Re-apply completion settings after fzf's mkAfter hook (order 1500), which
+      # replaces `$env.config.completions` with `{ external: { enable, completer } }`.
+      (lib.mkOrder 2000 ''
+        $env.config.completions.case_sensitive = false
+        $env.config.completions.quick = true
+        $env.config.completions.partial = true
+        $env.config.completions.algorithm = "fuzzy"
+        $env.config.completions.external.enable = true
+        $env.config.completions.external.max_results = 200
+      '')
+    ];
+  };
+
+  programs.carapace = {
+    enable = true;
+    enableNushellIntegration = true;
+    extraPackages = [ pkgs.fish ];
+    environment = {
+      CARAPACE_BRIDGES = "fish,bash";
+      CARAPACE_MATCH = 1;
+    };
   };
 
   programs.starship = {
     enable = true;
-    enableZshIntegration = true;
+    enableNushellIntegration = true;
     settings = {
       add_newline = true;
       format = "$directory$git_branch$git_status$rust$nix_shell$cmd_duration$line_break$character";
@@ -89,11 +168,11 @@ in
 
   programs.zoxide = {
     enable = true;
-    enableZshIntegration = true;
+    enableNushellIntegration = true;
   };
 
   programs.fzf = {
     enable = true;
-    enableZshIntegration = true;
+    enableNushellIntegration = true;
   };
 }

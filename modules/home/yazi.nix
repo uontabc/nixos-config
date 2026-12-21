@@ -20,7 +20,7 @@ in
 {
   programs.yazi = {
     enable = true;
-    enableZshIntegration = true;
+    enableNushellIntegration = true;
     shellWrapperName = "y";
     theme = {
       app.overall = {

@@ -223,7 +223,7 @@ in
           ".local/share/Trash"
           ".local/state/hm-writable"
           ".local/state/wireplumber"
-          ".local/state/zsh"
+          ".local/state/nushell"
           ".local/share/nvim"
           ".local/state/nvim"
           ".local/share/zoxide"

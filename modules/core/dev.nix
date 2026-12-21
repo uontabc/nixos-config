@@ -5,7 +5,7 @@
   ...
 }:
 {
-  options.my.dev.enable = lib.mkEnableOption "shared Zsh registration, direnv, nix-ld, and CLI development tools";
+  options.my.dev.enable = lib.mkEnableOption "shared direnv, nix-ld, and CLI development tools";
 
   config = lib.mkIf config.my.dev.enable {
     programs.direnv = {

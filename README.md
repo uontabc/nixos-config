@@ -14,7 +14,7 @@
 | 主机 | 定位 | 核心形态 | `stateVersion` |
 | --- | --- | --- | --- |
 | **`studio`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、KVM/VFIO | `26.11` |
-| **`core`** | Windows WSL 开发环境 | `nixos-wsl`、Windows GPU 桥接、WSLg 剪贴板、Zsh + Nixvim + Zellij 纯 CLI 工作流 | `26.05` |
+| **`core`** | Windows WSL 开发环境 | `nixos-wsl`、Windows GPU 桥接、WSLg 剪贴板、Nushell + Nixvim + Zellij 纯 CLI 工作流 | `26.05` |
 
 二进制缓存除官方源外还启用了 `https://install.determinate.systems`（Determinate Nix）、`https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
 
