@@ -32,12 +32,12 @@ in
         secureBoot.enable = cfg.secureBoot.enable;
         style = {
           wallpapers = [ ];
-          backdrop = stripHash theme.colors.surface0;
+          backdrop = stripHash theme.colors.mantle;
           interface = {
             branding = "NixOS";
-            brandingColor = stripHash theme.colors.blue;
+            brandingColor = stripHash theme.accent;
             helpColor = stripHash theme.colors.subtext0;
-            helpColorBright = stripHash theme.colors.blue;
+            helpColorBright = stripHash theme.accent;
           };
           graphicalTerminal = {
             enable = true;
@@ -46,7 +46,7 @@ in
             brightPalette = lib.concatMapStringsSep ";" stripHash (lib.drop 8 theme.ansi);
             foreground = stripHash theme.fg;
             background = "00${stripHash theme.bg}";
-            brightForeground = stripHash theme.colors.blue;
+            brightForeground = stripHash theme.accent;
             brightBackground = stripHash theme.colors.surface0;
             margin = 0;
             marginGradient = 0;

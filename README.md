@@ -4,10 +4,10 @@
 [![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
 ![Nix](https://img.shields.io/badge/Nix-Determinate%20Nix-5277C3)
-![Theme](https://img.shields.io/badge/Theme-GitHub%20Light-0969da)
+![Theme](https://img.shields.io/badge/Theme-Gruvbox%20Dark-fe8019)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的双主机 NixOS 配置，统一使用 **GitHub Light Default** 主题与模块化结构。
+基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的双主机 NixOS 配置，统一使用 **Gruvbox Dark** 主题与模块化结构。
 
 ## 主机概览
 

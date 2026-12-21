@@ -8,6 +8,7 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  isDark = theme.style == "dark";
   vicinae = lib.getExe pkgs.vicinae;
   inherit (config.lib.niri.actions) spawn;
 in
@@ -22,12 +23,12 @@ lib.mkIf osConfig.my.desktop.niri.enable {
       target = "graphical-session.target";
     };
 
-    themes.github-light = {
+    themes.${theme.name} = {
       meta = {
-        name = "GitHub Light";
-        description = "GitHub Light Default palette for Vicinae";
-        variant = "light";
-        inherits = "vicinae-light";
+        name = theme.displayName;
+        description = "${theme.displayName} palette for Vicinae";
+        variant = theme.style;
+        inherits = if isDark then "vicinae-dark" else "vicinae-light";
       };
 
       colors = {
@@ -82,7 +83,7 @@ lib.mkIf osConfig.my.desktop.niri.enable {
             background = c.selection;
             foreground = theme.fg;
             secondary_background = c.surface1;
-            secondary_foreground = c.subtext0;
+            secondary_foreground = c.subtext1;
           };
         };
       };
@@ -100,11 +101,11 @@ lib.mkIf osConfig.my.desktop.niri.enable {
       };
       theme = {
         light = {
-          name = "github-light";
+          name = theme.name;
           icon_theme = theme.icons;
         };
         dark = {
-          name = "github-light";
+          name = theme.name;
           icon_theme = theme.icons;
         };
       };

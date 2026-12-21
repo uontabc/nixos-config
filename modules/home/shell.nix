@@ -9,6 +9,7 @@ let
   theme = osConfig.my.theme;
   c = theme.colors;
   accent = theme.accent;
+  nuBaseTheme = if theme.style == "dark" then "dark-theme" else "light-theme";
   historyDir = "${config.xdg.stateHome}/nushell";
 in
 {
@@ -47,19 +48,19 @@ in
     '';
     extraConfig = lib.mkMerge [
       (lib.mkOrder 1000 ''
-        use std/config light-theme
-        $env.config.color_config = ((light-theme) | merge {
+        use std/config ${nuBaseTheme}
+        $env.config.color_config = ((${nuBaseTheme}) | merge {
           separator: "${c.overlay0}"
           leading_trailing_space_bg: { attr: "n" }
           header: { fg: "${accent}" attr: "b" }
           empty: "${accent}"
           bool: "${c.mauve}"
-          int: "${c.sapphire}"
+          int: "${c.blue}"
           filesize: "${c.teal}"
           duration: "${c.subtext0}"
           datetime: "${c.mauve}"
           range: "${c.peach}"
-          float: "${c.sapphire}"
+          float: "${c.blue}"
           string: "${c.text}"
           nothing: "${c.overlay2}"
           binary: "${c.mauve}"
@@ -81,15 +82,15 @@ in
           shape_externalarg: "${c.text}"
           shape_external_resolved: { fg: "${accent}" attr: "b" }
           shape_filepath: "${c.teal}"
-          shape_flag: { fg: "${c.sapphire}" attr: "b" }
-          shape_float: "${c.sapphire}"
+          shape_flag: { fg: "${c.yellow}" attr: "b" }
+          shape_float: "${c.blue}"
           shape_garbage: { fg: "${c.base}" bg: "${c.red}" attr: "b" }
           shape_globpattern: "${c.peach}"
-          shape_int: "${c.sapphire}"
+          shape_int: "${c.blue}"
           shape_internalcall: { fg: "${accent}" attr: "b" }
           shape_keyword: { fg: "${c.red}" attr: "b" }
           shape_list: "${accent}"
-          shape_literal: "${c.sapphire}"
+          shape_literal: "${c.blue}"
           shape_match_pattern: "${c.green}"
           shape_matching_brackets: { attr: "u" }
           shape_nothing: "${c.overlay2}"

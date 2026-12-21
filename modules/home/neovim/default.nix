@@ -26,8 +26,14 @@ in
     withRuby = false;
     nixpkgs.source = inputs.nixpkgs;
 
-    colorscheme = "github_light_default";
-    colorschemes.github-theme.enable = true;
+    colorscheme = "gruvbox";
+    colorschemes.gruvbox = {
+      enable = true;
+      settings = {
+        contrast = "";
+        terminal_colors = true;
+      };
+    };
 
     globals = {
       mapleader = " ";

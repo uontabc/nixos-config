@@ -1,52 +1,52 @@
-# GitHub Light Default shared palette for desktop, terminal, and CLI tools.
+# Gruvbox Dark Medium shared palette for desktop, terminal, and CLI tools.
 { lib, ... }:
 let
   defaultAnsi = [
-    "#24292f" # black
-    "#cf222e" # red
-    "#116329" # green
-    "#9a6700" # yellow
-    "#0969da" # blue
-    "#8250df" # magenta
-    "#1b7c83" # cyan
-    "#6e7781" # white
-    "#57606a" # bright black
-    "#a40e26" # bright red
-    "#1a7f37" # bright green
-    "#bf8700" # bright yellow
-    "#218bff" # bright blue
-    "#a475f9" # bright magenta
-    "#3192aa" # bright cyan
-    "#8c959f" # bright white
+    "#282828" # black
+    "#cc241d" # red
+    "#98971a" # green
+    "#d79921" # yellow
+    "#458588" # blue
+    "#b16286" # magenta
+    "#689d6a" # cyan
+    "#a89984" # white
+    "#928374" # bright black
+    "#fb4934" # bright red
+    "#b8bb26" # bright green
+    "#fabd2f" # bright yellow
+    "#83a598" # bright blue
+    "#d3869b" # bright magenta
+    "#8ec07c" # bright cyan
+    "#ebdbb2" # bright white
   ];
   defaultColors = {
-    rosewater = "#1f2328";
-    flamingo = "#a40e26";
-    pink = "#bf3989";
-    mauve = "#8250df";
-    red = "#cf222e";
-    maroon = "#a40e26";
-    peach = "#bc4c00";
-    yellow = "#9a6700";
-    green = "#1a7f37";
-    teal = "#1b7c83";
-    sky = "#218bff";
-    sapphire = "#0550ae";
-    blue = "#0969da";
-    lavender = "#6639ba";
-    text = "#1f2328";
-    subtext1 = "#57606a";
-    subtext0 = "#656d76";
-    overlay2 = "#6e7781";
-    overlay1 = "#8c959f";
-    overlay0 = "#d0d7de";
-    surface2 = "#d0d7de";
-    surface1 = "#eaeef2";
-    surface0 = "#f6f8fa";
-    selection = "#ddf4ff";
-    base = "#ffffff";
-    mantle = "#f6f8fa";
-    crust = "#eaeef2";
+    rosewater = "#fbf1c7";
+    flamingo = "#fb4934";
+    pink = "#b16286";
+    mauve = "#d3869b";
+    red = "#fb4934";
+    maroon = "#cc241d";
+    peach = "#fe8019";
+    yellow = "#fabd2f";
+    green = "#b8bb26";
+    teal = "#8ec07c";
+    sky = "#83a598";
+    sapphire = "#458588";
+    blue = "#83a598";
+    lavender = "#d3869b";
+    text = "#ebdbb2";
+    subtext1 = "#d5c4a1";
+    subtext0 = "#a89984";
+    overlay2 = "#928374";
+    overlay1 = "#7c6f64";
+    overlay0 = "#504945";
+    surface2 = "#665c54";
+    surface1 = "#504945";
+    surface0 = "#3c3836";
+    selection = "#504945";
+    base = "#282828";
+    mantle = "#1d2021";
+    crust = "#1d2021";
   };
   mkStr =
     default: description:
@@ -57,21 +57,22 @@ let
 in
 {
   options.my.theme = {
-    name = mkStr "github-light" "Theme identifier.";
+    name = mkStr "gruvbox-dark" "Theme identifier.";
+    displayName = mkStr "Gruvbox Dark" "Human-readable theme display name.";
     style = lib.mkOption {
       type = lib.types.enum [
         "light"
         "dark"
       ];
-      default = "light";
+      default = "dark";
       description = "Base theme polarity.";
     };
     bg = mkStr defaultColors.base "Primary background hex color.";
     fg = mkStr defaultColors.text "Primary foreground hex color.";
     surface = mkStr defaultColors.surface0 "Elevated surface background hex color.";
     border = mkStr defaultColors.overlay0 "Subtle border hex color.";
-    accent = mkStr defaultColors.blue "Primary accent hex color.";
-    accentRole = mkStr "blue" "Key within my.theme.colors representing the accent color.";
+    accent = mkStr defaultColors.peach "Primary accent hex color.";
+    accentRole = mkStr "peach" "Key within my.theme.colors representing the accent color.";
     ansi = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = defaultAnsi;
@@ -89,15 +90,15 @@ in
         description = "Base UI font size in points.";
       };
     };
-    gtkName = mkStr "GitHub-Light" "Generated GTK 2 theme name.";
-    fcitxName = mkStr "macOS-light" "Fcitx5 ClassicUI theme name.";
-    cursorName = mkStr "Bibata-Modern-Classic" "Xcursor theme name.";
+    gtkName = mkStr "Gruvbox-Dark" "Generated GTK 2 theme name.";
+    fcitxName = mkStr "macOS-dark" "Fcitx5 ClassicUI theme name.";
+    cursorName = mkStr "Bibata-Modern-Amber" "Xcursor theme name.";
     cursorSize = lib.mkOption {
       type = lib.types.int;
       default = 24;
       description = "Xcursor size in pixels.";
     };
-    icons = mkStr "Tela-light" "Desktop icon theme name.";
+    icons = mkStr "Tela-orange-dark" "Desktop icon theme name.";
     colors = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = defaultColors;
