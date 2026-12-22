@@ -15,16 +15,16 @@
 | --- | --- | --- | --- |
 | **`cocoa`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、`awww` + Matugen 动态配色、Nushell、KVM/VFIO | `26.11` |
 
-二进制缓存除官方源外还启用了 `https://install.determinate.systems`（Determinate Nix）、`https://cache.numtide.com`（`llm-agents.nix`）与 `https://uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
+- **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
+- **CI 策略**：`push`/`PR` 仅跑快速校验（`flake check --no-build`、`nixfmt`、`formatMount`、零警告）；完整构建与 `dynamic-theme` 校验通过手动触发 `ci.yml` 或每日 `update-flake.yml` 执行。
 
 ## 目录结构
 
 ```text
 .
-├── .github/workflows/          # ci.yml（push/PR 快速校验，手动可触发完整构建）、update-flake.yml（每日更新与完整构建）、cache-packages.yml
+├── .github/workflows/          # ci.yml（校验/手动构建）、update-flake.yml（每日更新）、cache-packages.yml（Cachix 推送）
 ├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks、apps、devShells、templates
-├── hosts/
-│   └── cocoa/                  # default.nix、disko.nix、hardware.nix
+├── hosts/cocoa/                # default.nix、disko.nix、hardware.nix
 ├── modules/
 │   ├── core/                   # default.nix、boot.nix、dev.nix、secrets.nix、theme.nix
 │   ├── hardware/               # default.nix、amd.nix、nvidia.nix、btrfs-persist.nix
@@ -32,7 +32,7 @@
 │   ├── services/               # default.nix、virt.nix
 │   └── home/
 │       ├── *.nix               # default.nix、writable-config.nix、shell.nix、git.nix、yazi.nix、tools.nix
-│       ├── theme/              # default.nix、templates.nix、script.nix（awww + Matugen 4 动态配色与 theme-switch）
+│       ├── theme/              # default.nix、templates.nix、script.nix（awww + Matugen 4 与 theme-switch）
 │       ├── neovim/             # default.nix、lsp.nix、ui.nix、keymaps.nix
 │       └── desktop/            # default.nix、niri.nix、bar.nix、launcher.nix、session.nix、terminal.nix、theme.nix、fcitx5.nix、apps.nix、vscode.nix
 ├── overlays/default.nix        # fcitx5-themes-candlelight、QQ Wayland IME 包装
@@ -42,11 +42,11 @@
 ## 常用命令
 
 ```sh
-git add -N .                                             # 新增 .nix 文件后先纳入 Git 跟踪
+git add -N .                                             # 新增 .nix 文件先纳入 Git 跟踪
 nix fmt                                                  # 格式化全部 .nix 文件
 nix flake check --no-build                               # 校验 Flake 输出
 nix build --no-link .#checks.x86_64-linux.formatting     # 运行 nixfmt --check
-nix build --no-link .#checks.x86_64-linux.dynamic-theme  # 校验 Matugen 模板渲染与 KDL/TOML/JSON/Lua
+nix build --no-link .#checks.x86_64-linux.dynamic-theme  # 校验 Matugen 渲染与 KDL/TOML/JSON/Lua
 
 nh os test                                               # 临时激活测试（重启回退）
 nh os switch                                             # 切换并设为默认启动项
@@ -54,129 +54,115 @@ nh os boot                                               # 仅写入下次启动
 nh clean all --keep 5                                    # 清理旧 generation
 ```
 
-- **动态壁纸与主题切换**（将壁纸放入 `~/Pictures/Wallpapers`，状态持久化在 `~/.local/state/theme`）：
-  - `Mod+W` 打开 Vicinae 图形壁纸预览选择器（支持 `Enter` 应用、`Alt+D` 深色、`Alt+L` 浅色、`Alt+R` 随机、`Alt+X` 重置默认）
-  - `Mod+Shift+W` 一键切换深色 / 浅色模式（无壁纸时在 Gruvbox Dark / Light 间切换）
-  - `theme-switch <图片>` / `--random` / `--mode dark|light` / `--scheme vibrant` / `--color "#83a598"` / `--reset` / `--status`
-  - 实时联动覆盖 Niri、Ashell、Vicinae、Ghostty、GTK/Qt、Swaylock、Fcitx5、Yazi、Zathura、btop、Starship、Nushell、Fastfetch、Neovim（`mini.base16` + `SIGUSR1` 热重载）与 VS Code（工作台与语法高亮）
 - **开发 Shell**：`nix develop`（别名 `dev`）、`nix develop .#rust` / `.#cpp`
 - **项目模板**：`nix flake init -t github:uontabc/nixos-config#rust`（或 `#cpp`）
-- **临时运行命令**：`, <command>`（基于 `nix-index-database` + `comma`）
-- **替换 Neovim 首页插画**：将图片放到 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}` 即可覆盖动态富士山 SVG
+- **临时运行**：`, <command>`（`nix-index-database` + `comma`）
+- **数据备份**：`btrbk` 每小时快照 `@persist` 至 `/btrfs/@snapshots`；`@root` 每次启动重置为 `@root-blank`
+
+## 动态主题
+
+将壁纸放入 `~/Pictures/Wallpapers`（状态持久化于 `~/.local/state/theme`，重启自动恢复，`nh os switch` 后自动 `--sync` 保留）：
+
+- **`Mod+W`**：打开 Vicinae 壁纸选择器（右侧大图预览；`Enter` 应用、`Alt+D` 深色、`Alt+L` 浅色、`Alt+R` 随机、`Alt+X` 重置默认）
+- **`Mod+Shift+W`**：一键切换深色 / 浅色（无壁纸时在 Gruvbox Dark / Light 间切换）
+- **联动范围**：Niri、Ashell、Vicinae、Ghostty、GTK 3/4、Qt 5/6、Tela 图标、Swaylock、Fcitx5、Yazi、Zathura、btop、Starship、Nushell、Fastfetch、Neovim（`mini.base16` + `SIGUSR1` 热重载）、VS Code（`settings.json` 原子合并）
+
+```sh
+theme-switch ~/Pictures/Wallpapers/foo.png     # 应用指定壁纸
+theme-switch --random                          # 随机切换
+theme-switch --toggle-mode                     # 切换深/浅色
+theme-switch --mode light --scheme vibrant     # 指定模式与风格（tonal-spot|fidelity|content|vibrant|expressive|neutral|monochrome|rainbow|fruit-salad|smart）
+theme-switch --color "#83a598"                 # 从纯色生成配色
+theme-switch --reset                           # 重置为默认 Gruvbox Dark
+theme-switch --status                          # 查看当前状态
+```
+
+> 自定义 Neovim 首页插画：放入 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}` 即可覆盖动态富士山 SVG。
 
 ## 系统部署
 
-### `cocoa`（Live ISO 同盘双系统安装：Disko + LUKS2 + TPM2 + Secure Boot）
+### `cocoa`（Live ISO 同盘双系统：Disko + LUKS2 + TPM2 + Secure Boot）
 
 > [!WARNING]
-> [hosts/cocoa/disko.nix](hosts/cocoa/disko.nix) 采用**分区级 Disko**（`destroy = false`，仅操作 `NIXBOOT` 和 `NIXLUKS` 两个分区），不会改动同一块盘上的 Windows 分区；执行 Disko 时务必使用 `--mode format,mount`，切勿手动对 Windows 分区执行格式化。若 Windows 开启了 BitLocker，启用 Secure Boot 前请先暂停 BitLocker 保护或备份 48 位恢复密钥。
+> [hosts/cocoa/disko.nix](hosts/cocoa/disko.nix) 为**分区级 Disko**（`destroy = false`，仅操作 `NIXBOOT` 和 `NIXLUKS`），不会改动 Windows 分区；执行时务必用 `--mode format,mount`。若 Windows 开启了 BitLocker，启用 Secure Boot 前先暂停保护或备好 48 位恢复密钥。
 
-#### 1. Windows 腾出空间、BIOS 设置与 Live ISO 联网
+#### 1. 准备空间、BIOS 与联网
 
-- **Windows 侧**：在「磁盘管理」压缩卷腾出未分配空间（不要格式化，留作未分配即可）；如开启了 BitLocker，记好 48 位恢复密钥。
-- **BIOS 设置**：启用 **UEFI**（关闭 CSM）、开启 **AMD-V / IOMMU**、开启 **TPM 2.0 / AMD fTPM**，并**先关闭 Secure Boot**（装完进入系统后再按第 9 步开启 Secure Boot 并绑定 TPM2）。
-- 从 NixOS Live ISO（Minimal 或 Graphical 均可）启动，确保联网并同步时间：
+- **Windows**：磁盘管理压缩卷留出**未分配空间**（勿格式化）；有 BitLocker 先备份恢复密钥。
+- **BIOS**：开启 UEFI（关 CSM）、AMD-V/IOMMU、TPM 2.0/fTPM；**先关 Secure Boot**（第 9 步再开启）。
+- **Live ISO 联网并核对时间**：
 
 ```sh
-# 1) 有线网络一般自动连通；若用 Wi-Fi：
-# - Graphical ISO（NetworkManager）：
+# 有线通常自动连通；Wi-Fi（Graphical ISO 用 nmcli/nmtui，Minimal ISO 用 wpa_supplicant + wpa_cli）：
 nmcli device wifi list
-nmcli device wifi connect "<SSID>" --ask      # 或直接运行 nmtui
-# - Minimal ISO（wpa_supplicant）：
-# sudo systemctl start wpa_supplicant
-# wpa_cli                                     # 依次执行: add_network -> set_network 0 ssid "<SSID>" -> set_network 0 psk "<密码>" -> enable_network 0 -> quit
+nmcli device wifi connect "<SSID>" --ask
 
-# 2) 验证网络与系统时间（避免 TLS 证书因时间偏差报错）
 ping -c 2 github.com
 timedatectl status
 ```
 
-#### 2. 在未分配空间新建两个 NixOS 分区（不动 Windows）
+#### 2. 在未分配空间新建 `NIXBOOT` 与 `NIXLUKS`
 
-先查看现有磁盘与分区，确认目标盘路径（如 `/dev/nvme0n1`）：
+`sgdisk -n 0:0:...` 仅从最大未分配空间分配，不会动已有分区：
 
 ```sh
 lsblk -o NAME,SIZE,MODEL,PARTLABEL,FSTYPE,MOUNTPOINTS
-```
+DISK="/dev/nvme0n1"   # 替换为实际磁盘
 
-在未分配空闲空间里新建 **2G ESP（`NIXBOOT`）** 和 **剩余全部空间的 LUKS 分区（`NIXLUKS`）**——`sgdisk -n 0:0:...` 只会从最大未分配空闲块分配，不会改动已有 Windows 分区：
-
-```sh
-DISK="/dev/nvme0n1"   # 替换为你的实际磁盘路径
-
-# 1) 先查看原分区表（核对 Windows 分区都在）
 sudo sgdisk -p "$DISK"
-
-# 2) 在未分配空间依次创建 NIXBOOT (2G, EF00) 和 NIXLUKS (剩余空间, 8309)
 sudo sgdisk -n 0:0:+2G -t 0:ef00 -c 0:NIXBOOT "$DISK"
 sudo sgdisk -n 0:0:0   -t 0:8309 -c 0:NIXLUKS "$DISK"
-sudo partprobe "$DISK"
-sudo udevadm settle
+sudo partprobe "$DISK" && sudo udevadm settle
 
-# 3) 核对结果：仅新增 NIXBOOT 和 NIXLUKS，Windows 分区完好且两新分区 FSTYPE 为空
+# 核对：仅新增这两个分区且 FSTYPE 为空
 ls -l /dev/disk/by-partlabel/
 lsblk -o NAME,SIZE,PARTLABEL,FSTYPE "$DISK"
 ```
 
-> [!NOTE]
-> 日后若要在同一对 `NIXBOOT` / `NIXLUKS` 分区上重装 NixOS，先执行 `sudo wipefs -a /dev/disk/by-partlabel/NIXBOOT /dev/disk/by-partlabel/NIXLUKS` 清空旧签名（确保已卸载并关闭 `cryptroot`），即可直接跳到第 3 步。
+> 同分区重装时，先卸载并关闭 `cryptroot`，执行 `sudo wipefs -a /dev/disk/by-partlabel/NIXBOOT /dev/disk/by-partlabel/NIXLUKS` 后直跳第 3 步。
 
-#### 3. 克隆配置并运行分区级 Disko（LUKS2 + Btrfs + `@root-blank`）
+#### 3. 克隆仓库并执行分区级 Disko
 
-Live ISO 默认未预装 `git`，用临时 shell 拉取仓库到 `/tmp/nixos-config`：
+过程中会要求输入两次 **LUKS2 强恢复密码**（刷 BIOS / TPM 重置时兜底）：
 
 ```sh
 nix --extra-experimental-features "nix-command flakes" shell nixpkgs#git -c \
   git clone https://github.com/uontabc/nixos-config.git /tmp/nixos-config
 cd /tmp/nixos-config
-```
 
-运行分区级 Disko（`--mode format,mount`，不带 `destroy`），期间会提示输入两次 **LUKS2 强恢复密码**（务必牢记，后续刷 BIOS 或重置 TPM 时靠它兜底），随后自动格式化 `NIXBOOT`（FAT32）、打开 `/dev/mapper/cryptroot`、格式化 Btrfs（`-L NIXROOT`）、创建子卷与 `@root-blank` 只读空快照并挂载到 `/mnt`：
-
-```sh
 sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- \
   --mode format,mount ./hosts/cocoa/disko.nix
+
+# 核对（缺少 @root-blank 会导致重启时 initrd rollback-root 拒绝启动）
+sudo cryptsetup status cryptroot            # active，含 discards / no_read_workqueue / no_write_workqueue
+findmnt -R /mnt                           # 含 /、/boot、/nix、/persist、/var/log
+sudo btrfs subvolume list /mnt            # 含 @root、@root-blank、@nix、@persist、@snapshots、@log
 ```
-
-**务必核对加密卷、挂载与快照**（若缺少 `@root-blank`，重启时 initrd 的 `rollback-root` 会拒绝启动）：
-
-```sh
-sudo cryptsetup status cryptroot
-findmnt -R /mnt
-sudo btrfs subvolume list /mnt
-```
-
-预期结果：
-- `cryptsetup status cryptroot` 显示 `active`，底层设备为 `NIXLUKS` 分区，标志含 `discards` / `no_read_workqueue` / `no_write_workqueue`。
-- `findmnt -R /mnt` 包含 `/mnt`（`/dev/mapper/cryptroot[@root]`）、`/mnt/boot`（`NIXBOOT` FAT32）、`/mnt/nix`（`@nix`）、`/mnt/persist`（`@persist`）、`/mnt/var/log`（`@log`）。
-- `btrfs subvolume list /mnt` 包含 `@root`、`@root-blank`、`@nix`、`@persist`、`@snapshots`、`@log`。
 
 #### 4. 写入持久化用户密码
 
-`cocoa` 启用了无状态根且设置 `users.mutableUsers = false`，用户 `uontabc` 的登录密码哈希必须提前写入 `/mnt/persist/secrets/password`（Minimal ISO 未预装 `mkpasswd`，通过临时 shell 运行）：
+因启用无状态根且 `users.mutableUsers = false`，须提前写入密码哈希：
 
 ```sh
 sudo install -d -m 0700 /mnt/persist/secrets
 nix --extra-experimental-features "nix-command flakes" shell nixpkgs#mkpasswd -c \
   mkpasswd -m yescrypt | sudo tee /mnt/persist/secrets/password >/dev/null
 sudo chmod 0600 /mnt/persist/secrets/password
-sudo ls -l /mnt/persist/secrets/password   # 确认权限为 0600 且非空
+sudo ls -l /mnt/persist/secrets/password
 ```
 
-#### 5. 生成并检查 `hosts/cocoa/hardware.nix`
+#### 5. 生成并检查 `hardware.nix`
 
-文件系统挂载和 `boot.initrd.luks.devices.cryptroot` 均由 `disko.nix` 统一声明，生成硬件配置时必须带 `--no-filesystems`：
+挂载与 LUKS 已由 `disko.nix` 声明，必须带 `--no-filesystems`：
 
 ```sh
 sudo nixos-generate-config --no-filesystems --root /mnt --show-hardware-config > ./hosts/cocoa/hardware.nix
 cat ./hosts/cocoa/hardware.nix
 ```
 
-确认文件中**不包含** `fileSystems` 与 `boot.initrd.luks.devices`，且 `boot.initrd.availableKernelModules` 包含本机 NVMe/磁盘控制器驱动。
+确认无 `fileSystems` / `boot.initrd.luks.devices`，且 `boot.initrd.availableKernelModules` 含本机磁盘驱动。
 
-#### 6. 将配置复制到持久化目录
-
-因为每次重启都会重置 `@root`（`/tmp` 不会保留），必须在安装前把包含本机 `hardware.nix` 的仓库放到 `preservation` 持久化的 `~/nixos-config`（对应 `/mnt/persist/home/uontabc/nixos-config`，`uontabc` 的 UID/GID 为 `1000:100`）：
+#### 6. 复制配置至持久化目录
 
 ```sh
 sudo install -d -m 0755 /mnt/persist/home/uontabc
@@ -184,9 +170,7 @@ sudo cp -a /tmp/nixos-config /mnt/persist/home/uontabc/nixos-config
 sudo chown -R 1000:100 /mnt/persist/home/uontabc
 ```
 
-#### 7. 执行 `nixos-install`
-
-从持久化仓库目录执行安装，并附带自定义二进制缓存，避免首次安装本地编译自定义包：
+#### 7. 安装系统
 
 ```sh
 cd /mnt/persist/home/uontabc/nixos-config
@@ -195,111 +179,89 @@ sudo nixos-install --no-root-passwd --root /mnt --flake .#cocoa \
   --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY="
 ```
 
-#### 8. 卸载、关闭加密卷并重启验证
+#### 8. 重启并验证
 
 ```sh
-cd /
-sudo umount -R /mnt
-sudo cryptsetup close cryptroot
-sudo reboot
+cd / && sudo umount -R /mnt && sudo cryptsetup close cryptroot && sudo reboot
 ```
 
-拔掉安装 U 盘，重启进入 Limine 菜单（首次启动需手输第 3 步设置的 LUKS2 恢复密码，之后在 `tuigreet` 用 `uontabc` 和第 4 步设置的密码登录 Niri 桌面），进入后验证：
+拔掉 U 盘，首次开机输入 LUKS2 恢复密码并在 `tuigreet` 登录 Niri，然后核对：
 
 ```sh
 findmnt / /boot /nix /persist /var/log /btrfs
 ls -l /dev/tpmrm0
 systemctl status btrbk-persist.timer libvirt-defaults
-cd ~/nixos-config && git status   # 按需提交本地 hardware.nix 改动
 ```
 
-#### 9. 开启 Limine Secure Boot 并绑定 TPM2 解锁（严格按顺序）
+#### 9. 开启 Limine Secure Boot 并绑定 TPM2（严格按顺序）
 
 > [!IMPORTANT]
-> **必须先开启 Secure Boot 再绑定 TPM2**。导入自定义密钥并开启 Secure Boot 会改变 TPM PCR 7；若顺序相反，开启 Secure Boot 后 TPM2 会因 PCR 7 变化无法自动解锁。
+> **必须先开启 Secure Boot 再绑定 TPM2**（导入密钥与开启 Secure Boot 会改变 PCR 7）。
 
-1. **开启 Secure Boot（Limine + `sbctl`）**：
-   - 如 Windows 开启了 BitLocker，先暂停 BitLocker 保护（或备好 48 位恢复密钥）。
-   - 生成密钥（自动持久化在 `/var/lib/sbctl`）：
-     ```sh
-     sudo sbctl create-keys
-     ```
-   - 重启进 BIOS 将 Secure Boot 切换为 **Setup Mode**，回到 NixOS 后导入密钥（保留微软证书以兼容 Windows；若主板 Option ROM 需厂商证书可追加 `--firmware-builtin`）：
-     ```sh
-     sudo sbctl enroll-keys --microsoft
-     ```
-   - 编辑 `~/nixos-config/hosts/cocoa/default.nix`，将 `my.boot.secureBoot.enable` 改为 `true`，然后重建并核对 Limine EFI 签名（Limine 通过内置 BLAKE2b 哈希校验内核，因此只需验证 `BOOTX64.EFI` 本身）：
+1. **Secure Boot（`sbctl` + Limine）**：
+   - 有 BitLocker 的 Windows 先暂停保护；执行 `sudo sbctl create-keys`（持久化于 `/var/lib/sbctl`）。
+   - 进 BIOS 将 Secure Boot 设为 **Setup Mode**，回到 NixOS 执行 `sudo sbctl enroll-keys --microsoft`（需要主板 Option ROM 证书时追加 `--firmware-builtin`）。
+   - 在 `hosts/cocoa/default.nix` 设 `my.boot.secureBoot.enable = true`，重建并校验签名：
      ```sh
      nh os switch
      sudo sbctl verify /boot/efi/limine/BOOTX64.EFI
      ```
-   - 重启进 BIOS 正式打开 **Secure Boot**，进系统后确认 `sudo sbctl status` 显示 Secure Boot 已启用（Windows 若此前暂停了 BitLocker，重启进一次 Windows 恢复保护即可适配新的 PCR 7）。
+   - 进 BIOS 开启 **Secure Boot**，开机后用 `sudo sbctl status` 确认已启用（Windows 进一次系统即可恢复 BitLocker）。
 
-2. **绑定 TPM2 解锁 LUKS2**（确认 Secure Boot 已生效后再执行）：
+2. **绑定 TPM2 解锁 LUKS2**：
    ```sh
-   # 方式 A：无 PIN 自动解锁（适合桌面 / 追求省心）
+   # 方式 A：无 PIN 自动解锁
    sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/NIXLUKS
-
-   # 方式 B：TPM2 + 短 PIN 双因素解锁（适合笔记本防盗）
+   # 方式 B：TPM2 + 短 PIN（可选，替代上一条）
    # sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 --tpm2-with-pin=yes /dev/disk/by-partlabel/NIXLUKS
 
-   # 强烈建议：生成应急恢复密钥并离线妥善保存
+   # 强烈建议离线保存应急恢复密钥，并核对槽位
    sudo systemd-cryptenroll --recovery-key /dev/disk/by-partlabel/NIXLUKS
-
-   # 检查 LUKS2 密钥槽（确认密码槽 + TPM2 槽 + 恢复密钥槽）
    sudo cryptsetup luksDump /dev/disk/by-partlabel/NIXLUKS
    ```
-   - 后续随时可在无 PIN / 带 PIN 间切换，或在刷 BIOS 导致 PCR 7 变化后重新绑定（先用恢复密码开机，再执行）：
-     ```sh
-     sudo systemd-cryptenroll --wipe-slot=tpm2 /dev/disk/by-partlabel/NIXLUKS
-     sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/NIXLUKS
-     ```
+   刷 BIOS 后若 PCR 7 变化，先用恢复密码开机再重绑：
+   ```sh
+   sudo systemd-cryptenroll --wipe-slot=tpm2 /dev/disk/by-partlabel/NIXLUKS
+   sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/NIXLUKS
+   ```
 
 <details>
-<summary>首次启动后按需配置：Limine 引导 Windows / Vaultix / Git SSH 签名</summary>
+<summary>按需配置：Limine 引导 Windows / 救援挂载 / Vaultix / Git SSH 签名</summary>
 
-- **Limine 菜单引导 Windows**：
-  - 用 `lsblk -o NAME,PARTUUID,PARTLABEL,FSTYPE` 找到 Windows ESP 分区的 `PARTUUID`，在 `hosts/cocoa/default.nix` 配置 `my.boot.extraEntries`：
-    ```nix
-    my.boot.extraEntries = ''
-      /Windows
-        protocol: efi
-        path: guid(<WINDOWS_ESP_PARTUUID>):/EFI/Microsoft/Boot/bootmgfw.efi
-    '';
-    ```
-  - 若 Windows 开启了 BitLocker 且链式启动触发恢复密钥提示，改用固件启动项协议（名称以 `efibootmgr` 输出为准）：
-    ```nix
-    my.boot.extraEntries = ''
-      /Windows
-        protocol: efi_boot_entry
-        entry: Windows Boot Manager
-    '';
-    ```
-- **Live ISO 救援挂载**：如需再次从 Live ISO 挂载现有加密系统（不清空数据），只需运行 `sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- --mode mount ./hosts/cocoa/disko.nix`。
-- **Vaultix（YubiKey / 多主机密钥）**：在 `flake.nix` 填入 `flake.vaultix.identity`（可加离线 `extraRecipients`）→ 目标主机导入 `inputs.vaultix.nixosModules.default` 并配置 `vaultix.settings.hostPubkey` → 使用 `nix run .#vaultix.app.x86_64-linux.edit` / `renc` 管理密文并提交 `secrets/cache/<host>/`；声明 `vaultix.secrets."user-password"` 与 `vaultix.beforeUserborn = [ "user-password" ]` 即可接管用户密码。
-- **Git SSH 签名**：设置 `my.user.sshSigningKey`（支持密钥路径，或 `ssh-*` / `sk-ssh-*` / `ecdsa-sha2-*` 内联公钥并自动生成 `allowed_signers`）。
+- **Limine 引导 Windows**：在 `hosts/cocoa/default.nix` 配置 `my.boot.extraEntries`（`PARTUUID` 用 `lsblk -o NAME,PARTUUID,PARTLABEL,FSTYPE` 查）：
+  ```nix
+  my.boot.extraEntries = ''
+    /Windows
+      protocol: efi
+      path: guid(<WINDOWS_ESP_PARTUUID>):/EFI/Microsoft/Boot/bootmgfw.efi
+  '';
+  ```
+  若 BitLocker 链式启动触发恢复密钥提示，改用 `protocol: efi_boot_entry` + `entry: Windows Boot Manager`（以 `efibootmgr` 为准）。
+- **Live ISO 救援挂载**：`sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- --mode mount ./hosts/cocoa/disko.nix`。
+- **Vaultix**：在 `flake.nix` 设置 `flake.vaultix.identity` → 主机导入 `inputs.vaultix.nixosModules.default` 并配 `vaultix.settings.hostPubkey` → 用 `nix run .#vaultix.app.x86_64-linux.{edit,renc}` 维护密文；声明 `vaultix.secrets."user-password"` 与 `vaultix.beforeUserborn = [ "user-password" ]` 可接管用户密码。
+- **Git SSH 签名**：设置 `my.user.sshSigningKey`（密钥路径或 `ssh-*` / `sk-ssh-*` / `ecdsa-sha2-*` 内联公钥，自动生成 `allowed_signers`）。
 
 </details>
 
 ## 快捷键速查
 
 <details>
-<summary>Niri 与 Ghostty 快捷键</summary>
+<summary>Niri 与 Ghostty（Neovim 内按 <code>Space ?</code> 搜索全部键位）</summary>
 
-### Niri（`cocoa`）
+### Niri
 
 | 快捷键 | 功能 | 快捷键 | 功能 |
 | --- | --- | --- | --- |
 | `Mod+T` / `Mod+Return` | Ghostty 终端 | `Mod+方向键` | 切换列 / 窗口焦点 |
 | `Mod+E` | Ghostty + Yazi | `Mod+Shift+方向键` | 移动列 / 窗口 |
-| `Mod+D` / `Mod+V` | Vicinae 启动器 / 剪贴板历史 | `Mod+Ctrl+Left` / `Right` | 切换显示器焦点 |
-| `Mod+W` / `Mod+Shift+W` | 壁纸选择器 / 切换深浅模式 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移动列到工作区 1–9 |
-| `Mod+L` | Swaylock 锁屏 | `Mod+R` / `Mod+C` | 切换预设列宽（50/70/85%）/ 居中列 |
-| `Mod+Q` | 关闭窗口 | `Mod+-` / `Mod+=` | 调列宽 ±10%（加 `Ctrl` 调高度） |
-| `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+[` / `Mod+]` | 合并或移出左 / 右窗口 |
-| `Mod+O` / `Mod+Grave` | 工作区总览 | `Print` / `Shift+Print` / `Ctrl+Print` | 区域 / 全屏 / 窗口截图 |
-| `Mod+Space` / `Mod+Shift+Space` | 平铺浮动焦点 / 切换浮动 | `Mod+Shift+/` | 快捷键浮层 |
-| `Mod+Shift+E` / `Ctrl+Alt+Delete` | 退出 Niri 会话 | | |
+| `Mod+D` / `Mod+V` | Vicinae 启动器 / 剪贴板 | `Mod+Ctrl+Left/Right` | 切换显示器（加 `Shift` 移列） |
+| `Mod+W` / `Mod+Shift+W` | 壁纸选择器 / 切换深浅 | `Mod+Page_Up/Down` / `滚轮` | 切换工作区（加 `Shift` 移列） |
+| `Mod+L` / `Mod+Q` | 锁屏 / 关闭窗口 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移列到工作区 1–9 |
+| `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+R` / `Mod+C` | 预设列宽（50/70/85%）/ 居中 |
+| `Mod+O` / `Mod+Grave` | 工作区总览 | `Mod+-` / `Mod+=` | 列宽 ±10%（加 `Ctrl` 调高度） |
+| `Mod+Space` / `Mod+Shift+Space` | 平铺浮动焦点 / 切换浮动 | `Mod+[` / `Mod+]` | 合并或移出左 / 右窗口 |
+| `Mod+Tab` / `Mod+Shift+/` | 上一窗口 / 快捷键浮层 | `Print` / `Shift+` / `Ctrl+` | 区域 / 全屏 / 窗口截图 |
+| `Mod+Shift+E` / `Ctrl+Alt+Delete` | 退出 Niri 会话 | — | — |
 
 ### Ghostty
 
@@ -314,4 +276,4 @@ cd ~/nixos-config && git status   # 按需提交本地 hardware.nix 改动
 
 ## 许可证
 
-本仓库原创配置采用 **MIT + NO CLAUDE License (`MITNC-1.0` / `LicenseRef-MITNC-1.0`)**，完整条款见 [LICENSE](LICENSE)。上游 Flake 输入与第三方软件包继续遵循其各自原有协议。
+本仓库原创配置采用 **MIT + NO CLAUDE License (`MITNC-1.0` / `LicenseRef-MITNC-1.0`)**，完整条款见 [LICENSE](LICENSE)。上游 Flake 输入与第三方软件包遵循各自原有协议。
