@@ -111,8 +111,18 @@ jobs:
 
       - name: Build cocoa host and dynamic theme checks
         run: |
-          nix build --no-link --print-build-logs \
-            --option allow-import-from-derivation false \
-            '.#checks.x86_64-linux.dynamic-theme' \
-            '.#nixosConfigurations.cocoa.config.system.build.toplevel'
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if nix build --no-link --print-build-logs \
+              --option allow-import-from-derivation false \
+              '.#checks.x86_64-linux.dynamic-theme' \
+              '.#nixosConfigurations.cocoa.config.system.build.toplevel'; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "nix build failed (attempt ${attempt}/3); retrying in 15s..." >&2
+            sleep 15
+          done
           df -h /
