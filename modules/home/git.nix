@@ -7,14 +7,10 @@
 }:
 let
   user = osConfig.my.user;
-  rawSigningKey =
-    if user.sshSigningKey != null then
-      lib.removePrefix "key::" user.sshSigningKey
-    else
-      null;
-  isInlineSshKey =
-    rawSigningKey != null
-    && builtins.match "(sk-)?(ssh-|ecdsa-sha2-)[^ ]+ .+" rawSigningKey != null;
+  key = user.sshSigningKey;
+  rawKey = if key != null then lib.removePrefix "key::" key else null;
+  inlineKeyRe = "(sk-)?(ssh-|ecdsa-sha2-)[^ ]+ .+";
+  isInlineSshKey = rawKey != null && builtins.match inlineKeyRe rawKey != null;
 in
 {
   services.ssh-agent.enable = true;
@@ -23,9 +19,7 @@ in
     enable = true;
     enableDefaultConfig = false;
     includes = [ "config.local" ];
-    settings."*" = {
-      AddKeysToAgent = "yes";
-    };
+    settings."*".AddKeysToAgent = "yes";
   };
 
   programs.delta = {
@@ -40,8 +34,8 @@ in
         name = user.fullName;
         email = user.email;
       }
-      // lib.optionalAttrs (user.sshSigningKey != null) {
-        signingkey = if isInlineSshKey then "key::${rawSigningKey}" else user.sshSigningKey;
+      // lib.optionalAttrs (key != null) {
+        signingkey = if isInlineSshKey then "key::${rawKey}" else key;
       };
       gpg = {
         format = "ssh";
@@ -63,13 +57,13 @@ in
         "https://gist.github.com".helper = "!${lib.getExe pkgs.gh} auth git-credential";
       };
     }
-    // lib.optionalAttrs (user.sshSigningKey != null) {
+    // lib.optionalAttrs (key != null) {
       commit.gpgsign = true;
       tag.gpgsign = true;
     };
   };
 
   xdg.configFile = lib.optionalAttrs isInlineSshKey {
-    "git/allowed_signers".text = "${user.email} namespaces=\"git\" ${rawSigningKey}\n";
+    "git/allowed_signers".text = "${user.email} namespaces=\"git\" ${rawKey}\n";
   };
 }
