@@ -27,28 +27,11 @@ final: prev: {
     };
   };
 
-  # Wrap the cached QQ binary for Wayland + native IME without repacking upstream artifacts.
-  qq = prev.symlinkJoin {
-    name = "${prev.qq.name}-wayland";
-    paths = [ prev.qq ];
-    nativeBuildInputs = [ prev.makeWrapper ];
-    postBuild = ''
-      wrapProgram "$out/bin/qq" \
-        --add-flags "--ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=3"
-
-      if [ -d "$out/share/applications" ]; then
-        for desktop in "$out/share/applications"/*.desktop; do
-          [ -e "$desktop" ] || continue
-          if [ -L "$desktop" ]; then
-            target=$(readlink -f "$desktop")
-            rm "$desktop"
-            cp "$target" "$desktop"
-            chmod 644 "$desktop"
-          fi
-          substituteInPlace "$desktop" --replace-quiet "${prev.qq}/bin/qq" "$out/bin/qq"
-        done
-      fi
-    '';
-    inherit (prev.qq) meta;
+  # Pre-override fcitx5-rime with rime-wanxiang so CI can push it to uontabc.cachix.org.
+  fcitx5-rime-wanxiang = prev.fcitx5-rime.override {
+    rimeDataPkgs = [
+      final.rime-data
+      final.rime-wanxiang
+    ];
   };
 }

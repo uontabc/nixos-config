@@ -233,7 +233,7 @@ let
           p.surface1 # 1: Button
           p.surface3 # 2: Light
           p.surface2 # 3: Midlight
-          p.bgDim # 4: Dark
+          p.bgLowest # 4: Dark
           p.border # 5: Mid
           text # 6: Text
           p.fg # 7: BrightText
@@ -382,7 +382,7 @@ let
     {
       "niri-colors.kdl" = ''
         layout {
-            background-color "${p.bgDim}"
+            background-color "transparent"
 
             focus-ring {
                 active-color "${p.accent}"
@@ -447,11 +447,12 @@ let
         [appearance]
         font_name = ${builtins.toJSON theme.fonts.sans}
         background_color = "${p.bg}"
-        primary_color = "${p.accent}"
+        primary_color = { base = "${p.accent}", text = "${p.onAccent}" }
         success_color = "${p.green}"
         warning_color = "${p.yellow}"
         danger_color = "${p.error}"
         text_color = "${p.fg}"
+        workspace_colors = ["${p.accent}", "${p.secondary}", "${p.tertiary}"]
 
         [appearance.bar]
         surface = "transparent"

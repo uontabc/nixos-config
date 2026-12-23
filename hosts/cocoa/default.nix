@@ -73,6 +73,7 @@
                   status = "enable";
                 }
               ];
+              exec = [ "theme-switch --reapply-wallpaper" ];
             };
           }
           {
@@ -84,6 +85,7 @@
                   status = "enable";
                 }
               ];
+              exec = [ "theme-switch --reapply-wallpaper" ];
             };
           }
         ];

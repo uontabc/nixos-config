@@ -56,10 +56,14 @@ jobs:
             '.#nixosConfigurations.cocoa.config.system.build.formatMount'
           warnings=$(nix eval --json --option allow-import-from-derivation false \
             '.#nixosConfigurations' --apply '
-              cfgs: {
+              cfgs:
+              let
+                user = cfgs.cocoa.config.my.user.name;
+              in
+              {
                 "cocoa.nixos" = cfgs.cocoa.config.warnings;
-                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.uontabc.warnings;
-                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.uontabc.programs.nixvim.warnings;
+                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.${user}.warnings;
+                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.${user}.programs.nixvim.warnings;
               }
             ')
           echo "$warnings" | jq .

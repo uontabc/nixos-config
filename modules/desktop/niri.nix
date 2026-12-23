@@ -37,8 +37,8 @@ in
       package = pkgs.niri;
     };
 
-    # Required so swaylock-effects can authenticate the user when unlocking.
-    security.pam.services.swaylock = { };
+    # Avoid racing with lxqt-policykit-agent and pulling in KDE Frameworks.
+    systemd.user.services.niri-flake-polkit.enable = false;
 
     # Enable /dev/uinput access so Vicinae's input-server can paste directly into active windows.
     hardware.uinput.enable = true;

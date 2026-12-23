@@ -20,13 +20,15 @@ pkgs.writeShellApplication {
   runtimeInputs = with pkgs; [
     awww
     coreutils
+    dbus
+    dconf
     fcitx5
     findutils
-    glib
     jq
     libnotify
     matugen
     procps
+    util-linux
     vicinae
   ];
 
@@ -56,39 +58,67 @@ pkgs.writeShellApplication {
     SOURCE_COLOR=""
     MODE="dark"
     SCHEME="scheme-tonal-spot"
+    LOCK_ACQUIRED=0
 
     usage() {
       cat <<'EOF'
     用法: theme-switch [选项] [壁纸路径]
 
     选项:
-      <图片路径>          应用指定壁纸并实时提取全栈配色
-      --pick              打开 Vicinae 壁纸选择器 (预览 ~/Pictures/Wallpapers)
-      --random            随机切换一张壁纸
-      --toggle-mode       一键切换深色 / 浅色模式
-      --mode dark|light   指定深色或浅色模式
-      --scheme <风格>     切换 Material You 配色风格:
-                          tonal-spot | fidelity | content | vibrant | expressive |
-                          neutral | monochrome | rainbow | fruit-salad | smart
-      --color <#RRGGBB>   从指定主色生成全栈动态配色（纯色背景）
-      --reset             重置为默认 Gruvbox Dark 主题
-      --restore           恢复上次保存的壁纸与配色（会话启动时自动调用）
-      --sync              同步当前主题至 GTK / VS Code（Home Manager 激活后调用）
-      --status            显示当前壁纸与主题状态
-      -h, --help          显示此帮助
+      <图片路径>            应用指定壁纸并实时提取全栈配色
+      --pick                打开 Vicinae 壁纸选择器 (预览 ~/Pictures/Wallpapers)
+      --random              随机切换一张壁纸
+      --toggle-mode         一键切换深色 / 浅色模式
+      --mode dark|light     指定深色或浅色模式
+      --scheme <风格>       切换 Material You 配色风格:
+                            tonal-spot | fidelity | content | vibrant | expressive |
+                            neutral | monochrome | rainbow | fruit-salad | smart
+      --color <#RRGGBB>     从指定主色生成全栈动态配色（纯色背景）
+      --reset               重置为默认 Gruvbox Dark 主题
+      --restore             恢复上次保存的壁纸与配色（会话启动时自动调用）
+      --reapply-wallpaper   仅重新应用当前壁纸（显示器切换时由 Kanshi 调用）
+      --sync                同步当前主题至 GTK / Qt / VS Code / dconf（Home Manager 激活后调用）
+      --status              显示当前壁纸与主题状态
+      -h, --help            显示此帮助
     EOF
+    }
+
+    ensure_dbus_address() {
+      if [[ -z "''${DBUS_SESSION_BUS_ADDRESS:-}" && -S "/run/user/$UID/bus" ]]; then
+        export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$UID/bus"
+      fi
+      [[ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" ]]
+    }
+
+    acquire_lock() {
+      if [[ "$LOCK_ACQUIRED" == "1" ]]; then
+        return 0
+      fi
+      mkdir -p "$STATE_DIR"
+      exec 9>"$STATE_DIR/.lock"
+      flock -x 9
+      LOCK_ACQUIRED=1
+    }
+
+    write_file_atomic() {
+      local target="$1"
+      local tmp
+      tmp=$(mktemp "$(dirname "$target")/.$(basename "$target").XXXXXX")
+      cat >"$tmp"
+      chmod 644 "$tmp"
+      mv -f "$tmp" "$target"
     }
 
     notify_user() {
       local title="$1"
       local body="$2"
-      if [[ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" || -S "/run/user/$UID/bus" ]]; then
+      if ensure_dbus_address; then
         notify-send -a "theme-switch" -t 3000 "$title" "$body" >/dev/null 2>&1 || true
       fi
     }
 
     load_state() {
-      if [[ -r "$STATE_FILE" ]]; then
+      if [[ -f "$STATE_FILE" && -r "$STATE_FILE" ]]; then
         # shellcheck disable=SC1090
         source "$STATE_FILE"
       fi
@@ -205,7 +235,7 @@ pkgs.writeShellApplication {
 
       mkdir -p "$GEN_DIR"
 
-      cat >"$GEN_DIR/gtk-settings.ini" <<EOF
+      write_file_atomic "$GEN_DIR/gtk-settings.ini" <<EOF
     [Settings]
     gtk-theme-name=$adw_theme
     gtk-icon-theme-name=$icon_theme
@@ -215,7 +245,7 @@ pkgs.writeShellApplication {
     gtk-application-prefer-dark-theme=$prefer_dark
     EOF
 
-      cat >"$GEN_DIR/gtkrc-2.0" <<EOF
+      write_file_atomic "$GEN_DIR/gtkrc-2.0" <<EOF
     gtk-theme-name="$GTK2_THEME"
     gtk-icon-theme-name="$icon_theme"
     gtk-font-name="$FONT_SANS $FONT_SIZE"
@@ -223,7 +253,7 @@ pkgs.writeShellApplication {
     gtk-cursor-theme-size=$CURSOR_SIZE
     EOF
 
-      cat >"$GEN_DIR/qt5ct.conf" <<EOF
+      write_file_atomic "$GEN_DIR/qtct.conf" <<EOF
     [Appearance]
     color_scheme_path=$GEN_DIR/qtct-colors.conf
     custom_palette=true
@@ -236,20 +266,7 @@ pkgs.writeShellApplication {
     general="$FONT_SANS,$FONT_SIZE,-1,5,50,0,0,0,0,0"
     EOF
 
-      cat >"$GEN_DIR/qt6ct.conf" <<EOF
-    [Appearance]
-    color_scheme_path=$GEN_DIR/qtct-colors.conf
-    custom_palette=true
-    icon_theme=$icon_theme
-    standard_dialogs=xdgdesktopportal
-    style=Fusion
-
-    [Fonts]
-    fixed="$FONT_MONO,$FONT_SIZE,-1,5,50,0,0,0,0,0"
-    general="$FONT_SANS,$FONT_SIZE,-1,5,50,0,0,0,0,0"
-    EOF
-
-      cat >"$GEN_DIR/fcitx5-classicui.conf" <<EOF
+      write_file_atomic "$GEN_DIR/fcitx5-classicui.conf" <<EOF
     Vertical Candidate List=False
     PerScreenDPI=True
     Theme=$fcitx_theme
@@ -262,7 +279,7 @@ pkgs.writeShellApplication {
 
     apply_vscode() {
       local payload="$GEN_DIR/vscode-colors.json"
-      [[ -r "$payload" ]] || return 0
+      [[ -f "$payload" && -r "$payload" ]] || return 0
       mkdir -p "$(dirname "$VSCODE_SETTINGS")"
       local base_file="$VSCODE_SETTINGS"
       if [[ ! -s "$base_file" ]]; then
@@ -287,19 +304,26 @@ pkgs.writeShellApplication {
       fi
     }
 
-    sync_gsettings() {
+    sync_dconf() {
       local mode="$1"
       local icon_theme="$2"
       local color_scheme="prefer-dark"
       local adw_theme="adw-gtk3-dark"
+      local empty_str=""
       if [[ "$mode" == "light" ]]; then
         color_scheme="prefer-light"
         adw_theme="adw-gtk3"
       fi
-      gsettings set org.gnome.desktop.interface color-scheme "$color_scheme" >/dev/null 2>&1 || true
-      gsettings set org.gnome.desktop.interface gtk-theme "" >/dev/null 2>&1 || true
-      gsettings set org.gnome.desktop.interface gtk-theme "$adw_theme" >/dev/null 2>&1 || true
-      gsettings set org.gnome.desktop.interface icon-theme "$icon_theme" >/dev/null 2>&1 || true
+      if ensure_dbus_address; then
+        dconf write /org/gnome/desktop/interface/color-scheme "'$color_scheme'" >/dev/null 2>&1 || true
+        dconf write /org/gnome/desktop/interface/gtk-theme "'$empty_str'" >/dev/null 2>&1 || true
+        dconf write /org/gnome/desktop/interface/gtk-theme "'$adw_theme'" >/dev/null 2>&1 || true
+        dconf write /org/gnome/desktop/interface/icon-theme "'$icon_theme'" >/dev/null 2>&1 || true
+      else
+        printf '[org/gnome/desktop/interface]\ncolor-scheme=%s\ngtk-theme=%s\nicon-theme=%s\n' \
+          "'$color_scheme'" "'$adw_theme'" "'$icon_theme'" \
+          | dbus-run-session -- dconf load / >/dev/null 2>&1 || true
+      fi
     }
 
     ensure_awww() {
@@ -307,9 +331,23 @@ pkgs.writeShellApplication {
       if awww query >/dev/null 2>&1; then
         return 0
       fi
-      awww-daemon >/dev/null 2>&1 </dev/null &
-      disown || true
       local i
+      if pgrep -u "$UID" '^(\.)?awww-daemon' >/dev/null 2>&1; then
+        for ((i = 0; i < 30; i++)); do
+          if awww query >/dev/null 2>&1; then
+            return 0
+          fi
+          pgrep -u "$UID" '^(\.)?awww-daemon' >/dev/null 2>&1 || break
+          sleep 0.1
+        done
+        if awww query >/dev/null 2>&1; then
+          return 0
+        fi
+      fi
+      if ! pgrep -u "$UID" '^(\.)?awww-daemon' >/dev/null 2>&1; then
+        awww-daemon >/dev/null 2>&1 </dev/null 9>&- &
+        disown || true
+      fi
       for ((i = 0; i < 40; i++)); do
         if awww query >/dev/null 2>&1; then
           return 0
@@ -323,7 +361,7 @@ pkgs.writeShellApplication {
       local transition="$1"
       local bg_stripped="$2"
       ensure_awww || return 0
-      if [[ "$SOURCE_TYPE" == "image" && -r "$WALLPAPER" ]]; then
+      if [[ "$SOURCE_TYPE" == "image" && -f "$WALLPAPER" && -r "$WALLPAPER" ]]; then
         if [[ "$transition" == "none" ]]; then
           awww img --transition-type none "$WALLPAPER" >/dev/null 2>&1 || true
         else
@@ -344,12 +382,36 @@ pkgs.writeShellApplication {
       local icon_theme="$2"
       write_runtime_configs "$mode" "$icon_theme"
       apply_vscode
-      sync_gsettings "$mode" "$icon_theme"
+      sync_dconf "$mode" "$icon_theme"
       vicinae theme set matugen >/dev/null 2>&1 || true
       pkill -u "$UID" -USR2 '^(\.)?ghostty' 2>/dev/null || true
       pkill -u "$UID" -USR2 '^(\.)?btop' 2>/dev/null || true
       pkill -u "$UID" -USR1 '^(\.)?nvim' 2>/dev/null || true
       fcitx5-remote -r >/dev/null 2>&1 || true
+    }
+
+    all_generated_present() {
+      local f
+      for f in \
+        "$GEN_DIR/ashell.toml" \
+        "$GEN_DIR/fastfetch.jsonc" \
+        "$GEN_DIR/ghostty.conf" \
+        "$GEN_DIR/gtk-colors.css" \
+        "$GEN_DIR/meta.env" \
+        "$GEN_DIR/niri-colors.kdl" \
+        "$GEN_DIR/nushell-colors.json" \
+        "$GEN_DIR/nvim-dashboard.svg" \
+        "$GEN_DIR/nvim-theme.lua" \
+        "$GEN_DIR/qtct-colors.conf" \
+        "$GEN_DIR/starship.toml" \
+        "$GEN_DIR/swaylock.conf" \
+        "$GEN_DIR/vscode-colors.json" \
+        "$GEN_DIR/yazi-theme.toml" \
+        "$GEN_DIR/zathurarc" \
+        "$VICINAE_THEME_FILE" \
+        "$BTOP_THEME_FILE"; do
+        [[ -f "$f" && -r "$f" ]] || return 1
+      done
     }
 
     resolve_meta_and_icon() {
@@ -358,7 +420,7 @@ pkgs.writeShellApplication {
       THEME_BG_DIM_STRIPPED="1d2021"
       THEME_PRIMARY="#fe8019"
       THEME_ICON_COLOR="orange"
-      if [[ -r "$META_FILE" ]]; then
+      if [[ -f "$META_FILE" && -r "$META_FILE" ]]; then
         # shellcheck disable=SC1090
         source "$META_FILE"
       fi
@@ -380,7 +442,7 @@ pkgs.writeShellApplication {
 
       case "$SOURCE_TYPE" in
         image)
-          if [[ ! -r "$WALLPAPER" ]]; then
+          if [[ ! -f "$WALLPAPER" || ! -r "$WALLPAPER" ]]; then
             echo "theme-switch: 找不到壁纸文件 '$WALLPAPER'，回退到默认主题" >&2
             SOURCE_TYPE="default"
             WALLPAPER=""
@@ -472,6 +534,11 @@ pkgs.writeShellApplication {
         notify_user "未找到壁纸" "请先将图片放入 $WALLPAPERS_DIR"
         exit 0
       fi
+      if ! vicinae ping >/dev/null 2>&1; then
+        notify_user "Vicinae 未运行" "无法打开壁纸选择器，请检查 vicinae 服务"
+        echo "theme-switch: 无法连接 vicinae 服务" >&2
+        exit 1
+      fi
       local choice="" rc=0
       choice=$(
         printf '%s\n' "''${WALLPAPER_LIST[@]}" | vicinae dmenu \
@@ -487,15 +554,21 @@ pkgs.writeShellApplication {
       local selected="''${choice%%$'\n'*}"
       case "$rc" in
         0)
-          [[ -n "$selected" && -r "$selected" ]] || exit 0
+          [[ -f "$selected" && -r "$selected" ]] || exit 0
+          acquire_lock
+          load_state
+          apply_cli_overrides
           SOURCE_TYPE="image"
           WALLPAPER="$selected"
           SOURCE_COLOR=""
           apply_current animate 1
           ;;
         10)
+          acquire_lock
+          load_state
+          apply_cli_overrides
           MODE="dark"
-          if [[ -n "$selected" && -r "$selected" ]]; then
+          if [[ -f "$selected" && -r "$selected" ]]; then
             SOURCE_TYPE="image"
             WALLPAPER="$selected"
             SOURCE_COLOR=""
@@ -503,8 +576,11 @@ pkgs.writeShellApplication {
           apply_current animate 1
           ;;
         11)
+          acquire_lock
+          load_state
+          apply_cli_overrides
           MODE="light"
-          if [[ -n "$selected" && -r "$selected" ]]; then
+          if [[ -f "$selected" && -r "$selected" ]]; then
             SOURCE_TYPE="image"
             WALLPAPER="$selected"
             SOURCE_COLOR=""
@@ -512,9 +588,14 @@ pkgs.writeShellApplication {
           apply_current animate 1
           ;;
         12)
+          acquire_lock
+          load_state
+          apply_cli_overrides
           pick_random
           ;;
         13)
+          acquire_lock
+          load_state
           SOURCE_TYPE="default"
           WALLPAPER=""
           SOURCE_COLOR=""
@@ -539,8 +620,6 @@ pkgs.writeShellApplication {
       printf 'Icons:     %s\n' "$RESOLVED_ICON_THEME"
     }
 
-    load_state
-
     if (($# == 0)); then
       usage
       exit 0
@@ -548,6 +627,42 @@ pkgs.writeShellApplication {
 
     ACTION="apply"
     REFRESH_SYNC="0"
+    CLI_TOGGLE_MODE="0"
+    CLI_RESET="0"
+    CLI_MODE=""
+    CLI_SCHEME=""
+    CLI_SOURCE_TYPE=""
+    CLI_WALLPAPER=""
+    CLI_SOURCE_COLOR=""
+
+    apply_cli_overrides() {
+      if [[ "$CLI_RESET" == "1" ]]; then
+        SOURCE_TYPE="default"
+        WALLPAPER=""
+        SOURCE_COLOR=""
+        MODE="dark"
+        SCHEME="scheme-tonal-spot"
+      fi
+      if [[ -n "$CLI_SOURCE_TYPE" ]]; then
+        SOURCE_TYPE="$CLI_SOURCE_TYPE"
+        WALLPAPER="$CLI_WALLPAPER"
+        SOURCE_COLOR="$CLI_SOURCE_COLOR"
+      fi
+      if [[ -n "$CLI_SCHEME" ]]; then
+        SCHEME="$CLI_SCHEME"
+      fi
+      if [[ -n "$CLI_MODE" ]]; then
+        MODE="$CLI_MODE"
+      fi
+      if [[ "$CLI_TOGGLE_MODE" == "1" ]]; then
+        if [[ "$MODE" == "dark" ]]; then
+          MODE="light"
+        else
+          MODE="dark"
+        fi
+      fi
+    }
+
     while (($# > 0)); do
       case "$1" in
         -h|--help)
@@ -555,8 +670,8 @@ pkgs.writeShellApplication {
           exit 0
           ;;
         --status)
-          print_status
-          exit 0
+          ACTION="status"
+          shift
           ;;
         --pick)
           ACTION="pick"
@@ -567,11 +682,8 @@ pkgs.writeShellApplication {
           shift
           ;;
         --toggle-mode)
-          if [[ "$MODE" == "dark" ]]; then
-            MODE="light"
-          else
-            MODE="dark"
-          fi
+          CLI_TOGGLE_MODE="1"
+          CLI_MODE=""
           shift
           ;;
         --mode)
@@ -579,7 +691,8 @@ pkgs.writeShellApplication {
             echo "theme-switch: --mode 仅支持 dark 或 light" >&2
             exit 1
           fi
-          MODE="$2"
+          CLI_MODE="$2"
+          CLI_TOGGLE_MODE="0"
           shift 2
           ;;
         --scheme)
@@ -587,7 +700,7 @@ pkgs.writeShellApplication {
             echo "theme-switch: --scheme 需要提供风格名称" >&2
             exit 1
           fi
-          SCHEME=$(normalize_scheme "$2")
+          CLI_SCHEME=$(normalize_scheme "$2")
           shift 2
           ;;
         --color)
@@ -595,21 +708,27 @@ pkgs.writeShellApplication {
             echo "theme-switch: --color 需要提供 #RRGGBB 颜色值" >&2
             exit 1
           fi
-          SOURCE_TYPE="color"
-          SOURCE_COLOR=$(normalize_hex "$2")
-          WALLPAPER=""
+          CLI_SOURCE_TYPE="color"
+          CLI_SOURCE_COLOR=$(normalize_hex "$2")
+          CLI_WALLPAPER=""
           shift 2
           ;;
         --reset)
-          SOURCE_TYPE="default"
-          WALLPAPER=""
-          SOURCE_COLOR=""
-          MODE="dark"
-          SCHEME="scheme-tonal-spot"
+          CLI_RESET="1"
+          CLI_SOURCE_TYPE=""
+          CLI_WALLPAPER=""
+          CLI_SOURCE_COLOR=""
+          CLI_MODE=""
+          CLI_SCHEME=""
+          CLI_TOGGLE_MODE="0"
           shift
           ;;
         --restore)
           ACTION="restore"
+          shift
+          ;;
+        --reapply-wallpaper)
+          ACTION="reapply-wallpaper"
           shift
           ;;
         --sync)
@@ -622,43 +741,62 @@ pkgs.writeShellApplication {
           ;;
         --)
           shift
-          if (($# > 0)); then
-            if [[ ! -r "$1" ]]; then
-              echo "theme-switch: 无法读取图片 '$1'" >&2
+          if (($# > 1)); then
+            echo "theme-switch: 仅支持提供一个壁纸路径" >&2
+            exit 1
+          fi
+          if (($# == 1)); then
+            if [[ ! -f "$1" || ! -r "$1" ]]; then
+              echo "theme-switch: 无法读取图片文件 '$1'" >&2
               exit 1
             fi
-            SOURCE_TYPE="image"
-            WALLPAPER=$(realpath "$1")
-            SOURCE_COLOR=""
-            shift
+            CLI_SOURCE_TYPE="image"
+            CLI_WALLPAPER=$(realpath "$1")
+            CLI_SOURCE_COLOR=""
           fi
+          break
           ;;
         -*)
           echo "theme-switch: 未知参数 '$1'（运行 theme-switch --help 查看用法）" >&2
           exit 1
           ;;
         *)
-          if [[ ! -r "$1" ]]; then
-            echo "theme-switch: 无法读取图片 '$1'" >&2
+          if [[ ! -f "$1" || ! -r "$1" ]]; then
+            echo "theme-switch: 无法读取图片文件 '$1'" >&2
             exit 1
           fi
-          SOURCE_TYPE="image"
-          WALLPAPER=$(realpath "$1")
-          SOURCE_COLOR=""
+          CLI_SOURCE_TYPE="image"
+          CLI_WALLPAPER=$(realpath "$1")
+          CLI_SOURCE_COLOR=""
           shift
           ;;
       esac
     done
 
     case "$ACTION" in
+      status)
+        load_state
+        print_status
+        ;;
       pick)
         pick_interactive
         ;;
       random)
+        acquire_lock
+        load_state
+        apply_cli_overrides
         pick_random
         ;;
+      reapply-wallpaper)
+        acquire_lock
+        load_state
+        resolve_meta_and_icon
+        apply_wallpaper none "$THEME_BG_DIM_STRIPPED"
+        ;;
       restore)
-        if [[ ! -r "$META_FILE" || ! -r "$GEN_DIR/niri-colors.kdl" || ! -r "$VICINAE_THEME_FILE" || ! -r "$BTOP_THEME_FILE" ]]; then
+        acquire_lock
+        load_state
+        if ! all_generated_present; then
           apply_current none 0
         else
           resolve_meta_and_icon
@@ -667,10 +805,12 @@ pkgs.writeShellApplication {
         fi
         ;;
       sync)
+        acquire_lock
+        load_state
         if [[ "$REFRESH_SYNC" == "1" ]]; then
           case "$SOURCE_TYPE" in
             image)
-              if [[ -r "$WALLPAPER" ]]; then
+              if [[ -f "$WALLPAPER" && -r "$WALLPAPER" ]]; then
                 matugen image \
                   --config "$MATUGEN_CONFIG" \
                   --mode "$MODE" \
@@ -695,16 +835,21 @@ pkgs.writeShellApplication {
               ;;
           esac
         fi
-        if [[ -r "$META_FILE" ]]; then
+        if [[ -f "$META_FILE" && -r "$META_FILE" ]]; then
           resolve_meta_and_icon
-          write_runtime_configs "$THEME_MODE" "$RESOLVED_ICON_THEME"
-          apply_vscode
-          if [[ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" || -S "/run/user/$UID/bus" ]]; then
-            sync_gsettings "$THEME_MODE" "$RESOLVED_ICON_THEME"
+          if [[ "$REFRESH_SYNC" == "1" ]] && ensure_dbus_address; then
+            reload_apps "$THEME_MODE" "$RESOLVED_ICON_THEME"
+          else
+            write_runtime_configs "$THEME_MODE" "$RESOLVED_ICON_THEME"
+            apply_vscode
+            sync_dconf "$THEME_MODE" "$RESOLVED_ICON_THEME"
           fi
         fi
         ;;
       apply)
+        acquire_lock
+        load_state
+        apply_cli_overrides
         apply_current animate 1
         ;;
     esac

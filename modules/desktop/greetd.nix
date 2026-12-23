@@ -16,6 +16,7 @@ in
   config = lib.mkIf cfg.greetd.enable {
     services.greetd = {
       enable = true;
+      useTextGreeter = true;
       settings.default_session = {
         command = "${lib.getExe pkgs.tuigreet} --time --remember --cmd ${sessionCmd}";
         user = "greeter";
@@ -23,15 +24,5 @@ in
     };
 
     security.pam.services.greetd.enableGnomeKeyring = true;
-
-    systemd.services.greetd.serviceConfig = {
-      Type = "idle";
-      StandardInput = "tty";
-      StandardOutput = "tty";
-      StandardError = "journal";
-      TTYReset = true;
-      TTYVHangup = true;
-      TTYVTDisallocate = true;
-    };
   };
 }

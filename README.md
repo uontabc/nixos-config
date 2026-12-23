@@ -15,7 +15,7 @@
 | --- | --- | --- | --- |
 | **`cocoa`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA、`greetd` → `niri`、`awww` + Matugen 动态配色、Nushell、KVM/VFIO | `26.11` |
 
-- **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`）。
+- **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`、`fcitx5-rime-wanxiang`）。
 - **CI 策略**：`push`/`PR` 仅跑快速校验（`flake check --no-build`、`nixfmt`、`formatMount`、零警告）；完整构建与 `dynamic-theme` 校验通过手动触发 `ci.yml` 或每日 `update-flake.yml` 执行。
 
 ## 目录结构
@@ -35,7 +35,7 @@
 │       ├── theme/              # default.nix、templates.nix、script.nix（awww + Matugen 4 与 theme-switch）
 │       ├── neovim/             # default.nix、lsp.nix、ui.nix、keymaps.nix
 │       └── desktop/            # default.nix、niri.nix、bar.nix、launcher.nix、session.nix、terminal.nix、theme.nix、fcitx5.nix、apps.nix、vscode.nix
-├── overlays/default.nix        # fcitx5-themes-candlelight、QQ Wayland IME 包装
+├── overlays/default.nix        # fcitx5-themes-candlelight、fcitx5-rime-wanxiang
 └── templates/{rust,cpp}/       # 独立项目 devShell 模板
 ```
 
@@ -237,9 +237,10 @@ systemctl status btrbk-persist.timer libvirt-defaults
   '';
   ```
   若 BitLocker 链式启动触发恢复密钥提示，改用 `protocol: efi_boot_entry` + `entry: Windows Boot Manager`（以 `efibootmgr` 为准）。
+- **Windows 双系统时钟同步**：NixOS 硬件时钟使用 UTC，在 Windows 管理员终端执行 `reg add HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f` 即可避免双系统 8 小时偏移。
 - **Live ISO 救援挂载**：`sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- --mode mount ./hosts/cocoa/disko.nix`。
 - **Vaultix**：在 `flake.nix` 设置 `flake.vaultix.identity` → 主机导入 `inputs.vaultix.nixosModules.default` 并配 `vaultix.settings.hostPubkey` → 用 `nix run .#vaultix.app.x86_64-linux.{edit,renc}` 维护密文；声明 `vaultix.secrets."user-password"` 与 `vaultix.beforeUserborn = [ "user-password" ]` 可接管用户密码。
-- **Git SSH 签名**：设置 `my.user.sshSigningKey`（密钥路径或 `ssh-*` / `sk-ssh-*` / `ecdsa-sha2-*` 内联公钥，自动生成 `allowed_signers`）。
+- **Git SSH 签名**：设置 `my.user.sshSigningKey`（密钥路径或 `ssh-*` / `sk-ssh-*` / `ecdsa-sha2-*` / `sk-ecdsa-sha2-*` 内联公钥；内联公钥自动生成 `allowed_signers`）。
 
 </details>
 
@@ -255,7 +256,7 @@ systemctl status btrbk-persist.timer libvirt-defaults
 | `Mod+T` / `Mod+Return` | Ghostty 终端 | `Mod+方向键` | 切换列 / 窗口焦点 |
 | `Mod+E` | Ghostty + Yazi | `Mod+Shift+方向键` | 移动列 / 窗口 |
 | `Mod+D` / `Mod+V` | Vicinae 启动器 / 剪贴板 | `Mod+Ctrl+Left/Right` | 切换显示器（加 `Shift` 移列） |
-| `Mod+W` / `Mod+Shift+W` | 壁纸选择器 / 切换深浅 | `Mod+Page_Up/Down` / `滚轮` | 切换工作区（加 `Shift` 移列） |
+| `Mod+W` / `Mod+Shift+W` | 壁纸选择器 / 切换深浅 | `Mod+Page_Up/Down`（加 `Shift` 移列）/ `Mod+滚轮` | 切换工作区 |
 | `Mod+L` / `Mod+Q` | 锁屏 / 关闭窗口 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移列到工作区 1–9 |
 | `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Mod+R` / `Mod+C` | 预设列宽（50/70/85%）/ 居中 |
 | `Mod+O` / `Mod+Grave` | 工作区总览 | `Mod+-` / `Mod+=` | 列宽 ±10%（加 `Ctrl` 调高度） |
@@ -270,7 +271,7 @@ systemctl status btrbk-persist.timer libvirt-defaults
 | `Ctrl+Shift+O` / `Ctrl+Shift+E` | 向右 / 向下新建分屏 |
 | `Ctrl+Alt+H/J/K/L` 或 `Ctrl+Alt+方向键` | 切换分屏焦点（`Ctrl+Alt+Tab` 循环） |
 | `Ctrl+Shift+Enter` | 缩放 / 还原当前分屏 |
-| `Ctrl+Shift+T` / `Ctrl+T` | 新建标签页 / 切换下一标签页 |
+| `Ctrl+Shift+T` / `Ctrl+Tab` | 新建标签页 / 切换标签页（加 `Shift` 上一页） |
 
 </details>
 

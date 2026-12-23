@@ -25,7 +25,6 @@
         libGL
         libGLU
         glib
-        libgcc
       ];
     };
 

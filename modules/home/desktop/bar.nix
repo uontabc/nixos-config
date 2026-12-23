@@ -8,6 +8,8 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  isDark = theme.style == "dark";
+  accentFg = if isDark then c.base else "#ffffff";
   dynamicTheme = config.my.dynamicTheme;
   swaylock = lib.getExe pkgs.swaylock-effects;
   pgrep = "${pkgs.procps}/bin/pgrep";
@@ -16,6 +18,24 @@ let
 in
 lib.mkIf osConfig.my.desktop.niri.enable {
   home.packages = [ pkgs.ashell ];
+
+  systemd.user.services.ashell = {
+    Unit = {
+      Description = "Ashell status bar";
+      ConditionEnvironment = "WAYLAND_DISPLAY";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "simple";
+      ExecStart = "${pkgs.ashell}/bin/ashell";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
 
   xdg.configFile."ashell/config.toml".source =
     if dynamicTheme.enable then
@@ -59,11 +79,19 @@ lib.mkIf osConfig.my.desktop.niri.enable {
           font_name = theme.fonts.sans;
           bar.surface = "transparent";
           background_color = theme.bg;
-          primary_color = theme.accent;
+          primary_color = {
+            base = theme.accent;
+            text = accentFg;
+          };
           success_color = c.green;
           warning_color = c.yellow;
           danger_color = c.red;
           text_color = theme.fg;
+          workspace_colors = [
+            theme.accent
+            c.blue
+            c.mauve
+          ];
         };
       };
 }

@@ -73,41 +73,17 @@ in
       path = lib.getExe pkgs.xwayland-satellite;
     };
 
-    spawn-at-startup = [
-      { command = [ "ashell" ]; }
-      { command = [ "lxqt-policykit-agent" ]; }
+    spawn-at-startup = lib.optionals (!dynamicTheme.enable) [
       {
         command = [
-          "fcitx5"
-          "-d"
-          "--replace"
+          "swaybg"
+          "-c"
+          c.mantle
+          "-m"
+          "solid_color"
         ];
       }
-    ]
-    ++ (
-      if dynamicTheme.enable then
-        [
-          { command = [ "awww-daemon" ]; }
-          {
-            command = [
-              "theme-switch"
-              "--restore"
-            ];
-          }
-        ]
-      else
-        [
-          {
-            command = [
-              "swaybg"
-              "-c"
-              c.mantle
-              "-m"
-              "solid_color"
-            ];
-          }
-        ]
-    );
+    ];
 
     prefer-no-csd = true;
     screenshot-path = "~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png";
@@ -115,7 +91,7 @@ in
 
     layout = {
       gaps = 8;
-      background-color = c.mantle;
+      background-color = if dynamicTheme.enable then "transparent" else c.mantle;
       center-focused-column = "on-overflow";
       always-center-single-column = true;
       preset-column-widths = [
@@ -144,12 +120,27 @@ in
         draw-border-with-background = false;
       }
       {
-        matches = [ { title = "^Picture-in-Picture$"; } ];
+        matches = [ { title = "^(Picture-in-Picture|画中画)$"; } ];
         open-floating = true;
       }
       {
         matches = [ { app-id = "^org\\.pulseaudio\\.pavucontrol$"; } ];
         open-floating = true;
+      }
+      {
+        matches = [ { app-id = "^lxqt-policykit-agent$"; } ];
+        open-floating = true;
+      }
+      {
+        matches = [ { app-id = "^org\\.keepassxc\\.KeePassXC$"; } ];
+        block-out-from = "screen-capture";
+      }
+    ];
+
+    layer-rules = lib.optionals dynamicTheme.enable [
+      {
+        matches = [ { namespace = "^awww-daemon$"; } ];
+        place-within-backdrop = true;
       }
     ];
 
@@ -160,7 +151,10 @@ in
         "Mod+Return".action = spawn "ghostty";
         "Mod+E".action = spawn "ghostty" "-e" "yazi";
         # Mod+D (Vicinae launcher) and Mod+V (Vicinae clipboard history) are bound in ./launcher.nix.
-        "Mod+L".action = spawn "swaylock";
+        "Mod+L" = {
+          repeat = false;
+          action = spawn "loginctl" "lock-session";
+        };
         "Mod+Q" = {
           repeat = false;
           action = close-window;

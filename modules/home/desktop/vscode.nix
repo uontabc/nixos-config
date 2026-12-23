@@ -63,5 +63,6 @@ let
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
   home.packages = [ editor ];
-  my.writableConfig."Code/User/settings.json" = builtins.toJSON settings;
+  my.writableConfig."Code/User/settings.json" =
+    (pkgs.formats.json { }).generate "vscode-settings.json" settings;
 }

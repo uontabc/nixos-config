@@ -13,12 +13,7 @@
         waylandFrontend = true;
         addons = [
           pkgs.fcitx5-themes-candlelight
-          (pkgs.fcitx5-rime.override {
-            rimeDataPkgs = with pkgs; [
-              rime-data
-              rime-wanxiang
-            ];
-          })
+          pkgs.fcitx5-rime-wanxiang
         ];
       };
     };

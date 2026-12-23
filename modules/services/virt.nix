@@ -58,7 +58,8 @@ in
     };
 
     systemd.tmpfiles.rules = [
-      "d /var/lib/libvirt/images 2770 qemu-libvirtd libvirtd - -"
+      # Create as a nested Btrfs subvolume (when absent on Btrfs) so @persist snapshots stop at its boundary.
+      "v /var/lib/libvirt/images 2770 qemu-libvirtd libvirtd - -"
       # Disable Btrfs CoW on new VM disk images to avoid write amplification and fragmentation.
       "h /var/lib/libvirt/images - - - - +C"
     ];
@@ -72,14 +73,36 @@ in
         "libvirtd.service"
         "systemd-tmpfiles-setup.service"
       ];
-      path = [ pkgs.gnugrep ];
+      path = with pkgs; [
+        btrfs-progs
+        coreutils
+        e2fsprogs
+        gnugrep
+      ];
       unitConfig.RequiresMountsFor = "/var/lib/libvirt";
       serviceConfig = {
         Type = "oneshot";
         RemainAfterExit = true;
       };
       script = ''
-        ${pkgs.coreutils}/bin/install -d -m 2770 -o qemu-libvirtd -g libvirtd /var/lib/libvirt/images
+        set -euo pipefail
+        images_dir=/var/lib/libvirt/images
+
+        if [[ "$(stat -f -c %T /var/lib/libvirt)" == "btrfs" ]]; then
+          if ! btrfs subvolume show "$images_dir" >/dev/null 2>&1; then
+            if [[ ! -e "$images_dir" ]]; then
+              btrfs subvolume create "$images_dir"
+            elif [[ -d "$images_dir" && ! -L "$images_dir" && -z "$(ls -A "$images_dir")" ]]; then
+              rmdir "$images_dir"
+              btrfs subvolume create "$images_dir"
+            fi
+          fi
+          chattr +C "$images_dir" || true
+        fi
+
+        install -d -m 2770 -o qemu-libvirtd -g libvirtd "$images_dir"
+        chown qemu-libvirtd:libvirtd "$images_dir"
+        chmod 2770 "$images_dir"
 
         ${virsh} net-autostart default
         if ! ${virsh} net-list --name | grep -Fxq default; then
@@ -87,7 +110,7 @@ in
         fi
 
         if ! ${virsh} pool-info default >/dev/null 2>&1; then
-          ${virsh} pool-define-as default dir --target /var/lib/libvirt/images
+          ${virsh} pool-define-as default dir --target "$images_dir"
         fi
         ${virsh} pool-autostart default
         if ! ${virsh} pool-list --name | grep -Fxq default; then

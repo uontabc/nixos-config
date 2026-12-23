@@ -32,6 +32,7 @@ lib.mkIf osConfig.my.desktop.niri.enable {
     enable = true;
     events = {
       before-sleep = lockIfUnlocked;
+      after-resume = "${niriBin} msg action power-on-monitors";
       lock = lockIfUnlocked;
     };
     timeouts = [
@@ -45,6 +46,64 @@ lib.mkIf osConfig.my.desktop.niri.enable {
         resumeCommand = "${niriBin} msg action power-on-monitors";
       }
     ];
+  };
+
+  systemd.user.services = {
+    lxqt-policykit-agent = {
+      Unit = {
+        Description = "LXQt PolicyKit authentication agent";
+        ConditionEnvironment = "WAYLAND_DISPLAY";
+        PartOf = [ "graphical-session.target" ];
+        After = [ "graphical-session.target" ];
+      };
+      Service = {
+        Type = "simple";
+        ExecStart = "${pkgs.lxqt.lxqt-policykit}/bin/lxqt-policykit-agent";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      Install = {
+        WantedBy = [ "graphical-session.target" ];
+      };
+    };
+
+    awww-daemon = lib.mkIf dynamicTheme.enable {
+      Unit = {
+        Description = "Animated Wayland wallpaper daemon";
+        ConditionEnvironment = "WAYLAND_DISPLAY";
+        PartOf = [ "graphical-session.target" ];
+        After = [ "graphical-session.target" ];
+      };
+      Service = {
+        Type = "simple";
+        ExecStart = "${pkgs.awww}/bin/awww-daemon";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      Install = {
+        WantedBy = [ "graphical-session.target" ];
+      };
+    };
+
+    theme-restore = lib.mkIf dynamicTheme.enable {
+      Unit = {
+        Description = "Restore dynamic wallpaper and desktop theme";
+        ConditionEnvironment = "WAYLAND_DISPLAY";
+        PartOf = [ "graphical-session.target" ];
+        After = [
+          "graphical-session.target"
+          "awww-daemon.service"
+        ];
+        Wants = [ "awww-daemon.service" ];
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe dynamicTheme.package} --restore";
+      };
+      Install = {
+        WantedBy = [ "graphical-session.target" ];
+      };
+    };
   };
 
   # Manage host-defined external/laptop display switching without overriding Niri's modes or scale.

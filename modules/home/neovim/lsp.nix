@@ -73,7 +73,10 @@ in
         {
           key = "gr";
           action = raw "Snacks.picker.lsp_references";
-          options.desc = "查找引用";
+          options = {
+            desc = "查找引用";
+            nowait = true;
+          };
         }
         {
           key = "gI";
@@ -140,20 +143,28 @@ in
           [
             g.bash
             g.c
+            g.cmake
             g.cpp
             g.diff
+            g.gitcommit
+            g.go
+            g.javascript
             g.json
+            g.kdl
             g.lua
             g.luadoc
             g.luap
             g.markdown
             g.markdown_inline
             g.nix
+            g.nu
             g.printf
             g.query
             g.regex
             g.rust
             g.toml
+            g.tsx
+            g.typescript
             g.vim
             g.vimdoc
             g.yaml
@@ -214,8 +225,8 @@ in
             lua = [ "stylua" ];
             nix = [ "nixfmt" ];
             rust = [ "rustfmt" ];
-            c = [ "clang_format" ];
-            cpp = [ "clang_format" ];
+            c = [ "clang-format" ];
+            cpp = [ "clang-format" ];
             go = [ "gofmt" ];
             javascript = [ "prettier" ];
             typescript = [ "prettier" ];

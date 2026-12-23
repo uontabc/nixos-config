@@ -58,6 +58,7 @@ lib.mkIf osConfig.my.desktop.apps.enable {
 
   programs.mpv = {
     enable = true;
+    scripts = [ pkgs.mpvScripts.mpris ];
     config = {
       vo = "gpu-next";
       gpu-context = "wayland";

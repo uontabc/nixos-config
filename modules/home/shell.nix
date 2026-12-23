@@ -11,6 +11,11 @@ let
   accent = theme.accent;
   nuBaseTheme = if theme.style == "dark" then "dark-theme" else "light-theme";
   dynamicTheme = config.my.dynamicTheme;
+  nuThemeImport =
+    if dynamicTheme.enable then
+      "use std/config [ dark-theme light-theme ]"
+    else
+      "use std/config ${nuBaseTheme}";
   historyDir = "${config.xdg.stateHome}/nushell";
 in
 {
@@ -22,6 +27,7 @@ in
       show_banner = false;
       edit_mode = "emacs";
       auto_cd_implicit = true;
+      use_kitty_protocol = true;
       highlight_resolved_externals = true;
       history = {
         path = "${historyDir}/history.sqlite3";
@@ -35,7 +41,6 @@ in
     # Keep Nushell's structured `ls` builtin intact; expose eza under `l`/`ll`/`la`.
     shellAliases = {
       v = "nvim";
-      dev = "nix develop -c nu";
     }
     // lib.optionalAttrs osConfig.my.dev.enable {
       l = "eza --group-directories-first";
@@ -50,7 +55,11 @@ in
     extraConfig = lib.mkMerge [
       (lib.mkOrder 1000 (
         ''
-          use std/config ${nuBaseTheme}
+          def --wrapped dev [...args: string] {
+            ^nix develop ...$args -c nu
+          }
+
+          ${nuThemeImport}
           $env.config.color_config = ((${nuBaseTheme}) | merge {
             separator: "${c.overlay0}"
             leading_trailing_space_bg: { attr: "n" }
@@ -111,9 +120,6 @@ in
           })
         ''
         + lib.optionalString dynamicTheme.enable ''
-          use std/config dark-theme
-          use std/config light-theme
-
           def --env apply-dynamic-theme [] {
             let path = ${lib.hm.nushell.toNushell { } "${dynamicTheme.genDir}/nushell-colors.json"}
             if not ($path | path exists) {
@@ -229,5 +235,10 @@ in
   programs.fzf = {
     enable = true;
     enableNushellIntegration = true;
+  }
+  // lib.optionalAttrs osConfig.my.dev.enable {
+    defaultCommand = "fd --type f --hidden --exclude .git";
+    fileWidget.command = "fd --type f --hidden --exclude .git";
+    changeDirWidget.command = "fd --type d --hidden --exclude .git";
   };
 }

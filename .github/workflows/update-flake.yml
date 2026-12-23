@@ -78,10 +78,14 @@ jobs:
             '.#nixosConfigurations.cocoa.config.system.build.formatMount'
           warnings=$(nix eval --json --option allow-import-from-derivation false \
             '.#nixosConfigurations' --apply '
-              cfgs: {
+              cfgs:
+              let
+                user = cfgs.cocoa.config.my.user.name;
+              in
+              {
                 "cocoa.nixos" = cfgs.cocoa.config.warnings;
-                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.uontabc.warnings;
-                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.uontabc.programs.nixvim.warnings;
+                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.${user}.warnings;
+                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.${user}.programs.nixvim.warnings;
               }
             ')
           echo "$warnings" | jq .
@@ -94,11 +98,12 @@ jobs:
             done
           fi
 
-      - name: Build cocoa host (desktop)
+      - name: Build cocoa host and dynamic theme checks
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           nix build --no-link --print-build-logs \
             --option allow-import-from-derivation false \
+            '.#checks.x86_64-linux.dynamic-theme' \
             '.#nixosConfigurations.cocoa.config.system.build.toplevel'
           df -h /
 
@@ -106,16 +111,18 @@ jobs:
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          out_path=$(nix build --no-link --print-out-paths \
-            --option allow-import-from-derivation false \
-            '.#packages.x86_64-linux.fcitx5-themes-candlelight' | head -n 1)
-          printf '%s\n' "$out_path" | cachix push uontabc
-          current_pin=$(cachix pins get uontabc fcitx5-themes-candlelight --json 2>/dev/null | jq -r '.lastRevision.storePath // empty' || true)
-          if [ "$current_pin" != "$out_path" ]; then
-            cachix pin uontabc fcitx5-themes-candlelight "$out_path" --keep-revisions 2
-          else
-            echo "Pin fcitx5-themes-candlelight already points to ${out_path}."
-          fi
+          for pkg in fcitx5-themes-candlelight fcitx5-rime-wanxiang; do
+            out_path=$(nix build --no-link --print-out-paths \
+              --option allow-import-from-derivation false \
+              ".#packages.x86_64-linux.${pkg}" | head -n 1)
+            printf '%s\n' "$out_path" | cachix push uontabc
+            current_pin=$(cachix pins get uontabc "$pkg" --json 2>/dev/null | jq -r '.lastRevision.storePath // empty' || true)
+            if [ "$current_pin" != "$out_path" ]; then
+              cachix pin uontabc "$pkg" "$out_path" --keep-revisions 2
+            else
+              echo "Pin ${pkg} already points to ${out_path}."
+            fi
+          done
 
       - name: Commit and push updated flake.lock
         if: steps.update.outputs.changed == 'true'

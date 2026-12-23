@@ -17,7 +17,8 @@
       open = true;
       modesetting.enable = true;
       powerManagement.enable = true;
-      nvidiaSettings = true;
+      # X11 NV-CONTROL GUI does not work on Wayland and builds uncached from source.
+      nvidiaSettings = false;
       package = lib.mkDefault config.boot.kernelPackages.nvidiaPackages.latest;
     };
 

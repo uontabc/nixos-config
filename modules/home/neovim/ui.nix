@@ -349,9 +349,12 @@ in
             };
           };
           input.enabled = true;
-          terminal.win = {
-            position = "bottom";
-            height = 0.3;
+          terminal = {
+            shell = lib.getExe pkgs.nushell;
+            win = {
+              position = "bottom";
+              height = 0.3;
+            };
           };
         };
       };
@@ -424,13 +427,21 @@ in
           on_attach = raw ''
             function(buf)
               local gs = require("gitsigns")
-              local function bmap(key, action, desc)
-                vim.keymap.set("n", key, action, { buffer = buf, desc = desc })
+              local function bmap(key, action, desc, mode)
+                vim.keymap.set(mode or "n", key, action, { buffer = buf, desc = desc })
               end
               bmap("]h", function() gs.nav_hunk("next") end, "下一个 Git 改动")
               bmap("[h", function() gs.nav_hunk("prev") end, "上一个 Git 改动")
               bmap("<leader>gh", gs.preview_hunk, "预览当前改动")
               bmap("<leader>gs", gs.stage_hunk, "暂存 / 取消暂存当前改动")
+              bmap("<leader>gs", function()
+                gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
+              end, "暂存 / 取消暂存选中改动", "x")
+              bmap("<leader>gS", gs.stage_buffer, "暂存当前文件全部改动")
+              bmap("<leader>gr", gs.reset_hunk, "还原当前改动")
+              bmap("<leader>gr", function()
+                gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
+              end, "还原选中改动", "x")
               bmap("<leader>gB", gs.blame_line, "查看当前行提交信息")
               bmap("<leader>gd", gs.diffthis, "与 Git 索引对比")
             end

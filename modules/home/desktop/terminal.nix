@@ -41,14 +41,15 @@ lib.mkIf osConfig.my.desktop.apps.enable {
       keybind = ctrl+alt+right=goto_split:right
       keybind = ctrl+alt+tab=goto_split:next
       keybind = ctrl+shift+enter=toggle_split_zoom
-      keybind = ctrl+t=next_tab
+      keybind = ctrl+tab=next_tab
+      keybind = ctrl+shift+tab=previous_tab
       keybind = ctrl+shift+t=new_tab
     '';
 
     "ghostty/themes/${theme.name}".text = ''
       background = ${c.base}
       foreground = ${c.text}
-      cursor-color = ${c.text}
+      cursor-color = ${theme.accent}
       cursor-text = ${c.base}
       selection-background = ${c.selection}
       selection-foreground = ${c.text}

@@ -14,6 +14,7 @@ let
   luksUnits = lib.mapAttrsToList (
     name: _: "systemd-cryptsetup@${utils.escapeSystemdPath name}.service"
   ) config.boot.initrd.luks.devices;
+  ppdEnabled = config.services.power-profiles-daemon.enable;
 in
 {
   imports = [ inputs.preservation.nixosModules.preservation ];
@@ -89,10 +90,11 @@ in
           delete_subvolume_recursively() {
             local subvol="$1"
             local child
+            [[ -e "$subvol" ]] || return 0
             while IFS= read -r child; do
-              [[ -n "$child" ]] && delete_subvolume_recursively "/btrfs_tmp/$child"
+              [[ -n "$child" && -e "/btrfs_tmp/$child" ]] && delete_subvolume_recursively "/btrfs_tmp/$child"
             done < <(btrfs subvolume list -o "$subvol" | cut -f 9- -d ' ')
-            btrfs subvolume delete "$subvol"
+            [[ -e "$subvol" ]] && btrfs subvolume delete "$subvol"
           }
 
           if [[ -d /btrfs_tmp/old_roots ]]; then
@@ -174,6 +176,7 @@ in
           "/var/lib/upower"
         ]
         ++ lib.optional config.services.fwupd.enable "/var/lib/fwupd"
+        ++ lib.optional ppdEnabled "/var/lib/power-profiles-daemon"
         ++ lib.optional config.my.boot.enable {
           directory = "/var/lib/sbctl";
           mode = "0700";
@@ -203,57 +206,69 @@ in
           }
         ];
 
-        users.${user}.directories = [
-          "Desktop"
-          "Documents"
-          "Downloads"
-          "Pictures"
-          "Videos"
-          "nixos-config"
-          {
-            directory = ".ssh";
+        users.${user} = {
+          directories = [
+            "Desktop"
+            "Documents"
+            "Downloads"
+            "Pictures"
+            "Videos"
+            "nixos-config"
+            {
+              directory = ".ssh";
+              mode = "0700";
+            }
+            {
+              directory = ".gnupg";
+              mode = "0700";
+            }
+            ".local/share/fcitx5"
+            ".local/share/keyrings"
+            ".local/share/Trash"
+            ".local/state/hm-writable"
+            ".local/state/lazygit"
+            ".local/state/theme"
+            ".local/state/wireplumber"
+            ".local/state/nushell"
+            ".local/share/nvim"
+            ".local/state/nvim"
+            ".local/share/zoxide"
+            ".local/share/direnv"
+            ".local/share/Steam"
+            ".local/share/TelegramDesktop"
+            ".local/share/org.localsend.localsend_app"
+            ".local/share/vicinae"
+            ".local/share/zathura"
+            ".local/state/mpv"
+            ".cache/awww"
+            ".config/Code"
+            ".config/QQ"
+            ".config/bay"
+            ".config/btop"
+            ".config/dconf"
+            ".config/fcitx5"
+            ".config/gh"
+            ".config/keepassxc"
+            ".config/obs-studio"
+            ".config/vicinae"
+            ".zen"
+          ]
+          ++ lib.optional (lib.elem "antigravity-cli" config.my.llmAgents) {
+            directory = ".gemini";
             mode = "0700";
           }
-          {
-            directory = ".gnupg";
+          ++ lib.optional (lib.elem "dsh" config.my.llmAgents) {
+            directory = ".dsh";
             mode = "0700";
-          }
-          ".local/share/fcitx5"
-          ".local/share/keyrings"
-          ".local/share/Trash"
-          ".local/state/hm-writable"
-          ".local/state/theme"
-          ".local/state/wireplumber"
-          ".local/state/nushell"
-          ".local/share/nvim"
-          ".local/state/nvim"
-          ".local/share/zoxide"
-          ".local/share/direnv"
-          ".local/share/Steam"
-          ".local/share/TelegramDesktop"
-          ".local/share/org.localsend.localsend_app"
-          ".local/share/vicinae"
-          ".local/share/zathura"
-          ".local/state/mpv"
-          ".cache/awww"
-          ".config/Code"
-          ".config/QQ"
-          ".config/bay"
-          ".config/btop"
-          ".config/fcitx5"
-          ".config/gh"
-          ".config/keepassxc"
-          ".config/obs-studio"
-          ".config/vicinae"
-          ".zen"
-        ]
-        ++ lib.optional (lib.elem "antigravity-cli" config.my.llmAgents) {
-          directory = ".gemini";
-          mode = "0700";
-        }
-        ++ lib.optional (lib.elem "dsh" config.my.llmAgents) {
-          directory = ".dsh";
-          mode = "0700";
+          };
+
+          files = [
+            {
+              file = ".config/gtk-3.0/bookmarks";
+              how = "symlink";
+              createLinkTarget = true;
+            }
+          ];
         };
       };
     };

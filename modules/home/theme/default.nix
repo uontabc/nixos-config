@@ -163,7 +163,7 @@ in
       done
     '';
 
-    # Re-sync generated GTK/Qt/Fcitx5/VS Code files and live gsettings after HM activation finishes.
+    # Re-sync generated GTK/Qt/Fcitx5/VS Code files and live dconf settings after HM activation finishes.
     home.activation.syncDynamicTheme =
       lib.hm.dag.entryAfter
         [
@@ -174,10 +174,12 @@ in
         ''
           if [[ -z "''${DRY_RUN:-}" ]]; then
             stamp=${lib.escapeShellArg "${stateDir}/.template-stamp"}
-            if [[ "$(cat "$stamp" 2>/dev/null || true)" != "${matugenConfig}" ]]; then
-              ${lib.getExe themeSwitch} --sync --refresh || true
-              mkdir -p ${lib.escapeShellArg stateDir}
-              printf '%s' "${matugenConfig}" > "$stamp"
+            expected="${matugenConfig}:${presetsDir}"
+            if [[ "$(cat "$stamp" 2>/dev/null || true)" != "$expected" ]]; then
+              if ${lib.getExe themeSwitch} --sync --refresh; then
+                mkdir -p ${lib.escapeShellArg stateDir}
+                printf '%s' "$expected" > "$stamp"
+              fi
             else
               ${lib.getExe themeSwitch} --sync || true
             fi

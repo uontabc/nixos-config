@@ -3,6 +3,7 @@
   inputs,
   lib,
   osConfig,
+  pkgs,
   ...
 }:
 let
@@ -42,6 +43,7 @@ in
     };
 
     opts = {
+      shell = "${pkgs.bash}/bin/sh";
       background = theme.style;
       number = true;
       relativenumber = true;
@@ -94,7 +96,7 @@ in
         nbsp = "␣";
       };
       fillchars.eob = " ";
-      foldmethod = "expr";
+      foldmethod = "manual";
       foldexpr = "v:lua.vim.treesitter.foldexpr()";
       foldlevel = 99;
       foldlevelstart = 99;
@@ -134,7 +136,7 @@ in
         callback = raw ''
           function(event)
             vim.api.nvim_buf_call(event.buf, function()
-              if vim.bo.filetype == "gitcommit" then
+              if vim.bo.filetype == "gitcommit" or vim.bo.filetype == "gitrebase" then
                 return
               end
               local mark = vim.api.nvim_buf_get_mark(event.buf, '"')
@@ -158,7 +160,9 @@ in
               vim.opt_local.foldmethod = "manual"
               return
             end
-            pcall(vim.treesitter.start, event.buf)
+            if pcall(vim.treesitter.start, event.buf) then
+              vim.opt_local.foldmethod = "expr"
+            end
           end
         '';
       }
@@ -186,24 +190,39 @@ in
 
     extraConfigLuaPost = lib.mkIf dynamicTheme.enable ''
       local dynamic_theme_path = ${builtins.toJSON "${dynamicTheme.genDir}/nvim-theme.lua"}
-      local function load_dynamic_theme()
+      local function load_dynamic_theme(refresh_dashboard)
         if vim.fn.filereadable(dynamic_theme_path) == 1 then
           local ok, err = pcall(dofile, dynamic_theme_path)
           if not ok then
             vim.schedule(function()
               vim.notify("Dynamic theme load failed: " .. tostring(err), vim.log.levels.WARN)
             end)
+            return
+          end
+          if vim.g.colors_name == nil then
+            vim.g.colors_name = "matugen"
+            vim.api.nvim_exec_autocmds("ColorScheme", { pattern = "matugen", modeline = false })
+          end
+          if refresh_dashboard and Snacks and Snacks.dashboard then
+            for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+              if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].filetype == "snacks_dashboard" then
+                pcall(Snacks.dashboard.update)
+                break
+              end
+            end
           end
         end
       end
 
-      load_dynamic_theme()
+      load_dynamic_theme(false)
 
       vim.api.nvim_create_autocmd("Signal", {
         group = vim.api.nvim_create_augroup("user_dynamic_theme", { clear = true }),
         pattern = "SIGUSR1",
         callback = function()
-          vim.schedule(load_dynamic_theme)
+          vim.schedule(function()
+            load_dynamic_theme(true)
+          end)
         end,
       })
     '';

@@ -109,9 +109,9 @@ let
     @define-color headerbar_bg_color ${c.mantle};
     @define-color headerbar_fg_color ${c.text};
     @define-color headerbar_backdrop_color @window_bg_color;
-    @define-color popover_bg_color ${c.surface0};
+    @define-color popover_bg_color ${c.surface1};
     @define-color popover_fg_color ${c.text};
-    @define-color card_bg_color ${c.surface0};
+    @define-color card_bg_color ${c.surface1};
     @define-color card_fg_color ${c.text};
     @define-color dialog_bg_color ${c.base};
     @define-color dialog_fg_color ${c.text};
@@ -173,10 +173,8 @@ in
         "gtk-4.0/settings.ini" = mkLink "gtk-settings.ini";
         "gtk-3.0/gtk.css" = mkLink "gtk-colors.css";
         "gtk-4.0/gtk.css" = mkLink "gtk-colors.css";
-        "qt5ct/colors/dynamic.conf" = mkLink "qtct-colors.conf";
-        "qt6ct/colors/dynamic.conf" = mkLink "qtct-colors.conf";
-        "qt5ct/qt5ct.conf" = mkLink "qt5ct.conf";
-        "qt6ct/qt6ct.conf" = mkLink "qt6ct.conf";
+        "qt5ct/qt5ct.conf" = mkLink "qtct.conf";
+        "qt6ct/qt6ct.conf" = mkLink "qtct.conf";
       }
     else
       {
