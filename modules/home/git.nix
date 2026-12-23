@@ -8,7 +8,10 @@
 let
   user = osConfig.my.user;
   rawSigningKey =
-    if user.sshSigningKey != null then lib.removePrefix "key::" user.sshSigningKey else null;
+    if user.sshSigningKey != null then
+      lib.removePrefix "key::" user.sshSigningKey
+    else
+      null;
   isInlineSshKey =
     rawSigningKey != null
     && builtins.match "(sk-)?(ssh-|ecdsa-sha2-)[^ ]+ .+" rawSigningKey != null;

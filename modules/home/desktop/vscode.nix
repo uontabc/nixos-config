@@ -60,9 +60,10 @@ let
     "extensions.autoCheckUpdates" = false;
     "update.mode" = "none";
   };
+
+  settingsFile = (pkgs.formats.json { }).generate "vscode-settings.json" settings;
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
   home.packages = [ editor ];
-  my.writableConfig."Code/User/settings.json" =
-    (pkgs.formats.json { }).generate "vscode-settings.json" settings;
+  my.writableConfig."Code/User/settings.json" = settingsFile;
 }
