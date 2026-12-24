@@ -30,7 +30,7 @@
 ```text
 .
 ├── .github/workflows/          # ci.yml（校验/手动构建）、update-flake.yml（每日更新）、cache-packages.yml（Cachix 推送）
-├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks、apps、devShells、templates
+├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks、apps、devShells
 ├── hosts/cocoa/                # default.nix、disko.nix、hardware.nix
 ├── modules/
 │   ├── core/                   # default.nix、boot.nix、dev.nix、secrets.nix、theme.nix
@@ -42,8 +42,7 @@
 │       ├── agent/              # GEMINI.md、skills/{nixos-config,mandara-niri,nix-review}/SKILL.md
 │       ├── neovim/             # default.nix、lsp.nix、ui.nix、dashboard-banner.nix、keymaps.nix
 │       └── desktop/            # default.nix、niri.nix、mandara.nix、session.nix、terminal.nix、theme.nix、fcitx5.nix、apps.nix、vscode.nix
-├── overlays/default.nix        # fcitx5-themes-candlelight、fcitx5-rime-wanxiang
-└── templates/{rust,cpp}/       # 独立项目 devShell 模板
+└── overlays/default.nix        # fcitx5-themes-candlelight、fcitx5-rime-wanxiang
 ```
 
 ## 常用命令
@@ -62,8 +61,8 @@ nh clean all --keep 5                                    # 清理旧 generation
 nvd diff /nix/var/nix/profiles/system-{N-1,N}-link       # 对比两次系统 generation 包变化
 ```
 
-- **开发 Shell**：`nix develop`（别名 `dev`）、`nix develop .#rust` / `.#cpp`
-- **项目模板**：`nix flake init -t github:uontabc/nixos-config#rust`（或 `#cpp`）
+- **开发 Shell**：`nix develop`（别名 `dev`）
+- **项目模板**：直接使用官方模板 `nix flake init -t templates#<name>`（如 `templates#rust`）
 - **临时运行**：`, <command>`（`nix-index-database` + `comma`）
 - **数据备份**：`btrbk` 每小时快照 `@persist` 至 `/btrfs/@snapshots`；`@root` 每次启动重置为 `@root-blank`
 

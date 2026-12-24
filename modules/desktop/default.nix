@@ -29,14 +29,22 @@ let
       lib.concatStringsSep "\n" (lib.mapAttrsToList (s: v: "  ${prop}[${s}] = \"${v}\"") states)
     ) props;
 
-  gtk2Fg = gtk2States [ "fg" "text" ] {
+  fgProps = [
+    "fg"
+    "text"
+  ];
+  bgProps = [
+    "bg"
+    "base"
+  ];
+  gtk2Fg = gtk2States fgProps {
     NORMAL = c.text;
     ACTIVE = c.text;
     PRELIGHT = c.text;
     SELECTED = c.base;
     INSENSITIVE = c.subtext0;
   };
-  gtk2Bg = gtk2States [ "bg" "base" ] {
+  gtk2Bg = gtk2States bgProps {
     NORMAL = c.base;
     ACTIVE = c.surface0;
     PRELIGHT = c.surface0;

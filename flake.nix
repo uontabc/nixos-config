@@ -111,17 +111,6 @@
           identity = null;
           extraRecipients = [ ];
         };
-
-        templates = {
-          rust = {
-            path = ./templates/rust;
-            description = "Rust project with pinned dependencies and direnv";
-          };
-          cpp = {
-            path = ./templates/cpp;
-            description = "C++ project with pinned dependencies and direnv";
-          };
-        };
       };
 
       perSystem =
@@ -164,18 +153,14 @@
             };
           };
 
-          devShells = {
-            default = pkgs.mkShellNoCC {
-              name = "nixos-config";
-              packages = with pkgs; [
-                nixfmt
-                nil
-                nixos-anywhere
-                nh
-              ];
-            };
-            rust = import ./templates/rust/shell.nix { inherit pkgs; };
-            cpp = import ./templates/cpp/shell.nix { inherit pkgs; };
+          devShells.default = pkgs.mkShellNoCC {
+            name = "nixos-config";
+            packages = with pkgs; [
+              nixfmt
+              nil
+              nixos-anywhere
+              nh
+            ];
           };
 
           formatter = pkgs.nixfmt-tree;

@@ -10,7 +10,7 @@ description: >-
 
 ## Repository Layout
 
-- `flake.nix` — inputs, `nixosConfigurations.cocoa`, `vaultix`, `packages`, `checks.formatting`, `devShells`, `templates`
+- `flake.nix` — inputs, `nixosConfigurations.cocoa`, `vaultix`, `packages`, `checks.formatting`, `devShells`
 - `hosts/cocoa/` — host manifest (`default.nix`), partition-level Disko (`disko.nix`), hardware scan (`hardware.nix`)
 - `modules/core/` — user/Nix/nh/Nushell (`default.nix`), Limine/Secure Boot (`boot.nix`), CLI dev tools (`dev.nix`), Vaultix (`secrets.nix`), Gruvbox theme (`theme.nix`)
 - `modules/hardware/` — AMD, NVIDIA, and Btrfs rollback + `preservation` + `btrbk` (`btrfs-persist.nix`)
