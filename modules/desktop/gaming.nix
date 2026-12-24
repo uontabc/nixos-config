@@ -4,10 +4,14 @@
   pkgs,
   ...
 }:
+let
+  user = config.my.user.name;
+in
 {
-  options.my.desktop.gaming.enable = lib.mkEnableOption "Steam and compatibility tools";
+  options.my.desktop.gaming.enable =
+    lib.mkEnableOption "Steam, GameMode, Gamescope, MangoHud, and compatibility tools";
 
-  # Steam and compatibility tools.
+  # Steam, Wayland microcompositor, performance overlays, and compatibility tools.
   config = lib.mkIf config.my.desktop.gaming.enable {
     programs.steam = {
       enable = true;
@@ -20,5 +24,14 @@
       extraPackages = [ pkgs.bibata-cursors ];
       extraCompatPackages = [ pkgs.dwproton-bin ];
     };
+
+    programs.gamemode.enable = true;
+    programs.gamescope.enable = true;
+    users.users.${user}.extraGroups = [ "gamemode" ];
+
+    environment.systemPackages = with pkgs; [
+      mangohud
+      protontricks
+    ];
   };
 }

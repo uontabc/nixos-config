@@ -8,11 +8,23 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
-  dynamicTheme = config.my.dynamicTheme;
   wpctl = "${pkgs.wireplumber}/bin/wpctl";
   brightnessctl = lib.getExe pkgs.brightnessctl;
   playerctl = lib.getExe pkgs.playerctl;
   niriEnabled = osConfig.my.desktop.niri.enable;
+  mandaraEnabled = osConfig.my.desktop.mandara.enable;
+
+  matchAppIds = map (app-id: {
+    inherit app-id;
+  });
+  noRepeat = action: {
+    repeat = false;
+    inherit action;
+  };
+  locked = action: {
+    allow-when-locked = true;
+    inherit action;
+  };
 
   workspaceBinds = builtins.listToAttrs (
     lib.concatMap (
@@ -73,25 +85,13 @@ in
       path = lib.getExe pkgs.xwayland-satellite;
     };
 
-    spawn-at-startup = lib.optionals (!dynamicTheme.enable) [
-      {
-        command = [
-          "swaybg"
-          "-c"
-          c.mantle
-          "-m"
-          "solid_color"
-        ];
-      }
-    ];
-
     prefer-no-csd = true;
     screenshot-path = "~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png";
     hotkey-overlay.skip-at-startup = true;
 
     layout = {
       gaps = 8;
-      background-color = if dynamicTheme.enable then "transparent" else c.mantle;
+      background-color = if mandaraEnabled then "transparent" else c.mantle;
       center-focused-column = "on-overflow";
       always-center-single-column = true;
       preset-column-widths = [
@@ -103,6 +103,26 @@ in
       focus-ring = {
         enable = true;
         width = 2;
+        active.color = theme.accent;
+        inactive.color = theme.border;
+      };
+      shadow = {
+        enable = true;
+        softness = 24;
+        spread = 2;
+        offset = {
+          x = 0;
+          y = 4;
+        };
+        color = "#00000055";
+      };
+      tab-indicator = {
+        enable = true;
+        hide-when-single-tab = true;
+        position = "left";
+        gap = 6;
+        width = 4;
+        corner-radius = 4;
         active.color = theme.accent;
         inactive.color = theme.border;
       };
@@ -124,12 +144,26 @@ in
         open-floating = true;
       }
       {
-        matches = [ { app-id = "^org\\.pulseaudio\\.pavucontrol$"; } ];
+        matches = matchAppIds [
+          "^com\\.saivert\\.pwvucontrol$"
+          "^org\\.gnome\\.FileRoller$"
+          "^org\\.gnome\\.Loupe$"
+          "^org\\.gnome\\.DiskUtility$"
+          "^org\\.gnome\\.baobab$"
+          "^qalculate-gtk$"
+          "^nm-connection-editor$"
+          "^org\\.localsend\\.localsend_app$"
+          "^xdg-desktop-portal-gtk$"
+        ];
         open-floating = true;
       }
       {
-        matches = [ { app-id = "^lxqt-policykit-agent$"; } ];
-        open-floating = true;
+        matches = matchAppIds [
+          "^zen-beta$"
+          "^bay-browser$"
+          "^code$"
+        ];
+        default-column-width.proportion = 1.0;
       }
       {
         matches = [ { app-id = "^org\\.keepassxc\\.KeePassXC$"; } ];
@@ -137,9 +171,9 @@ in
       }
     ];
 
-    layer-rules = lib.optionals dynamicTheme.enable [
+    layer-rules = lib.optionals mandaraEnabled [
       {
-        matches = [ { namespace = "^awww-daemon$"; } ];
+        matches = [ { namespace = "^mandara-wallpaper-backdrop$"; } ];
         place-within-backdrop = true;
       }
     ];
@@ -150,43 +184,18 @@ in
         "Mod+T".action = spawn "ghostty";
         "Mod+Return".action = spawn "ghostty";
         "Mod+E".action = spawn "ghostty" "-e" "yazi";
-        # Mod+D (Vicinae launcher) and Mod+V (Vicinae clipboard history) are bound in ./launcher.nix.
-        "Mod+L" = {
-          repeat = false;
-          action = spawn "loginctl" "lock-session";
-        };
-        "Mod+Q" = {
-          repeat = false;
-          action = close-window;
-        };
-        "Mod+F" = {
-          repeat = false;
-          action = fullscreen-window;
-        };
+        # Mandara binds (Mod+D/V/W/Shift+W/Shift+S/Shift+R/Shift+C/Shift+N/Comma/Shift+E) live in ./mandara.nix.
+        "Mod+L" = noRepeat (spawn "loginctl" "lock-session");
+        "Mod+Q" = noRepeat close-window;
+        "Mod+F" = noRepeat fullscreen-window;
         "Mod+Shift+F".action = maximize-column;
-        "Mod+Shift+Space" = {
-          repeat = false;
-          action = toggle-window-floating;
-        };
+        "Mod+Shift+Space" = noRepeat toggle-window-floating;
         "Mod+Space".action = switch-focus-between-floating-and-tiling;
         "Mod+Tab".action = focus-window-previous;
-        "Mod+O" = {
-          repeat = false;
-          action = toggle-overview;
-        };
-        "Mod+Grave" = {
-          repeat = false;
-          action = toggle-overview;
-        };
+        "Mod+O" = noRepeat toggle-overview;
+        "Mod+Grave" = noRepeat toggle-overview;
         "Mod+Shift+Slash".action = show-hotkey-overlay;
-        "Mod+Shift+E" = {
-          repeat = false;
-          action = quit;
-        };
-        "Ctrl+Alt+Delete" = {
-          repeat = false;
-          action = quit;
-        };
+        "Ctrl+Alt+Delete" = noRepeat quit;
 
         "Mod+Left".action = focus-column-or-monitor-left;
         "Mod+Right".action = focus-column-or-monitor-right;
@@ -226,64 +235,32 @@ in
         "Shift+Print".action.screenshot-screen = [ ];
         "Ctrl+Print".action.screenshot-window = [ ];
 
-        "XF86AudioRaiseVolume" = {
-          allow-when-locked = true;
-          action = spawn wpctl "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+";
-        };
-        "XF86AudioLowerVolume" = {
-          allow-when-locked = true;
-          action = spawn wpctl "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-";
-        };
-        "XF86AudioMute" = {
-          allow-when-locked = true;
-          action = spawn wpctl "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle";
-        };
-        "XF86AudioMicMute" = {
-          allow-when-locked = true;
-          action = spawn wpctl "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle";
-        };
-        "XF86MonBrightnessUp" = {
-          allow-when-locked = true;
-          action = spawn brightnessctl "set" "+5%";
-        };
-        "XF86MonBrightnessDown" = {
-          allow-when-locked = true;
-          action = spawn brightnessctl "set" "5%-";
-        };
-        "XF86AudioPlay" = {
-          allow-when-locked = true;
-          action = spawn playerctl "play-pause";
-        };
-        "XF86AudioNext" = {
-          allow-when-locked = true;
-          action = spawn playerctl "next";
-        };
-        "XF86AudioPrev" = {
-          allow-when-locked = true;
-          action = spawn playerctl "previous";
-        };
+        "XF86AudioRaiseVolume" = locked (
+          spawn wpctl "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+"
+        );
+        "XF86AudioLowerVolume" = locked (spawn wpctl "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-");
+        "XF86AudioMute" = locked (spawn wpctl "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle");
+        "XF86AudioMicMute" = locked (spawn wpctl "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle");
+        "XF86MonBrightnessUp" = locked (spawn brightnessctl "set" "+5%");
+        "XF86MonBrightnessDown" = locked (spawn brightnessctl "set" "5%-");
+        "XF86AudioPlay" = locked (spawn playerctl "play-pause");
+        "XF86AudioNext" = locked (spawn playerctl "next");
+        "XF86AudioPrev" = locked (spawn playerctl "previous");
       }
-      // lib.optionalAttrs dynamicTheme.enable {
-        "Mod+W" = {
-          repeat = false;
-          action = spawn "theme-switch" "--pick";
-        };
-        "Mod+Shift+W" = {
-          repeat = false;
-          action = spawn "theme-switch" "--toggle-mode";
-        };
+      // lib.optionalAttrs (!mandaraEnabled) {
+        "Mod+Shift+E" = noRepeat quit;
       }
       // workspaceBinds;
   };
 
-  # Append Niri 26.04 optional include for live-reloaded dynamic colors and validate at build time.
-  xdg.configFile.niri-config.source = lib.mkIf (niriEnabled && dynamicTheme.enable) (
+  # Append Mandara's optional Niri drop-in (layer rules, border colors, etc.) and validate at build time.
+  xdg.configFile.niri-config.source = lib.mkIf (niriEnabled && mandaraEnabled) (
     lib.mkForce (
       pkgs.runCommand "config.kdl"
         {
           config = ''
             ${config.programs.niri.finalConfig}
-            include optional=true ${builtins.toJSON "${dynamicTheme.genDir}/niri-colors.kdl"}
+            include optional=true ${builtins.toJSON "${config.xdg.configHome}/mandara/generated/niri.kdl"}
           '';
           passAsFile = [ "config" ];
           nativeBuildInputs = [ config.programs.niri.package ];

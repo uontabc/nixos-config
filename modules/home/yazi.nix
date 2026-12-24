@@ -1,16 +1,25 @@
 {
-  config,
-  lib,
   osConfig,
+  pkgs,
   ...
 }:
 let
   theme = osConfig.my.theme;
   c = theme.colors;
   accent = theme.accent;
-  dynamicTheme = config.my.dynamicTheme;
 
   fg = color: { fg = color; };
+  fgBold = fg: {
+    inherit fg;
+    bold = true;
+  };
+  pair = fg: bg: {
+    inherit fg bg;
+  };
+  solid = color: {
+    fg = color;
+    bg = color;
+  };
   badge = color: {
     fg = c.base;
     bg = color;
@@ -24,42 +33,95 @@ let
   };
 in
 {
-  xdg.configFile."yazi/theme.toml" = lib.mkIf dynamicTheme.enable {
-    source = config.lib.file.mkOutOfStoreSymlink "${dynamicTheme.genDir}/yazi-theme.toml";
-  };
-
   programs.yazi = {
     enable = true;
     enableNushellIntegration = true;
     shellWrapperName = "y";
-    theme = lib.mkIf (!dynamicTheme.enable) {
-      app.overall = {
-        fg = c.text;
-        bg = c.base;
+    settings = {
+      mgr = {
+        ratio = [
+          1
+          3
+          4
+        ];
+        sort_by = "natural";
+        sort_dir_first = true;
+        linemode = "size";
+        show_symlink = true;
       };
+      preview = {
+        max_width = 1200;
+        max_height = 1200;
+      };
+      plugin = {
+        prepend_fetchers = [
+          {
+            url = "*";
+            run = "git";
+            group = "git";
+          }
+          {
+            url = "*/";
+            run = "git";
+            group = "git";
+          }
+        ];
+        prepend_previewers = [
+          {
+            url = "*.md";
+            run = "glow";
+          }
+        ];
+      };
+    };
+    plugins = {
+      full-border = {
+        package = pkgs.yaziPlugins.full-border;
+        setup = true;
+      };
+      git = {
+        package = pkgs.yaziPlugins.git;
+        setup = true;
+        settings.order = 1500;
+      };
+      inherit (pkgs.yaziPlugins)
+        glow
+        jump-to-char
+        mount
+        smart-enter
+        ;
+    };
+    keymap.mgr.prepend_keymap = [
+      {
+        on = [ "l" ];
+        run = "plugin smart-enter";
+        desc = "Enter directory or open file";
+      }
+      {
+        on = [ "f" ];
+        run = "plugin jump-to-char";
+        desc = "Jump to character";
+      }
+      {
+        on = [ "M" ];
+        run = "plugin mount";
+        desc = "Manage mounted drives";
+      }
+    ];
+    theme = {
+      app.overall = pair c.text c.base;
       mgr = {
         cwd = fg accent;
-        find_keyword = (fg c.yellow) // {
+        find_keyword = {
+          fg = c.yellow;
           bold = true;
           underline = true;
         };
         find_position = fg c.peach;
-        marker_copied = {
-          fg = c.green;
-          bg = c.green;
-        };
-        marker_cut = {
-          fg = c.red;
-          bg = c.red;
-        };
-        marker_marked = {
-          fg = c.teal;
-          bg = c.teal;
-        };
-        marker_selected = {
-          fg = accent;
-          bg = accent;
-        };
+        marker_copied = solid c.green;
+        marker_cut = solid c.red;
+        marker_marked = solid c.teal;
+        marker_selected = solid accent;
         count_copied = badge c.green;
         count_cut = badge c.red;
         count_selected = badge accent;
@@ -68,55 +130,33 @@ in
       indicator = {
         parent = selected;
         current = selected;
-        preview = (fg accent) // {
+        preview = {
+          fg = accent;
           underline = true;
         };
       };
       tabs = {
         active = badge accent;
-        inactive = {
-          fg = c.subtext0;
-          bg = c.surface0;
-        };
+        inactive = pair c.subtext0 c.surface0;
       };
       mode = {
         normal_main = badge accent;
-        normal_alt = {
-          fg = accent;
-          bg = c.surface0;
-        };
+        normal_alt = pair accent c.surface0;
         select_main = badge c.green;
-        select_alt = {
-          fg = c.green;
-          bg = c.surface0;
-        };
+        select_alt = pair c.green c.surface0;
         unset_main = badge c.red;
-        unset_alt = {
-          fg = c.red;
-          bg = c.surface0;
-        };
+        unset_alt = pair c.red c.surface0;
       };
       status = {
-        overall = {
-          fg = c.text;
-          bg = c.mantle;
-        };
+        overall = pair c.text c.mantle;
         perm_sep = fg c.overlay0;
         perm_type = fg accent;
         perm_read = fg c.yellow;
         perm_write = fg c.red;
         perm_exec = fg c.green;
-        progress_label = (fg c.text) // {
-          bold = true;
-        };
-        progress_normal = {
-          fg = accent;
-          bg = c.surface1;
-        };
-        progress_error = {
-          fg = c.red;
-          bg = c.surface1;
-        };
+        progress_label = fgBold c.text;
+        progress_normal = pair accent c.surface1;
+        progress_error = pair c.red c.surface1;
       };
       which = {
         inherit border;
@@ -144,9 +184,7 @@ in
       };
       pick = {
         inherit border;
-        active = (fg accent) // {
-          bold = true;
-        };
+        active = fgBold accent;
         inactive = fg c.subtext0;
       };
       input = {

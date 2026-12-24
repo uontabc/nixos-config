@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   osConfig,
   pkgs,
@@ -8,72 +7,95 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
-  dynamicTheme = config.my.dynamicTheme;
 
   # zen-browser-flake's default release channel currently ships zen-beta.desktop as its desktop entry.
-  mimeDefaults = {
-    "x-scheme-handler/http" = "zen-beta.desktop";
-    "x-scheme-handler/https" = "zen-beta.desktop";
-    "text/html" = "zen-beta.desktop";
-    "application/xhtml+xml" = "zen-beta.desktop";
-    "x-scheme-handler/tg" = "org.telegram.desktop.desktop";
-    "x-scheme-handler/tonsite" = "org.telegram.desktop.desktop";
-    "x-scheme-handler/ton" = "org.telegram.desktop.desktop";
-    "inode/directory" = "org.gnome.Nautilus.desktop";
-    "image/png" = "org.gnome.Loupe.desktop";
-    "image/jpeg" = "org.gnome.Loupe.desktop";
-    "image/webp" = "org.gnome.Loupe.desktop";
-    "image/gif" = "org.gnome.Loupe.desktop";
-    "image/bmp" = "org.gnome.Loupe.desktop";
-    "image/svg+xml" = "org.gnome.Loupe.desktop";
-    "image/avif" = "org.gnome.Loupe.desktop";
-    "image/tiff" = "org.gnome.Loupe.desktop";
-    "image/jxl" = "org.gnome.Loupe.desktop";
-    "video/mp4" = "mpv.desktop";
-    "video/x-matroska" = "mpv.desktop";
-    "video/webm" = "mpv.desktop";
-    "video/quicktime" = "mpv.desktop";
-    "video/x-msvideo" = "mpv.desktop";
-    "video/mpeg" = "mpv.desktop";
-    "audio/mpeg" = "mpv.desktop";
-    "audio/flac" = "mpv.desktop";
-    "audio/ogg" = "mpv.desktop";
-    "audio/wav" = "mpv.desktop";
-    "audio/mp4" = "mpv.desktop";
-    "audio/x-opus+ogg" = "mpv.desktop";
-    "application/pdf" = "org.pwmt.zathura.desktop";
-    "application/zip" = "org.gnome.FileRoller.desktop";
-    "application/x-tar" = "org.gnome.FileRoller.desktop";
-    "application/gzip" = "org.gnome.FileRoller.desktop";
-    "application/x-xz" = "org.gnome.FileRoller.desktop";
-    "application/zstd" = "org.gnome.FileRoller.desktop";
-    "application/x-bzip2" = "org.gnome.FileRoller.desktop";
-    "application/x-7z-compressed" = "org.gnome.FileRoller.desktop";
-    "application/vnd.rar" = "org.gnome.FileRoller.desktop";
-    "application/x-compressed-tar" = "org.gnome.FileRoller.desktop";
-  };
+  mimeDefaults = lib.mergeAttrsList (
+    lib.mapAttrsToList (desktop: types: lib.genAttrs types (_: desktop)) {
+      "zen-beta.desktop" = [
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+        "text/html"
+        "application/xhtml+xml"
+      ];
+      "org.telegram.desktop.desktop" = [
+        "x-scheme-handler/tg"
+        "x-scheme-handler/tonsite"
+        "x-scheme-handler/ton"
+      ];
+      "org.gnome.Nautilus.desktop" = [ "inode/directory" ];
+      "org.gnome.Loupe.desktop" = [
+        "image/png"
+        "image/jpeg"
+        "image/webp"
+        "image/gif"
+        "image/bmp"
+        "image/svg+xml"
+        "image/avif"
+        "image/tiff"
+        "image/jxl"
+      ];
+      "mpv.desktop" = [
+        "video/mp4"
+        "video/x-matroska"
+        "video/webm"
+        "video/quicktime"
+        "video/x-msvideo"
+        "video/mpeg"
+        "audio/mpeg"
+        "audio/flac"
+        "audio/ogg"
+        "audio/wav"
+        "audio/mp4"
+        "audio/x-opus+ogg"
+      ];
+      "org.pwmt.zathura.desktop" = [ "application/pdf" ];
+      "org.gnome.FileRoller.desktop" = [
+        "application/zip"
+        "application/x-tar"
+        "application/gzip"
+        "application/x-xz"
+        "application/zstd"
+        "application/x-bzip2"
+        "application/x-7z-compressed"
+        "application/vnd.rar"
+        "application/x-compressed-tar"
+      ];
+    }
+  );
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
-  home.packages = lib.optional dynamicTheme.enable pkgs.zathura;
-
   programs.mpv = {
     enable = true;
-    scripts = [ pkgs.mpvScripts.mpris ];
+    scripts = with pkgs.mpvScripts; [
+      mpris
+      uosc
+      thumbfast
+    ];
     config = {
       vo = "gpu-next";
       gpu-context = "wayland";
       hwdec = "auto-safe";
       keep-open = true;
       save-position-on-quit = true;
-      osc = true;
+      osc = false;
+      osd-bar = false;
+      border = false;
+      slang = "zh,chs,sc,zho,en";
+      sub-auto = "fuzzy";
+      screenshot-directory = "~/Pictures/Screenshots";
     };
   };
 
-  programs.zathura = lib.mkIf (!dynamicTheme.enable) {
+  programs.zathura = {
     enable = true;
     options = {
       font = "${theme.fonts.sans} ${toString theme.fonts.size}";
       selection-clipboard = "clipboard";
+      adjust-open = "best-fit";
+      window-title-basename = true;
+      statusbar-home-tilde = true;
+      scroll-step = 80;
+      zoom-step = 10;
       recolor = false;
       recolor-keephue = true;
       default-bg = c.base;
@@ -109,8 +131,5 @@ lib.mkIf osConfig.my.desktop.apps.enable {
       "Default Applications" = mimeDefaults;
       "Added Associations" = lib.mapAttrs (_: desktop: "${desktop};") mimeDefaults;
     };
-  }
-  // lib.optionalAttrs dynamicTheme.enable {
-    "zathura/zathurarc".source = config.lib.file.mkOutOfStoreSymlink "${dynamicTheme.genDir}/zathurarc";
   };
 }

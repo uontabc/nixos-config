@@ -1,8 +1,7 @@
 {
   imports = [
     ./niri.nix
-    ./bar.nix
-    ./launcher.nix
+    ./mandara.nix
     ./session.nix
     ./terminal.nix
     ./theme.nix

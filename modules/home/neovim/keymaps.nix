@@ -2,35 +2,6 @@
 let
   raw = expr: { __raw = expr; };
 
-  windowMoveMaps =
-    lib.concatMap
-      (dir: [
-        {
-          mode = "n";
-          key = "<C-${dir}>";
-          action = "<C-w>${dir}";
-          options = {
-            silent = true;
-            desc = "切换到相邻窗口";
-          };
-        }
-        {
-          mode = "n";
-          key = "<leader>w${dir}";
-          action = "<C-w>${dir}";
-          options = {
-            silent = true;
-            desc = "切换到相邻窗口";
-          };
-        }
-      ])
-      [
-        "h"
-        "j"
-        "k"
-        "l"
-      ];
-
   map = mode: key: action: desc: {
     inherit mode key action;
     options = {
@@ -39,37 +10,39 @@ let
     };
   };
   nmap = map "n";
+  exprMap = key: action: desc: {
+    mode = [
+      "n"
+      "x"
+    ];
+    inherit key action;
+    options = {
+      silent = true;
+      expr = true;
+      inherit desc;
+    };
+  };
+  toggleTerm = raw "function() Snacks.terminal.toggle() end";
+
+  windowMoveMaps =
+    lib.concatMap
+      (dir: [
+        (nmap "<C-${dir}>" "<C-w>${dir}" "切换到相邻窗口")
+        (nmap "<leader>w${dir}" "<C-w>${dir}" "切换到相邻窗口")
+      ])
+      [
+        "h"
+        "j"
+        "k"
+        "l"
+      ];
 in
 {
   programs.nixvim.keymaps = [
     (map [ "n" "i" "x" "s" ] "<C-s>" "<cmd>update<cr>" "保存文件")
     (nmap "<Esc>" "<cmd>nohlsearch<cr><Esc>" "取消搜索高亮")
-    {
-      mode = [
-        "n"
-        "x"
-      ];
-      key = "j";
-      action = "v:count == 0 ? 'gj' : 'j'";
-      options = {
-        silent = true;
-        expr = true;
-        desc = "向下（兼容折行）";
-      };
-    }
-    {
-      mode = [
-        "n"
-        "x"
-      ];
-      key = "k";
-      action = "v:count == 0 ? 'gk' : 'k'";
-      options = {
-        silent = true;
-        expr = true;
-        desc = "向上（兼容折行）";
-      };
-    }
+    (exprMap "j" "v:count == 0 ? 'gj' : 'j'" "向下（兼容折行）")
+    (exprMap "k" "v:count == 0 ? 'gk' : 'k'" "向上（兼容折行）")
     (map "x" "<" "<gv" "减少缩进并保持选区")
     (map "x" ">" ">gv" "增加缩进并保持选区")
 
@@ -119,9 +92,9 @@ in
     (nmap "<leader>gf" (raw "Snacks.picker.git_log_file") "当前文件提交历史")
     (nmap "<leader>gb" (raw "Snacks.picker.git_branches") "Git 分支（回车可切换）")
 
-    (map [ "n" "t" ] "<C-/>" (raw "function() Snacks.terminal.toggle() end") "打开 / 隐藏终端")
-    (map [ "n" "t" ] "<C-_>" (raw "function() Snacks.terminal.toggle() end") "打开 / 隐藏终端")
-    (nmap "<leader>tt" (raw "function() Snacks.terminal.toggle() end") "打开 / 隐藏终端")
+    (map [ "n" "t" ] "<C-/>" toggleTerm "打开 / 隐藏终端")
+    (map [ "n" "t" ] "<C-_>" toggleTerm "打开 / 隐藏终端")
+    (nmap "<leader>tt" toggleTerm "打开 / 隐藏终端")
 
     (nmap "<leader>uw"
       (raw ''function() vim.wo.wrap = not vim.wo.wrap; vim.notify("自动折行: " .. (vim.wo.wrap and "开启" or "关闭")) end'')

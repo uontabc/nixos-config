@@ -25,6 +25,12 @@ in
   programs.delta = {
     enable = true;
     enableGitIntegration = true;
+    options = {
+      navigate = true;
+      side-by-side = true;
+      line-numbers = true;
+      syntax-theme = "gruvbox-dark";
+    };
   };
 
   programs.git = {
@@ -43,6 +49,7 @@ in
       // lib.optionalAttrs isInlineSshKey {
         ssh.allowedSignersFile = "${config.xdg.configHome}/git/allowed_signers";
       };
+      alias.dft = "!GIT_EXTERNAL_DIFF=difft git diff";
       init.defaultBranch = "main";
       pull.ff = "only";
       push.autoSetupRemote = true;

@@ -78,6 +78,20 @@ in
     services.fwupd.enable = true;
     services.pcscd.enable = true;
     services.libinput.enable = true;
+    services.fstrim.enable = true;
+
+    # Keep docked external-display workflows alive when the laptop lid closes.
+    services.logind.settings.Login = {
+      HandleLidSwitch = "suspend";
+      HandleLidSwitchExternalPower = "ignore";
+      HandleLidSwitchDocked = "ignore";
+    };
+
+    # Prevent Wayland freezes under heavy compile/RAM+zram pressure on 16 GiB hosts.
+    systemd.oomd = {
+      enableRootSlice = true;
+      enableUserSlices = true;
+    };
 
     environment.systemPackages = [ pkgs.sbctl ];
 

@@ -10,13 +10,49 @@ let
   c = theme.colors;
   accent = theme.accent;
   nuBaseTheme = if theme.style == "dark" then "dark-theme" else "light-theme";
-  dynamicTheme = config.my.dynamicTheme;
-  nuThemeImport =
-    if dynamicTheme.enable then
-      "use std/config [ dark-theme light-theme ]"
-    else
-      "use std/config ${nuBaseTheme}";
   historyDir = "${config.xdg.stateHome}/nushell";
+  fdBase = "fd --hidden --exclude .git";
+  bold = fg: {
+    inherit fg;
+    attr = "b";
+  };
+  colorGroup = keys: value: lib.genAttrs keys (_: value);
+  nuColors = lib.mergeAttrsList [
+    (colorGroup [ "empty" "shape_directory" "shape_list" "shape_record" ] accent)
+    (colorGroup [ "header" "shape_block" "shape_internalcall" "shape_table" ] (bold accent))
+    (colorGroup [ "string" "record" "list" "block" "shape_externalarg" ] c.text)
+    (colorGroup [ "bool" "datetime" "binary" "shape_bool" "shape_datetime" ] c.mauve)
+    (colorGroup [ "shape_variable" "shape_vardecl" ] c.mauve)
+    (colorGroup [ "shape_binary" "shape_pipe" "shape_redirection" ] (bold c.mauve))
+    (colorGroup [ "int" "float" "shape_float" "shape_int" "shape_literal" ] c.blue)
+    (colorGroup [ "filesize" "shape_external" "shape_filepath" ] c.teal)
+    (colorGroup [ "range" "shape_globpattern" "shape_operator" "shape_range" ] c.peach)
+    (colorGroup [ "shape_custom" "shape_match_pattern" "shape_string" "shape_raw_string" ] c.green)
+    (colorGroup [ "shape_closure" "shape_signature" ] (bold c.green))
+    (colorGroup [ "nothing" "shape_nothing" ] c.overlay2)
+    {
+      separator = c.overlay0;
+      duration = c.subtext0;
+      cell-path = c.subtext1;
+      hints = c.overlay1;
+      row_index = bold c.subtext0;
+      shape_external_resolved = bold accent;
+      shape_string_interpolation = c.teal;
+      shape_flag = bold c.yellow;
+      shape_keyword = bold c.red;
+      leading_trailing_space_bg.attr = "n";
+      shape_matching_brackets.attr = "u";
+      search_result = {
+        fg = c.text;
+        bg = c.selection;
+      };
+      shape_garbage = {
+        fg = c.base;
+        bg = c.red;
+        attr = "b";
+      };
+    }
+  ];
 in
 {
   programs.nushell = {
@@ -53,96 +89,14 @@ in
       mkdir ${lib.hm.nushell.toNushell { } historyDir}
     '';
     extraConfig = lib.mkMerge [
-      (lib.mkOrder 1000 (
-        ''
-          def --wrapped dev [...args: string] {
-            ^nix develop ...$args -c nu
-          }
+      (lib.mkOrder 1000 ''
+        def --wrapped dev [...args: string] {
+          ^nix develop ...$args -c nu
+        }
 
-          ${nuThemeImport}
-          $env.config.color_config = ((${nuBaseTheme}) | merge {
-            separator: "${c.overlay0}"
-            leading_trailing_space_bg: { attr: "n" }
-            header: { fg: "${accent}" attr: "b" }
-            empty: "${accent}"
-            bool: "${c.mauve}"
-            int: "${c.blue}"
-            filesize: "${c.teal}"
-            duration: "${c.subtext0}"
-            datetime: "${c.mauve}"
-            range: "${c.peach}"
-            float: "${c.blue}"
-            string: "${c.text}"
-            nothing: "${c.overlay2}"
-            binary: "${c.mauve}"
-            cell-path: "${c.subtext1}"
-            row_index: { fg: "${c.subtext0}" attr: "b" }
-            record: "${c.text}"
-            list: "${c.text}"
-            block: "${c.text}"
-            hints: "${c.overlay1}"
-            search_result: { fg: "${c.text}" bg: "${c.selection}" }
-            shape_binary: { fg: "${c.mauve}" attr: "b" }
-            shape_block: { fg: "${accent}" attr: "b" }
-            shape_bool: "${c.mauve}"
-            shape_closure: { fg: "${c.green}" attr: "b" }
-            shape_custom: "${c.green}"
-            shape_datetime: "${c.mauve}"
-            shape_directory: "${accent}"
-            shape_external: "${c.teal}"
-            shape_externalarg: "${c.text}"
-            shape_external_resolved: { fg: "${accent}" attr: "b" }
-            shape_filepath: "${c.teal}"
-            shape_flag: { fg: "${c.yellow}" attr: "b" }
-            shape_float: "${c.blue}"
-            shape_garbage: { fg: "${c.base}" bg: "${c.red}" attr: "b" }
-            shape_globpattern: "${c.peach}"
-            shape_int: "${c.blue}"
-            shape_internalcall: { fg: "${accent}" attr: "b" }
-            shape_keyword: { fg: "${c.red}" attr: "b" }
-            shape_list: "${accent}"
-            shape_literal: "${c.blue}"
-            shape_match_pattern: "${c.green}"
-            shape_matching_brackets: { attr: "u" }
-            shape_nothing: "${c.overlay2}"
-            shape_operator: "${c.peach}"
-            shape_pipe: { fg: "${c.mauve}" attr: "b" }
-            shape_range: "${c.peach}"
-            shape_record: "${accent}"
-            shape_redirection: { fg: "${c.mauve}" attr: "b" }
-            shape_signature: { fg: "${c.green}" attr: "b" }
-            shape_string: "${c.green}"
-            shape_string_interpolation: "${c.teal}"
-            shape_table: { fg: "${accent}" attr: "b" }
-            shape_variable: "${c.mauve}"
-            shape_vardecl: "${c.mauve}"
-            shape_raw_string: "${c.green}"
-          })
-        ''
-        + lib.optionalString dynamicTheme.enable ''
-          def --env apply-dynamic-theme [] {
-            let path = ${lib.hm.nushell.toNushell { } "${dynamicTheme.genDir}/nushell-colors.json"}
-            if not ($path | path exists) {
-              return
-            }
-            let mtime = (try { ls $path | first | get modified } catch { return })
-            if ($env.__THEME_MTIME? == $mtime) {
-              return
-            }
-            let data = (try { open $path } catch { return })
-            let base = if ($data.mode? == "light") { light-theme } else { dark-theme }
-            $env.config.color_config = ($base | merge ($data.colors? | default {}))
-            $env.__THEME_MTIME = $mtime
-          }
-
-          apply-dynamic-theme
-          $env.config.hooks.pre_prompt = (
-            $env.config.hooks.pre_prompt?
-            | default []
-            | append { apply-dynamic-theme }
-          )
-        ''
-      ))
+        use std/config ${nuBaseTheme}
+        $env.config.color_config = ((${nuBaseTheme}) | merge ${lib.hm.nushell.toNushell { } nuColors})
+      '')
       # Register nh's dynamic completer with Nushell 0.116+'s `place` record (after carapace at
       # order 1000, before fzf's `@interactive` wrapper at order 1500) to avoid deprecation warnings
       # and keep fzf interactive completion working.
@@ -193,10 +147,9 @@ in
   programs.starship = {
     enable = true;
     enableNushellIntegration = true;
-    configPath = lib.mkIf dynamicTheme.enable "${dynamicTheme.genDir}/starship.toml";
-    settings = lib.mkIf (!dynamicTheme.enable) {
+    settings = {
       add_newline = true;
-      format = "$directory$git_branch$git_status$rust$nix_shell$cmd_duration$line_break$character";
+      format = "$directory$git_branch$git_status$rust$c$golang$nodejs$direnv$nix_shell$cmd_duration$line_break$character";
       palette = "theme";
       palettes.theme = c // {
         cyan = accent;
@@ -212,6 +165,10 @@ in
         style = "bold purple";
       };
       rust.symbol = "rs ";
+      c.symbol = "c ";
+      golang.symbol = "go ";
+      nodejs.symbol = "node ";
+      direnv.disabled = false;
       nix_shell = {
         symbol = "nix ";
         format = "via [$symbol$state]($style) ";
@@ -227,6 +184,18 @@ in
     };
   };
 
+  programs.atuin = {
+    enable = true;
+    enableNushellIntegration = true;
+    settings = {
+      style = "compact";
+      inline_height = 20;
+      search_mode = "fuzzy";
+      filter_mode_shell_up_key_binding = "directory";
+      update_check = false;
+    };
+  };
+
   programs.zoxide = {
     enable = true;
     enableNushellIntegration = true;
@@ -237,8 +206,8 @@ in
     enableNushellIntegration = true;
   }
   // lib.optionalAttrs osConfig.my.dev.enable {
-    defaultCommand = "fd --type f --hidden --exclude .git";
-    fileWidget.command = "fd --type f --hidden --exclude .git";
-    changeDirWidget.command = "fd --type d --hidden --exclude .git";
+    defaultCommand = "${fdBase} --type f";
+    fileWidget.command = "${fdBase} --type f";
+    changeDirWidget.command = "${fdBase} --type d";
   };
 }

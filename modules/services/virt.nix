@@ -104,9 +104,11 @@ in
         chown qemu-libvirtd:libvirtd "$images_dir"
         chmod 2770 "$images_dir"
 
-        ${virsh} net-autostart default
-        if ! ${virsh} net-list --name | grep -Fxq default; then
-          ${virsh} net-start default
+        if ${virsh} net-info default >/dev/null 2>&1; then
+          ${virsh} net-autostart default
+          if ! ${virsh} net-list --name | grep -Fxq default; then
+            ${virsh} net-start default
+          fi
         fi
 
         if ! ${virsh} pool-info default >/dev/null 2>&1; then

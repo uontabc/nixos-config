@@ -4,13 +4,6 @@ result-*
 .direnv/
 verification/
 
-# Python caches
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
 # Editor / patch backups
 *~
 *.bak

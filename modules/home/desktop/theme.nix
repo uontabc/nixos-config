@@ -8,8 +8,10 @@ let
   theme = osConfig.my.theme;
   c = theme.colors;
   isDark = theme.style == "dark";
-  adwTheme = if isDark then "adw-gtk3-dark" else "adw-gtk3";
-  accentFg = if isDark then c.base else "#ffffff";
+  pick = dark: light: if isDark then dark else light;
+  adwTheme = pick "adw-gtk3-dark" "adw-gtk3";
+  accentFg = pick c.base "#ffffff";
+  sansFont = "${theme.fonts.sans} ${toString theme.fonts.size}";
 
   mkQtPalette =
     {
@@ -20,23 +22,23 @@ let
     lib.concatStringsSep ", " [
       text # 0: WindowText
       c.surface0 # 1: Button
-      (if isDark then c.surface2 else c.base) # 2: Light
-      (if isDark then c.surface1 else c.surface0) # 3: Midlight
-      (if isDark then c.crust else c.overlay0) # 4: Dark
+      (pick c.surface2 c.base) # 2: Light
+      (pick c.surface1 c.surface0) # 3: Midlight
+      (pick c.crust c.overlay0) # 4: Dark
       c.overlay0 # 5: Mid
       text # 6: Text
       c.text # 7: BrightText
       text # 8: ButtonText
-      (if isDark then c.mantle else c.base) # 9: Base
-      (if isDark then c.base else c.mantle) # 10: Window
-      (if isDark then c.crust else c.overlay1) # 11: Shadow
+      (pick c.mantle c.base) # 9: Base
+      (pick c.base c.mantle) # 10: Window
+      (pick c.crust c.overlay1) # 11: Shadow
       highlight # 12: Highlight
       highlightedText # 13: HighlightedText
       c.sky # 14: Link
       c.mauve # 15: LinkVisited
       c.surface0 # 16: AlternateBase
       c.base # 17: NoRole
-      (if isDark then c.surface1 else c.surface0) # 18: ToolTipBase
+      (pick c.surface1 c.surface0) # 18: ToolTipBase
       c.text # 19: ToolTipText
       c.subtext0 # 20: PlaceholderText
     ];
@@ -88,103 +90,87 @@ let
     [Settings]
     gtk-theme-name=${adwTheme}
     gtk-icon-theme-name=${theme.icons}
-    gtk-font-name=${theme.fonts.sans} ${toString theme.fonts.size}
+    gtk-font-name=${sansFont}
     gtk-cursor-theme-name=${theme.cursorName}
     gtk-cursor-theme-size=${toString theme.cursorSize}
     gtk-application-prefer-dark-theme=${lib.boolToString isDark}
   '';
 
+  colorGroup = keys: value: lib.genAttrs keys (_: value);
+  mkGtkCss =
+    attrs: lib.concatStringsSep "\n" (lib.mapAttrsToList (k: v: "@define-color ${k} ${v};") attrs);
+
   gtkCss = ''
-    @define-color accent_color ${theme.accent};
-    @define-color accent_bg_color ${theme.accent};
-    @define-color accent_fg_color ${accentFg};
-    @define-color destructive_bg_color ${c.red};
-    @define-color destructive_fg_color ${accentFg};
-    @define-color error_bg_color ${c.red};
-    @define-color error_fg_color ${accentFg};
-    @define-color window_bg_color ${c.base};
-    @define-color window_fg_color ${c.text};
-    @define-color view_bg_color ${c.base};
-    @define-color view_fg_color ${c.text};
-    @define-color headerbar_bg_color ${c.mantle};
-    @define-color headerbar_fg_color ${c.text};
-    @define-color headerbar_backdrop_color @window_bg_color;
-    @define-color popover_bg_color ${c.surface1};
-    @define-color popover_fg_color ${c.text};
-    @define-color card_bg_color ${c.surface1};
-    @define-color card_fg_color ${c.text};
-    @define-color dialog_bg_color ${c.base};
-    @define-color dialog_fg_color ${c.text};
-    @define-color sidebar_bg_color ${c.mantle};
-    @define-color sidebar_fg_color ${c.text};
-    @define-color sidebar_backdrop_color @window_bg_color;
-    @define-color sidebar_border_color ${c.overlay0};
-    @define-color secondary_sidebar_bg_color ${c.base};
-    @define-color secondary_sidebar_fg_color ${c.text};
-    @define-color theme_selected_bg_color @accent_bg_color;
-    @define-color theme_selected_fg_color @accent_fg_color;
-    @define-color theme_unfocused_fg_color @window_fg_color;
-    @define-color theme_unfocused_text_color @view_fg_color;
-    @define-color theme_unfocused_bg_color @window_bg_color;
-    @define-color theme_unfocused_base_color @window_bg_color;
-    @define-color theme_unfocused_selected_bg_color @accent_bg_color;
-    @define-color theme_unfocused_selected_fg_color @accent_fg_color;
+    ${mkGtkCss (
+      lib.mergeAttrsList [
+        (colorGroup [ "accent_color" "accent_bg_color" ] theme.accent)
+        (colorGroup [ "accent_fg_color" "destructive_fg_color" "error_fg_color" ] accentFg)
+        (colorGroup [ "destructive_bg_color" "error_bg_color" ] c.red)
+        (colorGroup [ "window_bg_color" "view_bg_color" "dialog_bg_color" ] c.base)
+        (colorGroup [ "headerbar_bg_color" "sidebar_bg_color" ] c.mantle)
+        (colorGroup [ "popover_bg_color" "card_bg_color" ] c.surface1)
+        (colorGroup [ "window_fg_color" "view_fg_color" "headerbar_fg_color" ] c.text)
+        (colorGroup [ "popover_fg_color" "card_fg_color" "dialog_fg_color" ] c.text)
+        (colorGroup [ "sidebar_fg_color" "secondary_sidebar_fg_color" ] c.text)
+        {
+          secondary_sidebar_bg_color = c.base;
+          sidebar_border_color = c.overlay0;
+        }
+      ]
+    )}
+    ${mkGtkCss (
+      lib.mergeAttrsList [
+        (colorGroup [ "headerbar_backdrop_color" "sidebar_backdrop_color" ] "@window_bg_color")
+        (colorGroup [ "theme_unfocused_bg_color" "theme_unfocused_base_color" ] "@window_bg_color")
+        {
+          theme_selected_bg_color = "@accent_bg_color";
+          theme_selected_fg_color = "@accent_fg_color";
+          theme_unfocused_fg_color = "@window_fg_color";
+          theme_unfocused_text_color = "@view_fg_color";
+          theme_unfocused_selected_bg_color = "@accent_bg_color";
+          theme_unfocused_selected_fg_color = "@accent_fg_color";
+        }
+      ]
+    )}
   '';
-  dynamicTheme = config.my.dynamicTheme;
-  mkLink = file: {
-    source = config.lib.file.mkOutOfStoreSymlink "${dynamicTheme.genDir}/${file}";
-  };
 in
 {
   dconf.settings."org/gnome/desktop/interface" = {
-    color-scheme = if isDark then "prefer-dark" else "prefer-light";
+    color-scheme = pick "prefer-dark" "prefer-light";
     gtk-theme = adwTheme;
     icon-theme = theme.icons;
     cursor-theme = theme.cursorName;
     cursor-size = theme.cursorSize;
-    font-name = "${theme.fonts.sans} ${toString theme.fonts.size}";
-    document-font-name = "${theme.fonts.sans} ${toString theme.fonts.size}";
+    font-name = sansFont;
+    document-font-name = sansFont;
     monospace-font-name = "${theme.fonts.mono} ${toString theme.fonts.size}";
   };
 
   home.file = {
     ".icons/default/index.theme".text = cursorSettings;
-    ".gtkrc-2.0" =
-      if dynamicTheme.enable then
-        mkLink "gtkrc-2.0"
-      else
-        {
-          text = ''
-            gtk-theme-name="${theme.gtkName}"
-            gtk-icon-theme-name="${theme.icons}"
-            gtk-font-name="${theme.fonts.sans} ${toString theme.fonts.size}"
-            gtk-cursor-theme-name="${theme.cursorName}"
-            gtk-cursor-theme-size=${toString theme.cursorSize}
-          '';
-        };
+    ".gtkrc-2.0".text = ''
+      gtk-theme-name="${theme.gtkName}"
+      gtk-icon-theme-name="${theme.icons}"
+      gtk-font-name="${sansFont}"
+      gtk-cursor-theme-name="${theme.cursorName}"
+      gtk-cursor-theme-size=${toString theme.cursorSize}
+    '';
   };
 
   xdg.dataFile."icons/default/index.theme".text = cursorSettings;
 
-  xdg.configFile =
-    if dynamicTheme.enable then
-      {
-        "gtk-3.0/settings.ini" = mkLink "gtk-settings.ini";
-        "gtk-4.0/settings.ini" = mkLink "gtk-settings.ini";
-        "gtk-3.0/gtk.css" = mkLink "gtk-colors.css";
-        "gtk-4.0/gtk.css" = mkLink "gtk-colors.css";
-        "qt5ct/qt5ct.conf" = mkLink "qtct.conf";
-        "qt6ct/qt6ct.conf" = mkLink "qtct.conf";
-      }
-    else
-      {
-        "gtk-3.0/settings.ini".text = gtkSettings;
-        "gtk-4.0/settings.ini".text = gtkSettings;
-        "gtk-3.0/gtk.css".text = gtkCss;
-        "gtk-4.0/gtk.css".text = gtkCss;
-        "qt5ct/colors/${theme.name}.conf".text = qtColorScheme;
-        "qt6ct/colors/${theme.name}.conf".text = qtColorScheme;
-        "qt5ct/qt5ct.conf".text = mkQtCtConf "qt5ct";
-        "qt6ct/qt6ct.conf".text = mkQtCtConf "qt6ct";
-      };
+  # Keep GTK settings.ini writable so Mandara's live dark/light mode sync can toggle GTK apps.
+  my.writableConfig = {
+    "gtk-3.0/settings.ini" = gtkSettings;
+    "gtk-4.0/settings.ini" = gtkSettings;
+  };
+
+  xdg.configFile = {
+    "gtk-3.0/gtk.css".text = gtkCss;
+    "gtk-4.0/gtk.css".text = gtkCss;
+    "qt5ct/colors/${theme.name}.conf".text = qtColorScheme;
+    "qt6ct/colors/${theme.name}.conf".text = qtColorScheme;
+    "qt5ct/qt5ct.conf".text = mkQtCtConf "qt5ct";
+    "qt6ct/qt6ct.conf".text = mkQtCtConf "qt6ct";
+  };
 }

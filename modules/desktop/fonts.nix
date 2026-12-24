@@ -12,8 +12,14 @@ in
     fonts = {
       packages = with pkgs; [
         nur.repos.shadowrz.hanekokoro-sans
-        nur.repos.shadowrz.hanekokoro-mono
+        nerd-fonts.iosevka-term
         nerd-fonts.symbols-only
+        (google-fonts.override {
+          fonts = [
+            "Alexandria"
+            "Cairo"
+          ];
+        })
         noto-fonts
         noto-fonts-cjk-sans
         noto-fonts-cjk-serif
@@ -26,7 +32,6 @@ in
           monospace = [
             theme.fonts.mono
             theme.fonts.cjkMono
-            theme.fonts.symbols
           ];
           sansSerif = [
             theme.fonts.sans

@@ -72,7 +72,6 @@ in
     surface = mkStr defaultColors.surface0 "Elevated surface background hex color.";
     border = mkStr defaultColors.overlay0 "Subtle border hex color.";
     accent = mkStr defaultColors.peach "Primary accent hex color.";
-    accentRole = mkStr "peach" "Key within my.theme.colors representing the accent color.";
     ansi = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = defaultAnsi;
@@ -80,7 +79,7 @@ in
     };
     fonts = {
       sans = mkStr "Hanekokoro Sans" "Default sans-serif font family.";
-      mono = mkStr "Hanekokoro Mono" "Default monospace font family.";
+      mono = mkStr "IosevkaTerm Nerd Font Mono" "Default monospace font family.";
       symbols = mkStr "Symbols Nerd Font Mono" "Fallback Nerd Font symbol family.";
       cjk = mkStr "Noto Sans CJK SC" "Default CJK sans-serif font family.";
       cjkMono = mkStr "Noto Sans Mono CJK SC" "Default CJK monospace font family.";

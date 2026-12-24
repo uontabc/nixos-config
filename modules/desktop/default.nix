@@ -9,30 +9,47 @@ let
   theme = config.my.theme;
   c = theme.colors;
 
+  gtk2ColorScheme = lib.concatStringsSep "\\n" (
+    lib.mapAttrsToList (k: v: "${k}:${v}") {
+      fg_color = c.text;
+      bg_color = c.base;
+      text_color = c.text;
+      base_color = c.base;
+      selected_fg_color = c.base;
+      selected_bg_color = theme.accent;
+      insensitive_fg_color = c.subtext0;
+      insensitive_bg_color = c.surface0;
+    }
+  );
+
+  gtk2States =
+    props: states:
+    lib.concatMapStringsSep "\n" (
+      prop:
+      lib.concatStringsSep "\n" (lib.mapAttrsToList (s: v: "  ${prop}[${s}] = \"${v}\"") states)
+    ) props;
+
+  gtk2Fg = gtk2States [ "fg" "text" ] {
+    NORMAL = c.text;
+    ACTIVE = c.text;
+    PRELIGHT = c.text;
+    SELECTED = c.base;
+    INSENSITIVE = c.subtext0;
+  };
+  gtk2Bg = gtk2States [ "bg" "base" ] {
+    NORMAL = c.base;
+    ACTIVE = c.surface0;
+    PRELIGHT = c.surface0;
+    SELECTED = theme.accent;
+    INSENSITIVE = c.surface0;
+  };
+
   # GTK 2 has no CSS support; expose the shared theme palette via gtkrc for legacy apps.
   gtk2Theme = pkgs.writeTextDir "share/themes/${theme.gtkName}/gtk-2.0/gtkrc" ''
-    gtk-color-scheme = "fg_color:${c.text}\nbg_color:${c.base}\ntext_color:${c.text}\nbase_color:${c.base}\nselected_fg_color:${c.base}\nselected_bg_color:${theme.accent}\ninsensitive_fg_color:${c.subtext0}\ninsensitive_bg_color:${c.surface0}"
+    gtk-color-scheme = "${gtk2ColorScheme}"
     style "${theme.name}" {
-      fg[NORMAL] = "${c.text}"
-      fg[ACTIVE] = "${c.text}"
-      fg[PRELIGHT] = "${c.text}"
-      fg[SELECTED] = "${c.base}"
-      fg[INSENSITIVE] = "${c.subtext0}"
-      bg[NORMAL] = "${c.base}"
-      bg[ACTIVE] = "${c.surface0}"
-      bg[PRELIGHT] = "${c.surface0}"
-      bg[SELECTED] = "${theme.accent}"
-      bg[INSENSITIVE] = "${c.surface0}"
-      text[NORMAL] = "${c.text}"
-      text[ACTIVE] = "${c.text}"
-      text[PRELIGHT] = "${c.text}"
-      text[SELECTED] = "${c.base}"
-      text[INSENSITIVE] = "${c.subtext0}"
-      base[NORMAL] = "${c.base}"
-      base[ACTIVE] = "${c.surface0}"
-      base[PRELIGHT] = "${c.surface0}"
-      base[SELECTED] = "${theme.accent}"
-      base[INSENSITIVE] = "${c.surface0}"
+    ${gtk2Fg}
+    ${gtk2Bg}
     }
     class "*" style "${theme.name}"
   '';
@@ -41,7 +58,7 @@ in
   imports = [
     ./fonts.nix
     ./input-method.nix
-    ./greetd.nix
+    ./mandara.nix
     ./niri.nix
     ./apps.nix
     ./gaming.nix
@@ -57,7 +74,16 @@ in
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      wireplumber.enable = true;
+      wireplumber = {
+        enable = true;
+        extraConfig."10-bluez" = {
+          "monitor.bluez.properties" = {
+            "bluez5.enable-sbc-xq" = true;
+            "bluez5.enable-msbc" = true;
+            "bluez5.enable-hw-volume" = true;
+          };
+        };
+      };
     };
 
     xdg.portal = {
@@ -92,8 +118,7 @@ in
       adw-gtk3
       tela-icon-theme
       bibata-cursors
-      lxqt.lxqt-policykit
-      pavucontrol
+      pwvucontrol
       xdg-terminal-exec
       xdg-utils
       brightnessctl

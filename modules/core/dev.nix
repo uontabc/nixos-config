@@ -38,30 +38,52 @@
       nil
       nixfmt
       nix-output-monitor
+      nvd
+      nix-tree
       lua-language-server
       stylua
       prettier
       # Age + YubiKey tooling for vaultix secrets.
       age
       age-plugin-yubikey
-      # Core CLI utilities shared across hosts.
+      # Core CLI, archive, and diff utilities shared across hosts.
       git-lfs
       lazygit
+      difftastic
       curl
       wget
       jq
+      yq-go
       unzip
       zip
+      _7zz
+      unrar
+      zstd
       ripgrep
       fd
+      sd
       bat
       eza
       btop
+      dust
+      duf
+      procs
+      tokei
+      hyperfine
+      tealdeer
+      glow
       fastfetch
       tree
       file
       which
       trash-cli
+      # Hardware and network diagnostics for bare-metal troubleshooting.
+      lm_sensors
+      usbutils
+      lsof
+      nvme-cli
+      dnsutils
+      ethtool
     ];
   };
 }

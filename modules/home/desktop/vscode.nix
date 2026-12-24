@@ -6,6 +6,7 @@
 }:
 let
   theme = osConfig.my.theme;
+  monoFont = "'${theme.fonts.mono}', '${theme.fonts.cjkMono}', monospace";
 
   editor = pkgs.vscode-with-extensions.override {
     vscode = pkgs.vscode.override {
@@ -29,10 +30,9 @@ let
     "workbench.colorTheme" = "Gruvbox Dark Medium";
     "workbench.iconTheme" = "material-icon-theme";
     "window.titleBarStyle" = "custom";
-    "editor.fontFamily" = "'${theme.fonts.mono}', '${theme.fonts.cjkMono}', monospace";
+    "editor.fontFamily" = monoFont;
     "editor.fontSize" = theme.fonts.size + 2;
-    "terminal.integrated.fontFamily" =
-      "'${theme.fonts.mono}', '${theme.fonts.cjkMono}', '${theme.fonts.symbols}'";
+    "terminal.integrated.fontFamily" = monoFont;
     "terminal.integrated.fontSize" = theme.fonts.size + 2;
     "editor.minimap.enabled" = false;
     "editor.bracketPairColorization.enabled" = true;

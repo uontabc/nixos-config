@@ -8,24 +8,18 @@
 }:
 let
   user = config.my.user;
-  # Upstream nh 4.5.2 ships a legacy `{|spans| ...}` vendor/autoload/nh.nu that triggers
-  # Nushell 0.117+ deprecation warnings and wraps fzf's `@interactive` completer after config.nu.
-  # Strip that script without rebuilding nh; modules/home/shell.nix registers a `[place]` completer.
+  # Strip upstream nh's legacy Nushell vendor script without rebuilding nh.
   nhPackage = pkgs.runCommand "nh-${pkgs.nh.version}" { inherit (pkgs.nh) meta; } ''
-    mkdir -p "$out/share"
-    for entry in "${pkgs.nh}"/*; do
-      name=$(basename "$entry")
-      if [ "$name" != "share" ]; then
-        ln -s "$entry" "$out/$name"
-      fi
-    done
-    for dir in "${pkgs.nh}"/share/*; do
-      name=$(basename "$dir")
-      if [ "$name" != "nushell" ]; then
-        ln -s "$dir" "$out/share/$name"
-      fi
-    done
+    cp -rs "${pkgs.nh}" "$out"
+    chmod -R u+w "$out"
+    rm -rf "$out/share/nushell"
   '';
+  mkStr =
+    default: description:
+    lib.mkOption {
+      type = lib.types.str;
+      inherit default description;
+    };
 in
 {
   imports = [
@@ -43,21 +37,9 @@ in
 
   options.my = {
     user = {
-      name = lib.mkOption {
-        type = lib.types.str;
-        default = "uontabc";
-        description = "Primary login username.";
-      };
-      fullName = lib.mkOption {
-        type = lib.types.str;
-        default = "uontabc";
-        description = "Display name used for user metadata and Git commits.";
-      };
-      email = lib.mkOption {
-        type = lib.types.str;
-        default = "uontabc@gmail.com";
-        description = "Primary email address used for Git configuration.";
-      };
+      name = mkStr "uontabc" "Primary login username.";
+      fullName = mkStr "uontabc" "Display name used for user metadata and Git commits.";
+      email = mkStr "uontabc@gmail.com" "Primary email address used for Git configuration.";
       sshSigningKey = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
@@ -68,16 +50,8 @@ in
         default = 1000;
         description = "Fixed numeric UID for the primary user.";
       };
-      flakePath = lib.mkOption {
-        type = lib.types.str;
-        default = "/home/${user.name}/nixos-config";
-        description = "Checkout location of this flake used by nh and tooling.";
-      };
-      stateVersion = lib.mkOption {
-        type = lib.types.str;
-        default = "26.05";
-        description = "Home Manager stateVersion for the primary user.";
-      };
+      flakePath = mkStr "/home/${user.name}/nixos-config" "Checkout path of this flake for nh.";
+      stateVersion = mkStr "26.05" "Home Manager stateVersion for the primary user.";
     };
 
     llmAgents = lib.mkOption {

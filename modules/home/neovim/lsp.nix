@@ -1,6 +1,25 @@
-{ pkgs, ... }:
+{
+  lib,
+  pkgs,
+  ...
+}:
 let
   raw = expr: { __raw = expr; };
+  extServer = config: {
+    enable = true;
+    package = null;
+    inherit config;
+  };
+  lspMap = key: lspBufAction: desc: {
+    inherit key lspBufAction;
+    options.desc = desc;
+  };
+  pickerMap = key: picker: desc: {
+    inherit key;
+    action = raw "Snacks.picker.${picker}";
+    options.desc = desc;
+  };
+  mkFormatters = formatter: filetypes: lib.genAttrs filetypes (_: [ formatter ]);
 in
 {
   programs.nixvim = {
@@ -11,10 +30,8 @@ in
           enable = true;
           config.capabilities = raw "require('blink.cmp').get_lsp_capabilities()";
         };
-        lua_ls = {
-          enable = true;
-          package = null;
-          config.settings.Lua = {
+        lua_ls = extServer {
+          settings.Lua = {
             runtime.version = "LuaJIT";
             diagnostics.globals = [
               "vim"
@@ -27,49 +44,25 @@ in
             telemetry.enable = false;
           };
         };
-        nil_ls = {
-          enable = true;
-          package = null;
-          config.settings."nil".formatting.command = [ "nixfmt" ];
+        nil_ls = extServer {
+          settings."nil".formatting.command = [ "nixfmt" ];
         };
-        clangd = {
-          enable = true;
-          package = null;
-          config.cmd = [
+        clangd = extServer {
+          cmd = [
             "clangd"
             "--background-index"
             "--clang-tidy"
             "--query-driver=/nix/store/*-gcc-wrapper-*/bin/*,/nix/store/*-clang-wrapper-*/bin/*,/run/current-system/sw/bin/*"
           ];
         };
-        rust_analyzer = {
-          enable = true;
-          package = null;
-        };
-        gopls = {
-          enable = true;
-          package = null;
-        };
-        ts_ls = {
-          enable = true;
-          package = null;
-        };
-        bashls = {
-          enable = true;
-          package = null;
-        };
-      };
+      }
+      // lib.genAttrs [ "rust_analyzer" "gopls" "ts_ls" "bashls" ] (_: {
+        enable = true;
+        package = null;
+      });
       keymaps = [
-        {
-          key = "gd";
-          action = raw "Snacks.picker.lsp_definitions";
-          options.desc = "跳到定义";
-        }
-        {
-          key = "gD";
-          lspBufAction = "declaration";
-          options.desc = "跳到声明";
-        }
+        (pickerMap "gd" "lsp_definitions" "跳到定义")
+        (lspMap "gD" "declaration" "跳到声明")
         {
           key = "gr";
           action = raw "Snacks.picker.lsp_references";
@@ -78,31 +71,11 @@ in
             nowait = true;
           };
         }
-        {
-          key = "gI";
-          action = raw "Snacks.picker.lsp_implementations";
-          options.desc = "跳到实现";
-        }
-        {
-          key = "gy";
-          action = raw "Snacks.picker.lsp_type_definitions";
-          options.desc = "跳到类型定义";
-        }
-        {
-          key = "K";
-          lspBufAction = "hover";
-          options.desc = "悬浮文档";
-        }
-        {
-          key = "<F2>";
-          lspBufAction = "rename";
-          options.desc = "重命名符号";
-        }
-        {
-          key = "<leader>cr";
-          lspBufAction = "rename";
-          options.desc = "Rename · 重命名符号";
-        }
+        (pickerMap "gI" "lsp_implementations" "跳到实现")
+        (pickerMap "gy" "lsp_type_definitions" "跳到类型定义")
+        (lspMap "K" "hover" "悬浮文档")
+        (lspMap "<F2>" "rename" "重命名符号")
+        (lspMap "<leader>cr" "rename" "Rename · 重命名符号")
         {
           mode = [
             "n"
@@ -112,21 +85,9 @@ in
           lspBufAction = "code_action";
           options.desc = "Action · 代码操作";
         }
-        {
-          key = "<leader>ck";
-          lspBufAction = "signature_help";
-          options.desc = "查看函数签名";
-        }
-        {
-          key = "<leader>cs";
-          action = raw "Snacks.picker.lsp_symbols";
-          options.desc = "当前文件符号";
-        }
-        {
-          key = "<leader>cS";
-          action = raw "Snacks.picker.lsp_workspace_symbols";
-          options.desc = "工作区符号";
-        }
+        (lspMap "<leader>ck" "signature_help" "查看函数签名")
+        (pickerMap "<leader>cs" "lsp_symbols" "当前文件符号")
+        (pickerMap "<leader>cS" "lsp_workspace_symbols" "工作区符号")
       ];
     };
 
@@ -136,39 +97,35 @@ in
       treesitter = {
         enable = true;
         nixGrammars = true;
-        grammarPackages =
-          let
-            g = pkgs.vimPlugins.nvim-treesitter.builtGrammars;
-          in
-          [
-            g.bash
-            g.c
-            g.cmake
-            g.cpp
-            g.diff
-            g.gitcommit
-            g.go
-            g.javascript
-            g.json
-            g.kdl
-            g.lua
-            g.luadoc
-            g.luap
-            g.markdown
-            g.markdown_inline
-            g.nix
-            g.nu
-            g.printf
-            g.query
-            g.regex
-            g.rust
-            g.toml
-            g.tsx
-            g.typescript
-            g.vim
-            g.vimdoc
-            g.yaml
-          ];
+        grammarPackages = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
+          bash
+          c
+          cmake
+          cpp
+          diff
+          gitcommit
+          go
+          javascript
+          json
+          kdl
+          lua
+          luadoc
+          luap
+          markdown
+          markdown_inline
+          nix
+          nu
+          printf
+          query
+          regex
+          rust
+          toml
+          tsx
+          typescript
+          vim
+          vimdoc
+          yaml
+        ];
       };
 
       blink-cmp = {
@@ -225,17 +182,21 @@ in
             lua = [ "stylua" ];
             nix = [ "nixfmt" ];
             rust = [ "rustfmt" ];
-            c = [ "clang-format" ];
-            cpp = [ "clang-format" ];
             go = [ "gofmt" ];
-            javascript = [ "prettier" ];
-            typescript = [ "prettier" ];
-            javascriptreact = [ "prettier" ];
-            typescriptreact = [ "prettier" ];
-            json = [ "prettier" ];
-            yaml = [ "prettier" ];
-            markdown = [ "prettier" ];
-          };
+          }
+          // mkFormatters "clang-format" [
+            "c"
+            "cpp"
+          ]
+          // mkFormatters "prettier" [
+            "javascript"
+            "typescript"
+            "javascriptreact"
+            "typescriptreact"
+            "json"
+            "yaml"
+            "markdown"
+          ];
           default_format_opts.lsp_format = "fallback";
           # Opt in per buffer via Space uf so saving never silently reformats files.
           format_on_save = raw ''

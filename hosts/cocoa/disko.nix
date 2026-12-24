@@ -4,6 +4,15 @@
 #   - PARTLABEL=NIXBOOT (2G, type EF00 EFI System Partition)
 #   - PARTLABEL=NIXLUKS (remaining free space, type 8309 Linux LUKS)
 { ... }:
+let
+  mkSubvol = mountpoint: {
+    inherit mountpoint;
+    mountOptions = [
+      "compress-force=zstd"
+      "noatime"
+    ];
+  };
+in
 {
   disko.devices = {
     disk.boot = {
@@ -58,35 +67,11 @@
             fi
           '';
           subvolumes = {
-            "@root" = {
-              mountpoint = "/";
-              mountOptions = [
-                "compress-force=zstd"
-                "noatime"
-              ];
-            };
-            "@nix" = {
-              mountpoint = "/nix";
-              mountOptions = [
-                "compress-force=zstd"
-                "noatime"
-              ];
-            };
-            "@persist" = {
-              mountpoint = "/persist";
-              mountOptions = [
-                "compress-force=zstd"
-                "noatime"
-              ];
-            };
+            "@root" = mkSubvol "/";
+            "@nix" = mkSubvol "/nix";
+            "@persist" = mkSubvol "/persist";
             "@snapshots" = { };
-            "@log" = {
-              mountpoint = "/var/log";
-              mountOptions = [
-                "compress-force=zstd"
-                "noatime"
-              ];
-            };
+            "@log" = mkSubvol "/var/log";
           };
         };
       };

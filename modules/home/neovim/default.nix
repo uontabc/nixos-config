@@ -1,14 +1,11 @@
 {
-  config,
   inputs,
-  lib,
   osConfig,
   pkgs,
   ...
 }:
 let
   theme = osConfig.my.theme;
-  dynamicTheme = config.my.dynamicTheme;
   raw = expr: { __raw = expr; };
 in
 {
@@ -187,44 +184,5 @@ in
         '';
       }
     ];
-
-    extraConfigLuaPost = lib.mkIf dynamicTheme.enable ''
-      local dynamic_theme_path = ${builtins.toJSON "${dynamicTheme.genDir}/nvim-theme.lua"}
-      local function load_dynamic_theme(refresh_dashboard)
-        if vim.fn.filereadable(dynamic_theme_path) == 1 then
-          local ok, err = pcall(dofile, dynamic_theme_path)
-          if not ok then
-            vim.schedule(function()
-              vim.notify("Dynamic theme load failed: " .. tostring(err), vim.log.levels.WARN)
-            end)
-            return
-          end
-          if vim.g.colors_name == nil then
-            vim.g.colors_name = "matugen"
-            vim.api.nvim_exec_autocmds("ColorScheme", { pattern = "matugen", modeline = false })
-          end
-          if refresh_dashboard and Snacks and Snacks.dashboard then
-            for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-              if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].filetype == "snacks_dashboard" then
-                pcall(Snacks.dashboard.update)
-                break
-              end
-            end
-          end
-        end
-      end
-
-      load_dynamic_theme(false)
-
-      vim.api.nvim_create_autocmd("Signal", {
-        group = vim.api.nvim_create_augroup("user_dynamic_theme", { clear = true }),
-        pattern = "SIGUSR1",
-        callback = function()
-          vim.schedule(function()
-            load_dynamic_theme(true)
-          end)
-        end,
-      })
-    '';
   };
 }

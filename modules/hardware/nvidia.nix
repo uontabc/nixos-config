@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   options.my.hardware.nvidia.enable =
     lib.mkEnableOption "NVIDIA discrete GPU with nixpkgs open kernel modules";
@@ -8,6 +13,7 @@
       enable = true;
       # Steam / Proton require 32-bit OpenGL and Vulkan drivers.
       enable32Bit = true;
+      extraPackages = [ pkgs.nvidia-vaapi-driver ];
     };
 
     services.xserver.videoDrivers = [ "nvidia" ];
@@ -26,6 +32,8 @@
     # verified amdgpuBusId/nvidiaBusId values, so leave it disabled unless PRIME is configured.
     environment.sessionVariables = {
       LIBVA_DRIVER_NAME = "nvidia";
+      NVD_BACKEND = "direct";
+      MOZ_DISABLE_RDD_SANDBOX = "1";
       __GLX_VENDOR_LIBRARY_NAME = "nvidia";
     };
   };

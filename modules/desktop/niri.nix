@@ -37,12 +37,8 @@ in
       package = pkgs.niri;
     };
 
-    # Avoid racing with lxqt-policykit-agent and pulling in KDE Frameworks.
+    # Avoid racing with Mandara's built-in polkit agent and pulling in KDE Frameworks.
     systemd.user.services.niri-flake-polkit.enable = false;
-
-    # Enable /dev/uinput access so Vicinae's input-server can paste directly into active windows.
-    hardware.uinput.enable = true;
-    users.users.${user}.extraGroups = [ "uinput" ];
 
     environment.systemPackages = with pkgs; [
       xwayland-satellite

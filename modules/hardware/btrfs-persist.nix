@@ -15,6 +15,11 @@ let
     name: _: "systemd-cryptsetup@${utils.escapeSystemdPath name}.service"
   ) config.boot.initrd.luks.devices;
   ppdEnabled = config.services.power-profiles-daemon.enable;
+  mandaraGreeterEnabled = config.programs.mandara.enable && config.programs.mandara.greeter.enable;
+  privateDir = directory: {
+    inherit directory;
+    mode = "0700";
+  };
 in
 {
   imports = [ inputs.preservation.nixosModules.preservation ];
@@ -155,18 +160,9 @@ in
       enable = true;
       preserveAt."/persist" = {
         directories = [
-          {
-            directory = "/etc/NetworkManager/system-connections";
-            mode = "0700";
-          }
-          {
-            directory = "/var/lib/NetworkManager";
-            mode = "0700";
-          }
-          {
-            directory = "/var/lib/bluetooth";
-            mode = "0700";
-          }
+          (privateDir "/etc/NetworkManager/system-connections")
+          (privateDir "/var/lib/NetworkManager")
+          (privateDir "/var/lib/bluetooth")
           {
             directory = "/var/lib/nixos";
             inInitrd = true;
@@ -177,17 +173,22 @@ in
         ]
         ++ lib.optional config.services.fwupd.enable "/var/lib/fwupd"
         ++ lib.optional ppdEnabled "/var/lib/power-profiles-daemon"
-        ++ lib.optional config.my.boot.enable {
-          directory = "/var/lib/sbctl";
-          mode = "0700";
-        }
+        ++ lib.optional config.my.boot.enable (privateDir "/var/lib/sbctl")
         ++ lib.optional config.virtualisation.libvirtd.enable "/var/lib/libvirt"
-        ++ lib.optional config.my.desktop.greetd.enable {
-          directory = "/var/cache/tuigreet";
-          user = "greeter";
-          group = "greeter";
-          mode = "0755";
-        };
+        ++ lib.optional config.services.accounts-daemon.enable "/var/lib/AccountsService"
+        ++ lib.optionals mandaraGreeterEnabled [
+          "/etc/mandara"
+          {
+            directory = "/var/lib/mandara-greeter";
+            user = config.services.greetd.settings.default_session.user;
+            group = config.services.greetd.settings.default_session.user;
+            mode = "0750";
+          }
+          {
+            directory = "/var/lib/mandara-login/wallpapers";
+            mode = "1777";
+          }
+        ];
 
         files = [
           {
@@ -208,59 +209,55 @@ in
 
         users.${user} = {
           directories = [
+            # XDG user dirs & flake checkout
             "Desktop"
             "Documents"
             "Downloads"
             "Pictures"
             "Videos"
             "nixos-config"
-            {
-              directory = ".ssh";
-              mode = "0700";
-            }
-            {
-              directory = ".gnupg";
-              mode = "0700";
-            }
-            ".local/share/fcitx5"
-            ".local/share/keyrings"
-            ".local/share/Trash"
+            # Credentials
+            (privateDir ".gnupg")
+            (privateDir ".ssh")
+            # Shell, editor & CLI state
+            ".cache/tealdeer"
+            ".local/share/atuin"
+            ".local/share/direnv"
+            ".local/share/nvim"
+            ".local/share/zoxide"
             ".local/state/hm-writable"
             ".local/state/lazygit"
-            ".local/state/theme"
-            ".local/state/wireplumber"
             ".local/state/nushell"
-            ".local/share/nvim"
             ".local/state/nvim"
-            ".local/share/zoxide"
-            ".local/share/direnv"
+            # Desktop & media apps
+            ".cache/mandara"
+            ".local/share/fcitx5"
+            ".local/share/keyrings"
+            ".local/share/mandara"
+            ".local/share/org.localsend.localsend_app"
             ".local/share/Steam"
             ".local/share/TelegramDesktop"
-            ".local/share/org.localsend.localsend_app"
-            ".local/share/vicinae"
+            ".local/share/Trash"
             ".local/share/zathura"
+            ".local/state/mandara"
             ".local/state/mpv"
-            ".cache/awww"
-            ".config/Code"
-            ".config/QQ"
+            ".local/state/wireplumber"
+            ".steam"
+            ".zen"
+            # App configs
             ".config/bay"
             ".config/btop"
+            ".config/Code"
             ".config/dconf"
             ".config/fcitx5"
             ".config/gh"
             ".config/keepassxc"
+            ".config/mandara"
             ".config/obs-studio"
-            ".config/vicinae"
-            ".zen"
+            ".config/QQ"
           ]
-          ++ lib.optional (lib.elem "antigravity-cli" config.my.llmAgents) {
-            directory = ".gemini";
-            mode = "0700";
-          }
-          ++ lib.optional (lib.elem "dsh" config.my.llmAgents) {
-            directory = ".dsh";
-            mode = "0700";
-          };
+          ++ lib.optional (lib.elem "antigravity-cli" config.my.llmAgents) (privateDir ".gemini")
+          ++ lib.optional (lib.elem "dsh" config.my.llmAgents) (privateDir ".dsh");
 
           files = [
             {

@@ -30,7 +30,10 @@
     };
     desktop = {
       enable = true;
-      greetd.enable = true;
+      mandara = {
+        enable = true;
+        greeter.enable = true;
+      };
       niri = {
         enable = true;
         outputs = {
@@ -73,7 +76,6 @@
                   status = "enable";
                 }
               ];
-              exec = [ "theme-switch --reapply-wallpaper" ];
             };
           }
           {
@@ -85,7 +87,6 @@
                   status = "enable";
                 }
               ];
-              exec = [ "theme-switch --reapply-wallpaper" ];
             };
           }
         ];
