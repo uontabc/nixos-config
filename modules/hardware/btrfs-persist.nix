@@ -20,6 +20,14 @@ let
     inherit directory;
     mode = "0700";
   };
+  noSnapshotUserDirs = [
+    "Downloads"
+    "Videos"
+    ".local/share/Steam"
+    ".local/share/Trash"
+    ".cache/mandara"
+    ".cache/tealdeer"
+  ];
 in
 {
   imports = [ inputs.preservation.nixosModules.preservation ];
@@ -127,16 +135,29 @@ in
       ];
     };
 
-    systemd.tmpfiles.rules = [
-      "d /btrfs/@snapshots 0750 root btrbk -"
-    ];
+    systemd.tmpfiles = {
+      rules = [
+        "d /btrfs/@snapshots 0750 root btrbk -"
+      ];
+      # Isolate heavy/cache directories as nested Btrfs subvolumes so @persist snapshots stop at their boundaries.
+      settings."10-btrfs-persist-subvols" = lib.listToAttrs (
+        map (dir: {
+          name = "/persist/home/${user}/${dir}";
+          value.v = {
+            mode = "0755";
+            inherit user;
+            group = config.users.users.${user}.group;
+          };
+        }) noSnapshotUserDirs
+      );
+    };
 
     services.btrbk.instances.persist = {
       onCalendar = "hourly";
       settings = {
         timestamp_format = "long";
-        snapshot_preserve_min = "2d";
-        snapshot_preserve = "24h 7d 4w";
+        snapshot_preserve_min = "1d";
+        snapshot_preserve = "24h 7d";
         volume."/btrfs" = {
           snapshot_dir = "@snapshots";
           subvolume."@persist" = { };

@@ -25,8 +25,7 @@ let
   gtk2States =
     props: states:
     lib.concatMapStringsSep "\n" (
-      prop:
-      lib.concatStringsSep "\n" (lib.mapAttrsToList (s: v: "  ${prop}[${s}] = \"${v}\"") states)
+      prop: lib.concatStringsSep "\n" (lib.mapAttrsToList (s: v: "  ${prop}[${s}] = \"${v}\"") states)
     ) props;
 
   fgProps = [

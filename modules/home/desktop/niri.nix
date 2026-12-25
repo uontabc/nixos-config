@@ -234,8 +234,7 @@ in
         "Shift+Print".action.screenshot-screen = [ ];
         "Ctrl+Print".action.screenshot-window = [ ];
 
-        "XF86AudioRaiseVolume" =
-          locked (spawn wpctl "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+");
+        "XF86AudioRaiseVolume" = locked (spawn wpctl "set-volume" "-l" "1.0" "@DEFAULT_AUDIO_SINK@" "5%+");
         "XF86AudioLowerVolume" = locked (spawn wpctl "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-");
         "XF86AudioMute" = locked (spawn wpctl "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle");
         "XF86AudioMicMute" = locked (spawn wpctl "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle");

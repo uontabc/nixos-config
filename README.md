@@ -68,7 +68,7 @@ nix-diff <drvA> <drvB>                                   # 对比两个 Derivati
 - **开发 Shell**：`nix develop`（别名 `dev`，由 `nix-your-shell` 自动保持在 Nushell 中）
 - **项目模板**：直接使用官方模板 `nix flake init -t templates#<name>`（如 `templates#rust`）
 - **临时运行**：`, <command>`（`nix-index-database` + `comma`）
-- **数据备份**：`btrbk` 每小时快照 `@persist` 至 `/btrfs/@snapshots`；`@root` 每次启动重置为 `@root-blank`
+- **数据备份**：`btrbk` 每小时快照 `@persist` 至 `/btrfs/@snapshots`（留存 `24h 7d`，自动跳过 `Downloads`/`Videos`/`Steam`/`Trash`/缓存子卷）；`@root` 每次启动重置为 `@root-blank`
 
 ## Mandara Shell 使用说明
 
