@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: cache-packages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   cache:
@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           for pkg in fcitx5-themes-candlelight fcitx5-rime-wanxiang; do
-            out_path=$(nix build --no-link --print-out-paths \
+            out_path=$(nix build --no-link --no-update-lock-file --print-out-paths \
               --option allow-import-from-derivation false \
               ".#packages.x86_64-linux.${pkg}" | head -n 1)
             printf '%s\n' "$out_path" | cachix push uontabc

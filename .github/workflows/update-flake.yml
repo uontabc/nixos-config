@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: update-flake
@@ -68,31 +69,51 @@ jobs:
             git diff --stat flake.lock
           fi
 
-      - name: Check flake, formatting, and zero warnings
+      - name: Check flake, formatting, lints, and zero warnings
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          nix flake check --no-build --option allow-import-from-derivation false
-          nix build --no-link --option allow-import-from-derivation false \
+          nix flake check --no-build --no-update-lock-file --option allow-import-from-derivation false
+          nix build --no-link --no-update-lock-file --option allow-import-from-derivation false \
             '.#checks.x86_64-linux.formatting' \
+            '.#checks.x86_64-linux.deadnix' \
+            '.#checks.x86_64-linux.statix' \
             '.#nixosConfigurations.cocoa.config.system.build.formatMount'
-          warnings=$(nix eval --json --option allow-import-from-derivation false \
+          warnings=$(nix eval --json --no-update-lock-file --option allow-import-from-derivation false \
             '.#nixosConfigurations' --apply '
               cfgs:
-              let
-                user = cfgs.cocoa.config.my.user.name;
-              in
-              {
-                "cocoa.nixos" = cfgs.cocoa.config.warnings;
-                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.${user}.warnings;
-                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.${user}.programs.nixvim.warnings;
-              }
+              builtins.listToAttrs (
+                builtins.concatLists (
+                  builtins.attrValues (
+                    builtins.mapAttrs (
+                      name: cfg:
+                      let
+                        user = cfg.config.my.user.name;
+                      in
+                      [
+                        {
+                          name = "${name}.nixos";
+                          value = cfg.config.warnings;
+                        }
+                        {
+                          name = "${name}.home-manager";
+                          value = cfg.config.home-manager.users.${user}.warnings;
+                        }
+                        {
+                          name = "${name}.nixvim";
+                          value = cfg.config.home-manager.users.${user}.programs.nixvim.warnings;
+                        }
+                      ]
+                    ) cfgs
+                  )
+                )
+              )
             ')
           echo "$warnings" | jq .
           echo "$warnings" | jq -e 'to_entries | all(.value == [])' >/dev/null
-          if [ "$(nix eval --json --option allow-import-from-derivation false '.#vaultix.identity')" != "null" ]; then
+          if [ "$(nix eval --json --no-update-lock-file --option allow-import-from-derivation false '.#vaultix.identity')" != "null" ]; then
             for app in edit renc; do
-              nix eval --raw --option allow-import-from-derivation false \
+              nix eval --raw --no-update-lock-file --option allow-import-from-derivation false \
                 ".#vaultix.app.x86_64-linux.${app}.drvPath"
               echo
             done
@@ -103,7 +124,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if nix build --no-link --print-build-logs \
+            if nix build --no-link --no-update-lock-file --print-build-logs \
               --option allow-import-from-derivation false \
               '.#nixosConfigurations.cocoa.config.system.build.toplevel'; then
               break
@@ -121,7 +142,7 @@ jobs:
         run: |
           set -euo pipefail
           for pkg in fcitx5-themes-candlelight fcitx5-rime-wanxiang; do
-            out_path=$(nix build --no-link --print-out-paths \
+            out_path=$(nix build --no-link --no-update-lock-file --print-out-paths \
               --option allow-import-from-derivation false \
               ".#packages.x86_64-linux.${pkg}" | head -n 1)
             printf '%s\n' "$out_path" | cachix push uontabc
@@ -133,13 +154,27 @@ jobs:
             fi
           done
 
-      - name: Commit and push updated flake.lock
+      - name: Create or update flake update PR
         if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          branch="chore/update-flake"
+          date_str=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          title="chore: update flake.lock ($date_str)"
+          body="Automated daily \`flake.lock\` update verified with \`flake check\`, \`nixfmt\`, \`deadnix\`, \`statix\`, zero evaluation warnings, and full \`cocoa\` system toplevel build."
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
           git add flake.lock
-          date_str=$(TZ=Asia/Shanghai date +%Y-%m-%d)
-          git commit -m "chore: update flake.lock ($date_str)"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git commit -m "$title"
+          git push --force origin "$branch"
+
+          existing_pr=$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing_pr" ]; then
+            gh pr edit "$existing_pr" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          fi

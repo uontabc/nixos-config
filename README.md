@@ -7,36 +7,41 @@
 ![Shell](https://img.shields.io/badge/Shell-Mandara%20%2B%20Niri-fe8019)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的 NixOS 桌面配置：以 **Niri + [Mandara Shell](https://github.com/theHamdiz/mandara)** 为核心桌面环境（涵盖 Mandara Login 登录界面、原生锁屏、启动器、剪贴板、通知/OSD、GPU 壁纸引擎、截图 OCR 与 NVENC 录屏），并配合 **Gruvbox Dark** 基线配色与开箱即用的终端/开发/游戏/多媒体工作流。
+基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的 NixOS 桌面配置：以 **Niri + [Mandara Shell](https://github.com/theHamdiz/mandara)** 为核心桌面环境（含 Mandara Login 登录界面、原生锁屏、启动器、剪贴板、通知/OSD、GPU 壁纸引擎、截图 OCR 与 NVENC 录屏），配合 **Gruvbox 明/暗实时同步配色**、全功能 Nixvim IDE、现代 Nushell 终端栈与容器/虚拟化/游戏开箱体验。
 
 ## 主机概览
 
 | 主机 | 定位 | 核心形态 | `stateVersion` |
 | --- | --- | --- | --- |
-| **`cocoa`** | 物理机桌面工作站 | Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA（含 VA-API 硬解）、Mandara Login → `niri` + Mandara Shell、Nushell + Atuin、KVM/VFIO、Steam + Gamescope | `26.11` |
+| **`cocoa`** | 物理机桌面工作站（多主机模块解耦） | 最新主线内核（`linuxPackages_latest`）、Plymouth、Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA（`dgpu`/`hybrid` 可切、Dynamic Boost、VA-API 硬解）、TLP（含 PPD D-Bus 兼容）、Mandara Login → `niri` + Mandara Shell、Nushell + Atuin、Rootless Podman + KVM/VFIO、Steam + Gamescope + GameMode + MangoHud | `26.11` |
 
 - **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`、`fcitx5-rime-wanxiang`）、`mandara.cachix.org`（[Mandara Shell](https://github.com/theHamdiz/mandara)）。
-- **CI 策略**：`push`/`PR` 跑快速校验（`flake check --no-build`、`nixfmt`、`formatMount`、NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 或每日 `update-flake.yml` 执行。
+- **CI 策略**：`push`/`PR` 跑严格快速校验（`--no-update-lock-file`、`flake check --no-build`、`nixfmt`、`deadnix`、`statix`、`formatMount`、全主机 NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 执行；每日 `update-flake.yml` 在验证后自动创建/更新 `chore/update-flake` PR。
 
 ## 桌面与系统特性
 
-- **Mandara Shell 一体化桌面**：顶栏/侧栏、通知中心、OSD、应用启动器、剪贴板历史、Polkit 认证代理、原生锁屏（`mandara-lock` PAM）、Mandara Login 登录界面、GPU 壁纸引擎与取色器，内置 `gpu-screen-recorder`（NVENC 硬编录屏）、`ffmpeg`（视频壁纸转码）、`restic`（备份插件）、`ddcutil`（外接屏 DDC/CI 亮度）与 `Alexandria`/`Cairo` 锁屏时钟字体。
-- **硬件与日常保障**：`nvidia-vaapi-driver` + `NVD_BACKEND=direct` 硬解、`services.fstrim` 定期 SSD TRIM、`systemd-oomd`（防止 16 GiB 内存编译卡死）、外接屏/电源合盖不休眠（`logind` 规则）、WirePlumber 蓝牙高音质编解码（SBC-XQ / mSBC）、`playerctld` 活跃播放器追踪。
-- **开箱即用的应用体验**：Nautilus + Sushi 空格 Quick Look 与视频/WebP/PDF 缩略图、mpv（`uosc` 现代界面 + `thumbfast` 进度条缩略图预览 + 中英字幕优先）、Zathura、GTK4 `pwvucontrol`、`qalculate-gtk`、`gnome-disk-utility`、`baobab`、`nm-connection-editor`；游戏支持 Steam + GameMode + Gamescope + MangoHud + Protontricks。
-- **终端与开发体验**：Ghostty（`IosevkaTerm Nerd Font Mono`、单实例秒开、分屏缩放）、Nushell + `nix-your-shell` + Carapace + Starship（多语言 + direnv）+ Atuin（目录优先模糊历史）+ Zoxide + Fzf、Yazi（`full-border` / `git` / `smart-enter` / `glow` / `mount` / `jump-to-char` 插件）、Git + Delta（分栏 Gruvbox 高亮）+ `git dft`（Difftastic 语法级 diff）、Nixvim（`nixd` 等 LSP + Snacks 仪表盘）、Antigravity Agent 开箱配置（`agy-fast` 插件 + `mcp-nixos` / `context7` / `deepwiki` MCP、全局规则 `GEMINI.md` 与 `nixos-config` / `mandara-niri` / `nix-review` Skills），以及 `deadnix`/`statix`/`nix-inspect`/`nix-melt`/`nix-diff`/`dix`/`nvd`/`nix-tree`/`dust`/`duf`/`procs`/`sd`/`yq-go`/`tokei`/`hyperfine`/`tealdeer` 等现代 CLI 与硬件诊断工具。
+- **Mandara Shell + Niri 桌面**：顶栏/侧栏、通知中心、OSD、应用启动器、剪贴板历史、Polkit 认证代理、原生锁屏（`mandara-lock` PAM）、Mandara Login 登录界面、GPU 壁纸引擎与取色器，内置 `gpu-screen-recorder`（NVENC 硬编录屏）、`ffmpeg`、`restic`、`ddcutil`（外接屏 DDC/CI 亮度，亮度键自动区分内置 `eDP-*` 与外接屏）。支持 **真·明/暗实时切换**（`Mod+Shift+W` 同步 GTK3/4、Fcitx5 ClassicUI、Ghostty、VS Code 并跨重启持久化）、**按需 VRR**（`on-demand`）、敏感浮层防录屏遮罩（`block-out-from = "screen-capture"`）、Vim 导航键位（`Mod+H/J/K/L`，保留方向键）与标签页列切换（`Mod+G`）。
+- **内核、电源、网络与存储治理**：`linuxPackages_latest` 主线内核（可按主机覆盖）、Plymouth 图形启动、TLP + `services.tlp.pd`（兼容 Mandara/GameMode 电源档位）、NVIDIA `dgpu`/`hybrid` 切换 + Dynamic Boost + `nvidia-vaapi-driver`、`earlyoom` 保护桌面会话（优先回收编译器/浏览器/VM）、`nftables` + `systemd-resolved`（DoT）+ TCP BBR + `inotify` 限额提升、`journald`（500M/14d）与 `coredump` 零膨胀策略、`rollback-root` 清理缓存并保留最近 10 份 `old_roots`、`x-gvfs-hide` 隐藏 `/btrfs` 与持久化挂载、安全 `SysRq = 176`、以及按需启用的 **YubiKey U2F 触摸认证**（`my.security.yubikeyU2f`）、**Tailscale / 加固 OpenSSH**（`modules/services/remote.nix`）与 **Restic / btrbk 异地加密备份**（`modules/services/backup.nix`）。
+- **应用、容器、虚拟化与游戏**：Zen Browser + [Bay Browser](https://github.com/uontabc/bay-browser.nix)、VS Code（自动明/暗主题 + `json-merge` 可写配置）、Nautilus（现代 GNOME FileChooser Portal）+ Sushi Quick Look、mpv（Vulkan `waylandvk` 硬解 + `uosc` + `thumbfast` + 中英字幕优先）、OBS Studio（含 `obs-pipewire-audio-capture` + `obs-vkcapture`）、Zathura、KeePassXC、`nm-connection-editor`（屏蔽冲突的 `nm-applet` 自启）、`pwvucontrol`、`qalculate-gtk`、`gnome-disk-utility`、`baobab`；Rootless Podman（`docker` CLI 兼容、独立非快照存储子卷）+ KVM/VFIO（含 SPICE USB 重定向）；Steam + `steam-hardware` + `extest` + Gamescope（`capSysNice`）+ GameMode（联动 `swayidle` 游戏防锁屏）+ 紧凑 Gruvbox MangoHud（`Shift_R+F12` 开关）。
+- **终端、Shell、Git、Neovim IDE 与 Agent**：
+  - **终端与 Shell**：Ghostty（Gruvbox Dark/Light 双主题、`IosevkaTerm Nerd Font Mono`、`auto` 标签栏、单实例秒开）、Nushell + 安全 `direnv` 钩子（过滤 `mkShell` 内部键防止覆盖 `$env.SHELL`，`silent = true`）+ `nix-your-shell` + Carapace + Starship（多语言 + direnv + `$jobs`/`$status`）+ Atuin + Zoxide + Gruvbox Fzf（`Ctrl+T`/`Alt+C` 带 `bat`/`eza` 预览）、`MANPAGER="nvim +Man!"`，以及 Gruvbox 主题化的 `bat`、`lazygit`（`lg` 含退出切目录与 `delta` 分页）、`tealdeer`（自动更新）、`btop`、`fastfetch` 与现代 Nix/CLI 工具集。
+  - **Yazi**：`full-border` / `git`（Gruvbox 状态色）/ `smart-enter` / `glow` / `mount` / `jump-to-char`（`F`，保留原生 `f` 过滤）/ `toggle-pane`（`T` 最大化预览）/ `chmod`（`c m`），内置 Gruvbox `syntect_theme` 与 `resvg` SVG 预览。
+  - **Git 与 SSH**：Git LFS、Delta（随主题极性）、`git dft`（Difftastic 语法级 diff）、全局忽略（`.direnv/`、`result*` 等）、`commit.verbose`/`rerere.autoupdate`/`rebase.updateRefs`/`transfer.fsckObjects`、加固 `ssh`（多路复用 + 保活 + `IdentitiesOnly`）与 `ssh-agent`（4 小时密钥超时 + `lxqt-openssh-askpass` 图形弹窗），完整支持内联公钥与路径模式 SSH 签名及 `my.git.extraAllowedSigners`。
+  - **Nixvim 全功能 IDE**：`nixd`（NixOS + Home Manager + Nixvim 选项补全）、`rust_analyzer`（`clippy`）、`clangd`、`lua_ls`、`gopls`、`ts_ls`、`bashls`、`nushell`、`taplo`、`yamlls`、`jsonls`；`conform-nvim`（含 `jsonc`/`shfmt`/`taplo`）+ `nvim-lint`（`statix`/`deadnix`/`shellcheck`）；`snacks`（仪表盘/文件树/选择器/浮窗通知/缩进线/引用高亮/Lazygit/终端）、`mini`（`ai`/`icons`/`statusline`/`pairs`/`surround`）、`flash`、`diffview`、`render-markdown`、`persistence` 会话恢复与 `image.nvim`（Kitty 协议）。
+  - **Antigravity Agent**：`agy-fast`（Nushell 兼容 `env` 钩子 + `agy-fast-mcp` CLI）、`mcp-nixos` / `context7` / `deepwiki` MCP（`~/.gemini/config/mcp_config.json` 采用 `my.writableConfig` `json-merge` 策略，兼容 `agy mcp add`）、全局规则 `GEMINI.md` 与 `nixos-config` / `mandara-niri` / `nix-review` Skills。
 
 ## 目录结构
 
 ```text
 .
-├── .github/workflows/          # ci.yml（校验/手动构建）、update-flake.yml（每日更新）、cache-packages.yml（Cachix 推送）
-├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks、apps、devShells
+├── .github/workflows/          # ci.yml（严格校验/手动构建）、update-flake.yml（每日自动 PR）、cache-packages.yml（Cachix 推送）
+├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks.{formatting,deadnix,statix}、apps、devShells
 ├── hosts/cocoa/                # default.nix、disko.nix、hardware.nix
 ├── modules/
 │   ├── core/                   # default.nix、boot.nix、dev.nix、secrets.nix、theme.nix
-│   ├── hardware/               # default.nix、amd.nix、nvidia.nix、btrfs-persist.nix
+│   ├── hardware/               # default.nix、amd.nix、nvidia.nix、tlp.nix、btrfs-persist.nix
 │   ├── desktop/                # default.nix、fonts.nix、input-method.nix、mandara.nix、niri.nix、apps.nix、gaming.nix
-│   ├── services/               # default.nix、virt.nix
+│   ├── services/               # default.nix、virt.nix、containers.nix、remote.nix、backup.nix
 │   └── home/
 │       ├── *.nix               # default.nix、writable-config.nix、shell.nix、git.nix、yazi.nix、tools.nix、agent.nix
 │       ├── agent/              # GEMINI.md、skills/{nixos-config,mandara-niri,nix-review}/SKILL.md
@@ -49,33 +54,36 @@
 
 ```sh
 git add -N .                                             # 新增 .nix 文件先纳入 Git 跟踪
-nix flake lock --update-input mandara --update-input agy-fast  # 仅锁定/更新 Mandara 与 agy-fast
 nix fmt                                                  # 格式化全部 .nix 文件
-deadnix && statix check                                  # 静态检查死代码与 Nix 反模式
-nix flake check --no-build                               # 校验 Flake 输出
-nix build --no-link .#checks.x86_64-linux.formatting     # 运行 nixfmt --check
+deadnix --fail && statix check                           # 静态检查死代码与 Nix 反模式
+nix flake check --no-build --no-update-lock-file         # 校验 Flake 输出（不隐式改写 lock）
+nix build --no-link --no-update-lock-file \
+  .#checks.x86_64-linux.formatting \
+  .#checks.x86_64-linux.deadnix \
+  .#checks.x86_64-linux.statix                           # 运行全部静态检查
 
 nh os test                                               # 临时激活测试（重启回退）
 nh os switch                                             # 切换并设为默认启动项
 nh os boot                                               # 仅写入下次启动项
-nh clean all --keep 5                                    # 清理旧 generation
+nh clean all --keep 5 --no-direnv                        # 清理旧 generation（--no-direnv 保护 nix-direnv 缓存）
 dix last                                                 # 对比最近两次系统 generation 包变化（或 dix diff / nvd diff）
 nix-melt                                                 # TUI 浏览 flake.lock 依赖树
 nix-inspect                                              # TUI 检查 Nix 配置与表达式
 nix-diff <drvA> <drvB>                                   # 对比两个 Derivation 的构建差异
 ```
 
-- **开发 Shell**：`nix develop`（别名 `dev`，由 `nix-your-shell` 自动保持在 Nushell 中）
+- **开发 Shell**：`nix develop`（别名 `dev`，由 `nix-your-shell` 自动保持在 Nushell 中；`direnv` 进入目录自动静默加载）
+- **常用 Shell 别名**：`v`（`nvim`）、`l`/`ll`/`la`（`eza --icons=auto`）、`cat`（`bat --paging=never`）、`lg`（`lazygit` 退出切目录）、`y`（`yazi` 退出切目录）
 - **项目模板**：直接使用官方模板 `nix flake init -t templates#<name>`（如 `templates#rust`）
 - **临时运行**：`, <command>`（`nix-index-database` + `comma`）
-- **数据备份**：`btrbk` 每小时快照 `@persist` 至 `/btrfs/@snapshots`（留存 `24h 7d`，自动跳过 `Downloads`/`Videos`/`Steam`/`Trash`/缓存子卷）；`@root` 每次启动重置为 `@root-blank`
+- **数据备份**：`btrbk` 每小时快照 `@persist` 至 `/btrfs/@snapshots`（留存 `24h 7d`，自动跳过 `Downloads`/`Videos`/`Steam`/`Trash`/缓存/`containers` 子卷）；`@root` 每次启动重置为 `@root-blank`（归档至 `/btrfs/old_roots`，最多保留 10 份 / 14 天）
 
 ## Mandara Shell 使用说明
 
 - **首次初始化 Niri 联动**：首次登录 Niri 后在终端运行一次 `mandara setup`（**不要加 `--autostart`**，因 `systemd.user.services.mandara` 已随 `graphical-session.target` 自动启动）。Niri 已通过 `include optional=true "~/.config/mandara/generated/niri.kdl"` 挂载 Mandara 生成的图层与边框规则。
-- **可视化自定义**：按 **`Mod+,`**（或运行 `mandara studio`）打开 **Mandara Studio**，可实时调整顶栏布局、Looks 主题、壁纸与幻灯片、桌面小组件、插件权限、锁屏与登录界面。`programs.mandara.settings` 保持留空，所有修改均直接保存在 `~/.config/mandara`（登录界面配置保存在 `/etc/mandara`），且已纳入 `btrfs-persist.nix` 持久化，重启不丢失。
-- **壁纸与深浅切换**：将壁纸放入 `~/Pictures/Wallpapers`，按 **`Mod+W`** 打开壁纸选择器，按 **`Mod+Shift+W`** 一键切换深色 / 浅色（`gtk-{3,4}.0/settings.ini` 已设为可写，方便 Mandara 实时同步 GTK 应用明暗）。
-- **锁屏与休眠**：`Mod+L`（`loginctl lock-session`）及合盖/休眠前锁定由 Mandara 原生接管；`swayidle` 负责 5 分钟空闲自动锁屏与 7 分钟熄屏（若后续在 Studio 中开启 Mandara 内置 Idle 定时器，可关闭 `services.swayidle` 避免重复定时）。
+- **可视化自定义**：按 **`Mod+,`**（或运行 `mandara studio`）打开 **Mandara Studio**，可实时调整顶栏布局、Looks 主题、壁纸与幻灯片、桌面小组件、插件权限（如需使用 `Mod+Shift+C` 取色器请在 Studio 中启用 `color-picker` 插件）、锁屏与登录界面。`programs.mandara.settings` 保持留空，所有修改直接保存在 `~/.config/mandara`（登录界面保存在 `/etc/mandara`）并已持久化。
+- **壁纸与明/暗实时切换**：将壁纸放入 `~/Pictures/Wallpapers`，按 **`Mod+W`** 打开壁纸选择器，按 **`Mod+Shift+W`** 一键切换深色 / 浅色（`~/.config/gtk-{3,4}.0` 已持久化且移除静态暗色 `gtk.css` 覆盖，GTK、Fcitx5、Ghostty 与 VS Code 均自动同步并在重启后保留）。
+- **锁屏、分策略空闲与游戏防打扰**：`Mod+Escape`（`loginctl lock-session`）及合盖/休眠前锁定由 Mandara 原生接管；声明式 `swayidle` 自动区分供电状态（**电池**：5 分钟锁屏 / 7 分钟熄屏 / 15 分钟休眠；**插电**：10 分钟锁屏 / 15 分钟熄屏、不强制休眠），并在 GameMode 活跃期间自动暂停锁屏与熄屏。
 - **更新 Mandara**：因由 Nix Flake 管理，请勿使用 Studio 内置自更新，改用 `nix flake update mandara && nh os switch`。
 
 > 自定义 Neovim 首页插画：放入 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}` 即可覆盖内置富士山 SVG。
@@ -186,14 +194,19 @@ sudo nixos-install --no-root-passwd --root /mnt --flake .#cocoa \
 cd / && sudo umount -R /mnt && sudo cryptsetup close cryptroot && sudo reboot
 ```
 
-拔掉 U 盘，首次开机输入 LUKS2 恢复密码并在 **Mandara Login** 选择 Niri 登录，然后核对：
+拔掉 U 盘，首次开机输入 LUKS2 恢复密码并在 **Mandara Login** 选择 Niri 登录，然后核对并完成用户态初始化：
 
 ```sh
 findmnt / /boot /nix /persist /var/log /btrfs
 ls -l /dev/tpmrm0
-systemctl status btrbk-persist.timer libvirt-defaults
-systemctl --user status mandara.service
-mandara setup
+systemctl status btrbk-persist.timer libvirt-defaults tlp earlyoom
+systemctl --user status mandara.service ssh-agent.service
+
+# 首次用户态初始化清单：
+mandara setup          # 同步 Niri drop-in（不要加 --autostart）
+gh auth login          # GitHub CLI 与 Git 凭据助手
+tldr --update          # 立即拉取首次 tealdeer 缓存（后续由定时器自动更新）
+agy                    # 登录 Antigravity CLI
 ```
 
 #### 9. 开启 Limine Secure Boot 并绑定 TPM2（严格按顺序）
@@ -229,7 +242,34 @@ mandara setup
    ```
 
 <details>
-<summary>按需配置：Limine 引导 Windows / 救援挂载 / Vaultix / Git SSH 签名</summary>
+<summary>故障救援与回滚手册（Limine 回滚 / Btrfs 快照恢复 / Live ISO 修复）</summary>
+
+- **Limine 启动项回滚**：本配置禁用 Limine 启动参数编辑器（`enableEditor = false`）；若新 generation 启动异常，开机在 Limine 菜单直接选择上一正常 generation 即可回退，进系统后执行 `nh os switch` 或 `git revert`。
+- **从 Btrfs 快照恢复误删文件**：
+  - 查看每小时持久化快照：`ls /btrfs/@snapshots`（按时间戳只读保存 `@persist` 历史，直接 `cp -a /btrfs/@snapshots/<ts>/home/uontabc/<path> ~/<path>` 恢复）。
+  - 查看最近 10 次启动前的根分区归档：`ls /btrfs/old_roots`（排查遗漏持久化路径时可从中找回）。
+- **Live ISO 救援挂载与密码/配置修复**：
+  ```sh
+  # 1. 解锁并挂载原分区结构（不格式化）
+  nix --extra-experimental-features "nix-command flakes" shell nixpkgs#git -c \
+    git clone https://github.com/uontabc/nixos-config.git /tmp/nixos-config
+  sudo nix --extra-experimental-features "nix-command flakes" run /tmp/nixos-config#disko -- \
+    --mode mount /tmp/nixos-config/hosts/cocoa/disko.nix
+
+  # 2. 重置持久化用户密码（可选）
+  nix --extra-experimental-features "nix-command flakes" shell nixpkgs#mkpasswd -c \
+    mkpasswd -m yescrypt | sudo tee /mnt/persist/secrets/password >/dev/null
+  sudo chmod 0600 /mnt/persist/secrets/password
+
+  # 3. 进入原系统修复并重建启动项
+  sudo nixos-enter --root /mnt
+  # chroot 内：cd /home/uontabc/nixos-config && nixos-rebuild boot --flake .#cocoa
+  ```
+
+</details>
+
+<details>
+<summary>按需扩展：Windows 引导 / Vaultix / YubiKey U2F / Git SSH 签名 / 远程访问 / 异地备份 / 混合显卡</summary>
 
 - **Limine 引导 Windows**：在 `hosts/cocoa/default.nix` 配置 `my.boot.extraEntries`（`PARTUUID` 用 `lsblk -o NAME,PARTUUID,PARTLABEL,FSTYPE` 查）：
   ```nix
@@ -240,33 +280,36 @@ mandara setup
   '';
   ```
   若 BitLocker 链式启动触发恢复密钥提示，改用 `protocol: efi_boot_entry` + `entry: Windows Boot Manager`（以 `efibootmgr` 为准）。
-- **Windows 双系统时钟同步**：NixOS 硬件时钟使用 UTC，在 Windows 管理员终端执行 `reg add HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f` 即可避免双系统 8 小时偏移。
-- **Live ISO 救援挂载**：`sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- --mode mount ./hosts/cocoa/disko.nix`。
+- **Windows 双系统时钟同步**：NixOS 硬件时钟使用 UTC，在 Windows 管理员终端执行 `reg add HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f` 避免 8 小时偏移。
 - **Vaultix**：在 `flake.nix` 设置 `flake.vaultix.identity` → 主机导入 `inputs.vaultix.nixosModules.default` 并配 `vaultix.settings.hostPubkey` → 用 `nix run .#vaultix.app.x86_64-linux.{edit,renc}` 维护密文；声明 `vaultix.secrets."user-password"` 与 `vaultix.beforeUserborn = [ "user-password" ]` 可接管用户密码。
-- **Git SSH 签名**：设置 `my.user.sshSigningKey`（密钥路径或 `ssh-*` / `sk-ssh-*` / `ecdsa-sha2-*` / `sk-ecdsa-sha2-*` 内联公钥；内联公钥自动生成 `allowed_signers`）。
+- **YubiKey U2F 触摸认证**：先执行 `mkdir -p ~/.config/Yubico && pamu2fcfg > ~/.config/Yubico/u2f_keys`（已持久化），再在主机开启 `my.security.yubikeyU2f.enable = true`（`sufficient` 模式，支持 `sudo`/`polkit-1`/`login`/`mandara-lock`，拔掉密钥仍可密码兜底）。
+- **Git SSH 签名**：设置 `my.user.sshSigningKey`（支持内联公钥与 `~/.ssh/*.pub` 路径，均自动同步 `~/.config/git/allowed_signers`），可选追加 Home Manager 选项 `my.git.extraAllowedSigners`（如 GitHub noreply 邮箱）。
+- **远程访问（`modules/services/remote.nix`）**：主机按需开启 `my.services.tailscale.enable = true` 与/或 `my.services.ssh.enable = true`（仅密钥登录、禁用密码与 root 登录）。
+- **异地加密备份（`modules/services/backup.nix`）**：主机按需配置 `my.services.backup.restic`（定期加密备份 `/persist` 至 S3/R2/B2/NAS）或 `my.services.backup.btrbkRemote`（`btrbk` SSH 增量同步）。
+- **NVIDIA 混合显卡切换（`modules/hardware/nvidia.nix`）**：默认 `dgpu` 独显直连；切回 BIOS 混合模式时设 `my.hardware.nvidia.mode = "hybrid"` 并填入 `amdgpuBusId` / `nvidiaBusId`（启用 PRIME Offload 与 RTD3 省电）。
 
 </details>
 
 ## 快捷键速查
 
 <details>
-<summary>Niri、Mandara 与 Ghostty（Neovim 内按 <code>Space ?</code> 搜索全部键位）</summary>
+<summary>Niri、Mandara、Ghostty、Yazi、Shell 与 Neovim IDE（Neovim 内按 <code>Space ?</code> 搜索全部键位）</summary>
 
 ### Niri 与 Mandara
 
 | 快捷键 | 功能 | 快捷键 | 功能 |
 | --- | --- | --- | --- |
-| `Mod+T` / `Mod+Return` | Ghostty 终端 | `Mod+方向键` | 切换列 / 窗口焦点 |
-| `Mod+E` | Ghostty + Yazi | `Mod+Shift+方向键` | 移动列 / 窗口 |
-| `Mod+D` / `Mod+V` | Mandara 启动器 / 剪贴板 | `Mod+Ctrl+Left/Right` | 切换显示器（加 `Shift` 移列） |
-| `Mod+W` / `Mod+Shift+W` | 壁纸选择器 / 切换深浅 | `Mod+Page_Up/Down`（加 `Shift` 移列）/ `Mod+滚轮` | 切换工作区 |
-| `Mod+Shift+S` / `Mod+Shift+R` | Mandara 截图（含标注/OCR）/ NVENC 录屏 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移列到工作区 1–9 |
-| `Mod+Shift+C` / `Mod+Shift+N` | 取色器 / 护眼夜览开关 | `Mod+R` / `Mod+C` | 预设列宽（50/70/85%）/ 居中 |
+| `Mod+T` / `Mod+Return` | Ghostty 终端 | `Mod+H/J/K/L`（或方向键） | 切换列 / 窗口焦点 |
+| `Mod+E` | Ghostty + Yazi | `Mod+Shift+H/J/K/L`（或方向键） | 移动列 / 窗口 |
+| `Mod+D` / `Mod+V` | Mandara 启动器 / 剪贴板 | `Mod+Ctrl+H/L`（或左右键，加 `Shift` 移列） | 切换显示器 |
+| `Mod+W` / `Mod+Shift+W` | 壁纸选择器 / 明暗切换 | `Mod+Page_Up/Down`（加 `Shift` 移列）/ `Mod+滚轮` | 切换工作区 |
+| `Mod+Shift+S` / `Mod+Shift+R` | Mandara 截图（标注/OCR）/ NVENC 录屏 | `Mod+1..9` / `Mod+Shift+1..9` | 切换 / 移列到工作区 1–9 |
+| `Mod+Shift+C` / `Mod+Shift+N` | 取色器 / 护眼夜览开关 | `Mod+R` / `Mod+C` / `Mod+G` | 预设列宽（50/70/85%）/ 居中 / 标签页列 |
 | `Mod+,` | 打开 Mandara Studio | `Mod+-` / `Mod+=` | 列宽 ±10%（加 `Ctrl` 调高度） |
-| `Mod+L` / `Mod+Q` | Mandara 锁屏 / 关闭窗口 | `Mod+[` / `Mod+]` | 合并或移出左 / 右窗口 |
+| `Mod+Escape` / `Mod+Q` | Mandara 锁屏 / 关闭窗口 | `Mod+[` / `Mod+]` | 合并或移出左 / 右窗口 |
 | `Mod+F` / `Mod+Shift+F` | 全屏 / 最大化列 | `Print` / `Shift+` / `Ctrl+` | Niri 区域 / 全屏 / 窗口截图 |
 | `Mod+O` / `Mod+Grave` | 工作区总览 | `Mod+Space` / `Mod+Shift+Space` | 平铺浮动焦点 / 切换浮动 |
-| `Mod+Shift+E` / `Ctrl+Alt+Delete` | Mandara 电源会话菜单 / 紧急退出 Niri | `Mod+Tab` / `Mod+Shift+/` | 上一窗口 / Niri 快捷键浮层 |
+| `Mod+Shift+E` / `Ctrl+Alt+Delete` | Mandara 电源会话菜单 / 紧急退出 Niri | `Mod+Tab` / `Mod+Shift+/` / `Shift_R+F12` | 上一窗口 / 快捷键浮层 / MangoHud 开关 |
 
 ### Ghostty
 
@@ -276,16 +319,27 @@ mandara setup
 | `Ctrl+Alt+H/J/K/L` 或 `Ctrl+Alt+方向键` | 切换分屏焦点（`Ctrl+Alt+Tab` 循环） |
 | `Ctrl+Alt+Shift+方向键` | 调整当前分屏大小 |
 | `Ctrl+Shift+Enter` | 缩放 / 还原当前分屏 |
-| `Ctrl+Shift+T` / `Ctrl+Tab` | 新建标签页 / 切换标签页（加 `Shift` 上一页） |
+| `Ctrl+Shift+T` / `Ctrl+Tab` | 新建标签页 / 切换标签页（加 `Shift` 上一页；多标签自动显示标签栏） |
 
 ### Yazi 与 Shell
 
-| 快捷键 | 功能 |
+| 快捷键 / 命令 | 功能 |
 | --- | --- |
-| `y`（Nushell） | 启动 Yazi 并在退出时切换当前目录 |
-| `l` / `f` / `M`（Yazi 内） | `smart-enter` 进入或打开 / `jump-to-char` 快速跳转 / 挂载管理 |
+| `y` / `lg`（Nushell） | 启动 Yazi / Lazygit 并在退出时切换当前目录 |
+| `l` / `f` / `F` / `T` / `c m` / `M`（Yazi 内） | `smart-enter` / 原生过滤 / `jump-to-char` / 最大化预览 / `chmod` / 挂载管理 |
 | `Ctrl+R` / `↑`（Nushell） | Atuin 模糊历史搜索 / 当前目录优先历史 |
+| `Ctrl+T` / `Alt+C`（Nushell） | Fzf 文件搜索（`bat` 预览）/ 目录跳转（`eza` 树预览） |
 | `git dft` | Difftastic 语法级 diff（普通 `git diff` 使用 Delta 分栏高亮） |
+
+### Neovim IDE 常用快捷键
+
+| 快捷键 | 功能 | 快捷键 | 功能 |
+| --- | --- | --- | --- |
+| `Space Space` / `Space /` | 查找文件 / 全局 grep | `s` / `S` | Flash 快速跳转 / Treesitter 选区 |
+| `Space e` / `Space h` | 文件侧栏 / 启动首页 | `]]` / `[[` | 上/下一个同符号引用（`Snacks.words`） |
+| `Space gG` / `Space gg` | 浮动 Lazygit / Git 状态 | `Space gD` / `gH` / `gx` | Diffview 对比 / 文件历史 / 关闭 |
+| `Space ss` / `sl` / `sS` | 恢复当前会话 / 最近会话 / 选择会话 | `Space cf` / `Space uf` | 手动格式化 / 切换保存时自动格式化 |
+| `Space fn` / `Space um` | 通知历史 / 切换 Markdown 渲染 | `Ctrl+/` / `Esc Esc` / `Ctrl+h/j/k/l` | 浮动终端 / 退出终端模式 / 跨终端切窗口 |
 
 </details>
 

@@ -138,6 +138,14 @@
               find ${self} -name '*.nix' -exec nixfmt --check {} +
               touch "$out"
             '';
+            deadnix = pkgs.runCommand "check-deadnix" { nativeBuildInputs = [ pkgs.deadnix ]; } ''
+              deadnix --fail ${self}
+              touch "$out"
+            '';
+            statix = pkgs.runCommand "check-statix" { nativeBuildInputs = [ pkgs.statix ]; } ''
+              statix check ${self}
+              touch "$out"
+            '';
           };
 
           apps = {

@@ -7,12 +7,14 @@ on:
     paths:
       - "**.nix"
       - "flake.lock"
-      - ".github/workflows/ci.yml"
+      - "modules/home/agent/**"
+      - ".github/workflows/**"
   pull_request:
     paths:
       - "**.nix"
       - "flake.lock"
-      - ".github/workflows/ci.yml"
+      - "modules/home/agent/**"
+      - ".github/workflows/**"
   workflow_dispatch:
     inputs:
       build_host:
@@ -29,7 +31,7 @@ concurrency:
 
 jobs:
   check:
-    name: Check flake, formatting, and zero warnings
+    name: Check flake, formatting, lints, and zero warnings
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -47,30 +49,50 @@ jobs:
             extra-substituters = https://install.determinate.systems https://cache.numtide.com https://uontabc.cachix.org https://mandara.cachix.org
             extra-trusted-public-keys = cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY= mandara.cachix.org-1:oOp26vScHzVwCDKAGScpvgPFE8r06UQpDyCdA5u1gh8=
 
-      - name: Check flake, formatting, and zero warnings
+      - name: Check flake, formatting, lints, and zero warnings
         run: |
           set -euo pipefail
-          nix flake check --no-build --option allow-import-from-derivation false
-          nix build --no-link --option allow-import-from-derivation false \
+          nix flake check --no-build --no-update-lock-file --option allow-import-from-derivation false
+          nix build --no-link --no-update-lock-file --option allow-import-from-derivation false \
             '.#checks.x86_64-linux.formatting' \
+            '.#checks.x86_64-linux.deadnix' \
+            '.#checks.x86_64-linux.statix' \
             '.#nixosConfigurations.cocoa.config.system.build.formatMount'
-          warnings=$(nix eval --json --option allow-import-from-derivation false \
+          warnings=$(nix eval --json --no-update-lock-file --option allow-import-from-derivation false \
             '.#nixosConfigurations' --apply '
               cfgs:
-              let
-                user = cfgs.cocoa.config.my.user.name;
-              in
-              {
-                "cocoa.nixos" = cfgs.cocoa.config.warnings;
-                "cocoa.home-manager" = cfgs.cocoa.config.home-manager.users.${user}.warnings;
-                "cocoa.nixvim" = cfgs.cocoa.config.home-manager.users.${user}.programs.nixvim.warnings;
-              }
+              builtins.listToAttrs (
+                builtins.concatLists (
+                  builtins.attrValues (
+                    builtins.mapAttrs (
+                      name: cfg:
+                      let
+                        user = cfg.config.my.user.name;
+                      in
+                      [
+                        {
+                          name = "${name}.nixos";
+                          value = cfg.config.warnings;
+                        }
+                        {
+                          name = "${name}.home-manager";
+                          value = cfg.config.home-manager.users.${user}.warnings;
+                        }
+                        {
+                          name = "${name}.nixvim";
+                          value = cfg.config.home-manager.users.${user}.programs.nixvim.warnings;
+                        }
+                      ]
+                    ) cfgs
+                  )
+                )
+              )
             ')
           echo "$warnings" | jq .
           echo "$warnings" | jq -e 'to_entries | all(.value == [])' >/dev/null
-          if [ "$(nix eval --json --option allow-import-from-derivation false '.#vaultix.identity')" != "null" ]; then
+          if [ "$(nix eval --json --no-update-lock-file --option allow-import-from-derivation false '.#vaultix.identity')" != "null" ]; then
             for app in edit renc; do
-              nix eval --raw --option allow-import-from-derivation false \
+              nix eval --raw --no-update-lock-file --option allow-import-from-derivation false \
                 ".#vaultix.app.x86_64-linux.${app}.drvPath"
               echo
             done
@@ -113,7 +135,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if nix build --no-link --print-build-logs \
+            if nix build --no-link --no-update-lock-file --print-build-logs \
               --option allow-import-from-derivation false \
               '.#nixosConfigurations.cocoa.config.system.build.toplevel'; then
               break
