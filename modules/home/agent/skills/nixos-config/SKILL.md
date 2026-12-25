@@ -24,7 +24,7 @@ description: >-
 3. **Impermanence coverage**: Because `@root` resets from `@root-blank` at boot, add any new stateful app directory or config path to `modules/hardware/btrfs-persist.nix`.
 4. **Mutable configs**: Use `my.writableConfig` (for XDG paths under `~/.config`) when an app rewrites its own config at runtime, and leave `programs.mandara.settings` empty so Mandara Studio edits `~/.config/mandara/config.toml` live.
 5. **Track new files before evaluating**: Nix flakes ignore untracked files—run `git add -N <path>` before `nix flake check` or `nh os test`.
-6. **Shell-native tooling only**: Use `rg`, `jq`, `nixfmt`, `nix`, `nh`, and `nvd`; avoid Python in commands and generated Nix configs.
+6. **Shell-native tooling only**: Use `rg`, `jq`, `nixfmt`, `deadnix`, `statix`, `nix`, `nh`, `dix`, and `nvd`; avoid Python in commands and generated Nix configs.
 
 ## Verification Checklist
 
@@ -33,6 +33,8 @@ Run from `~/nixos-config`:
 ```sh
 git add -N .
 nix fmt
+deadnix
+statix check
 nix flake check --no-build --option allow-import-from-derivation false
 nix build --no-link --option allow-import-from-derivation false \
   '.#checks.x86_64-linux.formatting' \
@@ -52,9 +54,12 @@ nix eval --json --option allow-import-from-derivation false '.#nixosConfiguratio
 ' | jq -e 'to_entries | all(.value == [])'
 ```
 
-Activate safely:
+Activate and inspect safely:
 
 ```sh
 nh os test       # trial activation (reverts on reboot)
 nh os switch     # persist as default boot generation
+dix last         # diff the latest system generation closure (or `nvd diff`)
 ```
+
+For deeper flake/derivation debugging, use `nix-melt` (`flake.lock` TUI), `nix-inspect` (config/expression TUI), and `nix-diff` (derivation diff).

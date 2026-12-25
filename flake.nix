@@ -157,7 +157,9 @@
             name = "nixos-config";
             packages = with pkgs; [
               nixfmt
-              nil
+              nixd
+              deadnix
+              statix
               nixos-anywhere
               nh
             ];

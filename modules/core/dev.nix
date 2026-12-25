@@ -34,12 +34,18 @@
     };
 
     environment.systemPackages = with pkgs; [
-      # Baseline LSPs and formatters for editing this repo; project toolchains live in devShells.
-      nil
+      # Baseline LSPs, linters, formatters, and Nix tools; project toolchains live in devShells.
+      nixd
       nixfmt
+      deadnix
+      statix
       nix-output-monitor
       nvd
+      dix
+      nix-diff
       nix-tree
+      nix-inspect
+      nix-melt
       lua-language-server
       stylua
       prettier

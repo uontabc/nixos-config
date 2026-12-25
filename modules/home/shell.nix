@@ -77,6 +77,7 @@ in
     # Keep Nushell's structured `ls` builtin intact; expose eza under `l`/`ll`/`la`.
     shellAliases = {
       v = "nvim";
+      dev = "nix develop";
     }
     // lib.optionalAttrs osConfig.my.dev.enable {
       l = "eza --group-directories-first";
@@ -90,10 +91,6 @@ in
     '';
     extraConfig = lib.mkMerge [
       (lib.mkOrder 1000 ''
-        def --wrapped dev [...args: string] {
-          ^nix develop ...$args -c nu
-        }
-
         use std/config ${nuBaseTheme}
         $env.config.color_config = ((${nuBaseTheme}) | merge ${lib.hm.nushell.toNushell { } nuColors})
       '')
@@ -132,6 +129,11 @@ in
         $env.config.completions.external.max_results = 200
       '')
     ];
+  };
+
+  programs.nix-your-shell = {
+    enable = true;
+    enableNushellIntegration = true;
   };
 
   programs.carapace = {

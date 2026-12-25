@@ -1,10 +1,13 @@
 {
   lib,
+  osConfig,
   pkgs,
   ...
 }:
 let
   raw = expr: { __raw = expr; };
+  flake = "(builtins.getFlake \"${osConfig.my.user.flakePath}\")";
+  nixosOptions = "${flake}.nixosConfigurations.${osConfig.networking.hostName}.options";
   extServer = config: {
     enable = true;
     package = null;
@@ -44,8 +47,15 @@ in
             telemetry.enable = false;
           };
         };
-        nil_ls = extServer {
-          settings."nil".formatting.command = [ "nixfmt" ];
+        nixd = extServer {
+          settings.nixd = {
+            nixpkgs.expr = "import ${flake}.inputs.nixpkgs { }";
+            formatting.command = [ "nixfmt" ];
+            options = {
+              nixos.expr = nixosOptions;
+              home_manager.expr = "${nixosOptions}.home-manager.users.type.getSubOptions []";
+            };
+          };
         };
         clangd = extServer {
           cmd = [

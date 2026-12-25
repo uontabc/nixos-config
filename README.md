@@ -23,7 +23,7 @@
 - **Mandara Shell 一体化桌面**：顶栏/侧栏、通知中心、OSD、应用启动器、剪贴板历史、Polkit 认证代理、原生锁屏（`mandara-lock` PAM）、Mandara Login 登录界面、GPU 壁纸引擎与取色器，内置 `gpu-screen-recorder`（NVENC 硬编录屏）、`ffmpeg`（视频壁纸转码）、`restic`（备份插件）、`ddcutil`（外接屏 DDC/CI 亮度）与 `Alexandria`/`Cairo` 锁屏时钟字体。
 - **硬件与日常保障**：`nvidia-vaapi-driver` + `NVD_BACKEND=direct` 硬解、`services.fstrim` 定期 SSD TRIM、`systemd-oomd`（防止 16 GiB 内存编译卡死）、外接屏/电源合盖不休眠（`logind` 规则）、WirePlumber 蓝牙高音质编解码（SBC-XQ / mSBC）、`playerctld` 活跃播放器追踪。
 - **开箱即用的应用体验**：Nautilus + Sushi 空格 Quick Look 与视频/WebP/PDF 缩略图、mpv（`uosc` 现代界面 + `thumbfast` 进度条缩略图预览 + 中英字幕优先）、Zathura、GTK4 `pwvucontrol`、`qalculate-gtk`、`gnome-disk-utility`、`baobab`、`nm-connection-editor`；游戏支持 Steam + GameMode + Gamescope + MangoHud + Protontricks。
-- **终端与开发体验**：Ghostty（`IosevkaTerm Nerd Font Mono`、单实例秒开、分屏缩放）、Nushell + Carapace + Starship（多语言 + direnv）+ Atuin（目录优先模糊历史）+ Zoxide + Fzf、Yazi（`full-border` / `git` / `smart-enter` / `glow` / `mount` / `jump-to-char` 插件）、Git + Delta（分栏 Gruvbox 高亮）+ `git dft`（Difftastic 语法级 diff）、Nixvim（LSP + Snacks 仪表盘）、Antigravity Agent 开箱配置（`agy-fast` 插件 + `mcp-nixos` / `context7` / `deepwiki` MCP、全局规则 `GEMINI.md` 与 `nixos-config` / `mandara-niri` / `nix-review` Skills），以及 `nvd`/`nix-tree`/`dust`/`duf`/`procs`/`sd`/`yq-go`/`tokei`/`hyperfine`/`tealdeer` 等现代 CLI 与硬件诊断工具。
+- **终端与开发体验**：Ghostty（`IosevkaTerm Nerd Font Mono`、单实例秒开、分屏缩放）、Nushell + `nix-your-shell` + Carapace + Starship（多语言 + direnv）+ Atuin（目录优先模糊历史）+ Zoxide + Fzf、Yazi（`full-border` / `git` / `smart-enter` / `glow` / `mount` / `jump-to-char` 插件）、Git + Delta（分栏 Gruvbox 高亮）+ `git dft`（Difftastic 语法级 diff）、Nixvim（`nixd` 等 LSP + Snacks 仪表盘）、Antigravity Agent 开箱配置（`agy-fast` 插件 + `mcp-nixos` / `context7` / `deepwiki` MCP、全局规则 `GEMINI.md` 与 `nixos-config` / `mandara-niri` / `nix-review` Skills），以及 `deadnix`/`statix`/`nix-inspect`/`nix-melt`/`nix-diff`/`dix`/`nvd`/`nix-tree`/`dust`/`duf`/`procs`/`sd`/`yq-go`/`tokei`/`hyperfine`/`tealdeer` 等现代 CLI 与硬件诊断工具。
 
 ## 目录结构
 
@@ -51,6 +51,7 @@
 git add -N .                                             # 新增 .nix 文件先纳入 Git 跟踪
 nix flake lock --update-input mandara --update-input agy-fast  # 仅锁定/更新 Mandara 与 agy-fast
 nix fmt                                                  # 格式化全部 .nix 文件
+deadnix && statix check                                  # 静态检查死代码与 Nix 反模式
 nix flake check --no-build                               # 校验 Flake 输出
 nix build --no-link .#checks.x86_64-linux.formatting     # 运行 nixfmt --check
 
@@ -58,10 +59,13 @@ nh os test                                               # 临时激活测试（
 nh os switch                                             # 切换并设为默认启动项
 nh os boot                                               # 仅写入下次启动项
 nh clean all --keep 5                                    # 清理旧 generation
-nvd diff /nix/var/nix/profiles/system-{N-1,N}-link       # 对比两次系统 generation 包变化
+dix last                                                 # 对比最近两次系统 generation 包变化（或 dix diff / nvd diff）
+nix-melt                                                 # TUI 浏览 flake.lock 依赖树
+nix-inspect                                              # TUI 检查 Nix 配置与表达式
+nix-diff <drvA> <drvB>                                   # 对比两个 Derivation 的构建差异
 ```
 
-- **开发 Shell**：`nix develop`（别名 `dev`）
+- **开发 Shell**：`nix develop`（别名 `dev`，由 `nix-your-shell` 自动保持在 Nushell 中）
 - **项目模板**：直接使用官方模板 `nix flake init -t templates#<name>`（如 `templates#rust`）
 - **临时运行**：`, <command>`（`nix-index-database` + `comma`）
 - **数据备份**：`btrbk` 每小时快照 `@persist` 至 `/btrfs/@snapshots`；`@root` 每次启动重置为 `@root-blank`

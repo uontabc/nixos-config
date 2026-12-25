@@ -9,7 +9,7 @@
 ## NixOS & Flake Standards
 
 - Keep Nix expressions concise, modular, and readable—favor clarity over cleverness.
-- Follow RFC 166 `nixfmt` formatting (`<=100` characters per line, 2-space indentation) and maintain zero NixOS, Home Manager, and Nixvim evaluation warnings.
+- Follow RFC 166 `nixfmt` formatting (`<=100` characters per line, 2-space indentation), keep Nix files clean under `deadnix`/`statix`, and maintain zero NixOS, Home Manager, and Nixvim evaluation warnings.
 - Never introduce Import From Derivation (IFD).
 - Preserve binary-cache-pinned flake inputs (e.g., `determinate`, `niri`, `llm-agents`, `bay-browser`, `mandara`)—do not add `.follows = "nixpkgs"` when an upstream cache depends on its own pin.
 - Remember impermanence: `@root` resets to `@root-blank` on boot. Any new stateful directory or file must be persisted in `modules/hardware/btrfs-persist.nix`, and runtime-mutable XDG config files belong in `my.writableConfig`.

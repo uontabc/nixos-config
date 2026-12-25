@@ -7,6 +7,8 @@
 let
   theme = osConfig.my.theme;
   monoFont = "'${theme.fonts.mono}', '${theme.fonts.cjkMono}', monospace";
+  flake = "(builtins.getFlake \"${osConfig.my.user.flakePath}\")";
+  nixosOptions = "${flake}.nixosConfigurations.${osConfig.networking.hostName}.options";
 
   editor = pkgs.vscode-with-extensions.override {
     vscode = pkgs.vscode.override {
@@ -40,8 +42,15 @@ let
     "editor.formatOnSave" = false;
     "files.trimTrailingWhitespace" = false;
     "nix.enableLanguageServer" = true;
-    "nix.serverPath" = "nil";
-    "nix.serverSettings"."nil".formatting.command = [ "nixfmt" ];
+    "nix.serverPath" = "nixd";
+    "nix.serverSettings".nixd = {
+      nixpkgs.expr = "import ${flake}.inputs.nixpkgs { }";
+      formatting.command = [ "nixfmt" ];
+      options = {
+        nixos.expr = nixosOptions;
+        home_manager.expr = "${nixosOptions}.home-manager.users.type.getSubOptions []";
+      };
+    };
     "[nix]"."editor.defaultFormatter" = "jnoortheen.nix-ide";
     "[rust]"."editor.defaultFormatter" = "rust-lang.rust-analyzer";
     # Use the project devShell's clangd and Rust toolchain instead of runtime downloads.
