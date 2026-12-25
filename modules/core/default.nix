@@ -77,6 +77,35 @@ in
       ];
     };
 
+    networking.nftables.enable = lib.mkDefault true;
+
+    services.resolved = {
+      enable = lib.mkDefault true;
+      settings.Resolve = {
+        DNSOverTLS = lib.mkDefault "opportunistic";
+        DNSSEC = lib.mkDefault "allow-downgrade";
+      };
+    };
+
+    services.journald.settings.Journal = {
+      SystemMaxUse = lib.mkDefault "500M";
+      MaxRetentionSec = lib.mkDefault "14day";
+    };
+
+    # Prevent multi-GiB crash dumps from landing in persisted /var/lib/systemd/coredump.
+    systemd.coredump.settings.Coredump = {
+      Storage = lib.mkDefault "none";
+      ProcessSizeMax = lib.mkDefault 0;
+    };
+
+    boot = {
+      kernelModules = [ "tcp_bbr" ];
+      kernel.sysctl = {
+        "net.core.default_qdisc" = lib.mkDefault "fq";
+        "net.ipv4.tcp_congestion_control" = lib.mkDefault "bbr";
+      };
+    };
+
     nix = {
       # Keep `nix shell nixpkgs#...` aligned with this flake's pinned nixpkgs instead of FlakeHub weekly.
       registry.nixpkgs.flake = inputs.nixpkgs;
@@ -87,6 +116,10 @@ in
         ];
         auto-optimise-store = true;
         warn-dirty = false;
+        fallback = true;
+        connect-timeout = 10;
+        min-free = 5 * 1024 * 1024 * 1024;
+        max-free = 20 * 1024 * 1024 * 1024;
         extra-substituters = [
           "https://install.determinate.systems"
           "https://cache.numtide.com"
@@ -100,32 +133,35 @@ in
       };
     };
 
-    programs.nh = {
-      enable = true;
-      package = nhPackage;
-      flake = user.flakePath;
-      clean = {
-        enable = lib.mkDefault true;
-        dates = lib.mkDefault "weekly";
-        extraArgs = lib.mkDefault "--keep-since 14d --keep 5";
+    programs = {
+      nh = {
+        enable = true;
+        package = nhPackage;
+        flake = user.flakePath;
+        clean = {
+          enable = lib.mkDefault true;
+          dates = lib.mkDefault "weekly";
+          extraArgs = lib.mkDefault "--keep-since 14d --keep 5";
+        };
       };
+      nix-index-database.comma.enable = true;
+      nushell.enable = true;
     };
 
-    programs.nix-index-database.comma.enable = true;
-    programs.nushell.enable = true;
-    environment.shells = [ pkgs.nushell ];
-    # Expose package-provided Fish completions so Carapace's fish bridge covers tools like determinate-nixd.
-    environment.pathsToLink = [ "/share/fish" ];
-
-    environment.systemPackages = [
-      pkgs.git
-      pkgs.gh
-    ]
-    ++ map (name: pkgs.llm-agents.${name}) config.my.llmAgents;
+    environment = {
+      shells = [ pkgs.nushell ];
+      # Expose package-provided Fish completions so Carapace's fish bridge covers tools like determinate-nixd.
+      pathsToLink = [ "/share/fish" ];
+      systemPackages = [
+        pkgs.git
+        pkgs.gh
+      ]
+      ++ map (name: pkgs.llm-agents.${name}) config.my.llmAgents;
+    };
 
     users.users.${user.name} = {
       isNormalUser = true;
-      uid = user.uid;
+      inherit (user) uid;
       home = "/home/${user.name}";
       description = user.fullName;
       shell = pkgs.nushell;

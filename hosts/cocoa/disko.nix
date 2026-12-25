@@ -3,7 +3,7 @@
 # partitions in the unallocated space without touching any Windows partitions:
 #   - PARTLABEL=NIXBOOT (2G, type EF00 EFI System Partition)
 #   - PARTLABEL=NIXLUKS (remaining free space, type 8309 Linux LUKS)
-{ ... }:
+_:
 let
   mkSubvol = mountpoint: {
     inherit mountpoint;

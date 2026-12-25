@@ -15,6 +15,8 @@ in
   config = lib.mkIf cfg.enable {
     programs.virt-manager.enable = true;
 
+    virtualisation.spiceUSBRedirection.enable = true;
+
     virtualisation.libvirtd = {
       enable = true;
       # Never implicitly restart a VM that could take over the host GPU.

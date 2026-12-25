@@ -11,6 +11,10 @@
     programs.direnv = {
       enable = true;
       nix-direnv.enable = true;
+      silent = true;
+      # NixOS's default Nushell hook clobbers $env.SHELL via case-insensitive `shell`;
+      # modules/home/shell.nix provides a Nushell-safe pre_prompt hook instead.
+      enableNushellIntegration = false;
     };
 
     programs.nix-ld = {
@@ -49,9 +53,10 @@
       lua-language-server
       stylua
       prettier
-      # Age + YubiKey tooling for vaultix secrets.
+      # Age + YubiKey tooling for vaultix secrets and FIDO2/U2F enrollment.
       age
       age-plugin-yubikey
+      pam_u2f
       # Core CLI, archive, and diff utilities shared across hosts.
       git-lfs
       lazygit

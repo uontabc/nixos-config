@@ -18,11 +18,11 @@
     dev.enable = true;
     llmAgents = [
       "antigravity-cli"
-      "dsh"
     ];
     hardware = {
       amd.enable = true;
       nvidia.enable = true;
+      tlp.enable = true;
       btrfsPersist = {
         enable = true;
         device = "/dev/mapper/cryptroot";
@@ -48,6 +48,7 @@
               x = 0;
               y = 0;
             };
+            variable-refresh-rate = "on-demand";
           };
           "eDP-1" = {
             mode = {
@@ -60,6 +61,7 @@
               x = 2560;
               y = 0;
             };
+            variable-refresh-rate = "on-demand";
           };
         };
         kanshiProfiles = [
@@ -73,6 +75,21 @@
                 }
                 {
                   criteria = "DP-1";
+                  status = "enable";
+                }
+              ];
+            };
+          }
+          {
+            profile = {
+              name = "external-fallback";
+              outputs = [
+                {
+                  criteria = "eDP-1";
+                  status = "enable";
+                }
+                {
+                  criteria = "*";
                   status = "enable";
                 }
               ];
@@ -94,7 +111,10 @@
       apps.enable = true;
       gaming.enable = true;
     };
-    services.virt.enable = true;
+    services = {
+      virt.enable = true;
+      containers.enable = true;
+    };
   };
 
   nix.settings = {
