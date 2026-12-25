@@ -29,7 +29,9 @@ let
   };
 
   settings = {
-    "workbench.colorTheme" = "Gruvbox Dark Medium";
+    "window.autoDetectColorScheme" = true;
+    "workbench.preferredDarkColorTheme" = "Gruvbox Dark Medium";
+    "workbench.preferredLightColorTheme" = "Gruvbox Light Medium";
     "workbench.iconTheme" = "material-icon-theme";
     "window.titleBarStyle" = "custom";
     "editor.fontFamily" = monoFont;
@@ -74,5 +76,8 @@ let
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
   home.packages = [ editor ];
-  my.writableConfig."Code/User/settings.json" = settingsFile;
+  my.writableConfig."Code/User/settings.json" = {
+    source = settingsFile;
+    strategy = "json-merge";
+  };
 }

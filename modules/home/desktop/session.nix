@@ -1,48 +1,121 @@
 {
   lib,
   osConfig,
+  pkgs,
   ...
 }:
 let
   mandaraEnabled = osConfig.my.desktop.mandara.enable;
-  mandaraBin = lib.getExe osConfig.programs.mandara.package;
+  gamingEnabled = osConfig.my.desktop.gaming.enable;
   niriBin = "${osConfig.programs.niri.package}/bin/niri";
+  loginctl = "${pkgs.systemd}/bin/loginctl";
+  systemctl = "${pkgs.systemd}/bin/systemctl";
   kanshiProfiles = osConfig.my.desktop.niri.kanshiProfiles;
+
+  # Guard idle transitions against active GameMode (e.g. gamepad gaming without mouse/keyboard
+  # activity) and apply separate policies for battery (5m lock / 7m DPMS / 15m suspend) vs AC
+  # (10m lock / 15m DPMS, no forced suspend).
+  idleGuard = pkgs.writeShellScript "niri-idle-guard" ''
+    mode="$1"
+    action="$2"
+
+    runtime_dir="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}"
+    sentinel="$runtime_dir/gamemode-active"
+    if ${lib.boolToString gamingEnabled}; then
+      status="$(${pkgs.gamemode}/bin/gamemoded -s 2>/dev/null || true)"
+      case "$status" in
+        *"is active"*) exit 0 ;;
+        *"is inactive"*) ${pkgs.coreutils}/bin/rm -f "$sentinel" ;;
+      esac
+    fi
+    if [ -e "$sentinel" ]; then
+      exit 0
+    fi
+
+    on_ac_power() {
+      has_battery=0
+      for ps in /sys/class/power_supply/*; do
+        [ -r "$ps/type" ] || continue
+        ptype="$(${pkgs.coreutils}/bin/cat "$ps/type")"
+        if [ "$ptype" = "Battery" ]; then
+          has_battery=1
+        elif [ -r "$ps/online" ] && [ "$(${pkgs.coreutils}/bin/cat "$ps/online")" = "1" ]; then
+          return 0
+        fi
+      done
+      [ "$has_battery" -eq 0 ]
+    }
+
+    case "$mode" in
+      battery-only) on_ac_power && exit 0 ;;
+      ac-only) on_ac_power || exit 0 ;;
+      any) ;;
+      *) exit 1 ;;
+    esac
+
+    case "$action" in
+      lock)
+        if ${lib.boolToString mandaraEnabled}; then
+          exec "${loginctl}" lock-session
+        fi
+        ;;
+      dpms-off)
+        exec "${niriBin}" msg action power-off-monitors
+        ;;
+      late-idle)
+        if on_ac_power; then
+          exec "${niriBin}" msg action power-off-monitors
+        else
+          exec "${systemctl}" suspend
+        fi
+        ;;
+    esac
+  '';
 in
 lib.mkIf osConfig.my.desktop.niri.enable {
-  # Auto-mount removable drives via udisks2 and send desktop notifications (no tray target needed).
-  services.udiskie = {
-    enable = true;
-    automount = true;
-    notify = true;
-    tray = "never";
-  };
+  services = {
+    # Auto-mount removable drives via udisks2 and send desktop notifications (no tray target needed).
+    udiskie = {
+      enable = true;
+      automount = true;
+      notify = true;
+      tray = "never";
+    };
 
-  # Track the most recently active MPRIS player so media keys always target what is playing.
-  services.playerctld.enable = true;
+    # Track the most recently active MPRIS player so media keys always target what is playing.
+    playerctld.enable = true;
 
-  # Mandara already handles logind Lock (`loginctl lock-session`) and PrepareForSleep locking
-  # with a delay inhibitor; swayidle only drives idle timeouts and Niri monitor power recovery.
-  services.swayidle = {
-    enable = true;
-    events.after-resume = "${niriBin} msg action power-on-monitors";
-    timeouts =
-      lib.optional mandaraEnabled {
-        timeout = 300;
-        command = "${mandaraBin} msg lock";
-      }
-      ++ [
+    # Mandara already handles logind Lock (`loginctl lock-session`) and PrepareForSleep locking
+    # with a delay inhibitor; swayidle drives AC/battery-aware idle timeouts and DPMS recovery.
+    swayidle = {
+      enable = true;
+      events.after-resume = "${niriBin} msg action power-on-monitors";
+      timeouts = [
+        {
+          timeout = 300;
+          command = "${idleGuard} battery-only lock";
+        }
         {
           timeout = 420;
-          command = "${niriBin} msg action power-off-monitors";
+          command = "${idleGuard} battery-only dpms-off";
+          resumeCommand = "${niriBin} msg action power-on-monitors";
+        }
+        {
+          timeout = 600;
+          command = "${idleGuard} any lock";
+        }
+        {
+          timeout = 900;
+          command = "${idleGuard} any late-idle";
           resumeCommand = "${niriBin} msg action power-on-monitors";
         }
       ];
-  };
+    };
 
-  # Manage host-defined external/laptop display switching without overriding Niri's modes or scale.
-  services.kanshi = lib.mkIf (kanshiProfiles != [ ]) {
-    enable = true;
-    settings = kanshiProfiles;
+    # Manage host-defined external/laptop display switching without overriding Niri's modes or scale.
+    kanshi = lib.mkIf (kanshiProfiles != [ ]) {
+      enable = true;
+      settings = kanshiProfiles;
+    };
   };
 }

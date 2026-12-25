@@ -47,7 +47,7 @@ let
     [ColorScheme]
     active_colors=${
       mkQtPalette {
-        text = c.text;
+        inherit (c) text;
         highlight = theme.accent;
         highlightedText = accentFg;
       }
@@ -61,7 +61,7 @@ let
     }
     inactive_colors=${
       mkQtPalette {
-        text = c.text;
+        inherit (c) text;
         highlight = c.selection;
         highlightedText = c.text;
       }
@@ -95,48 +95,11 @@ let
     gtk-cursor-theme-size=${toString theme.cursorSize}
     gtk-application-prefer-dark-theme=${lib.boolToString isDark}
   '';
-
-  colorGroup = keys: value: lib.genAttrs keys (_: value);
-  mkGtkCss =
-    attrs: lib.concatStringsSep "\n" (lib.mapAttrsToList (k: v: "@define-color ${k} ${v};") attrs);
-
-  gtkCss = ''
-    ${mkGtkCss (
-      lib.mergeAttrsList [
-        (colorGroup [ "accent_color" "accent_bg_color" ] theme.accent)
-        (colorGroup [ "accent_fg_color" "destructive_fg_color" "error_fg_color" ] accentFg)
-        (colorGroup [ "destructive_bg_color" "error_bg_color" ] c.red)
-        (colorGroup [ "window_bg_color" "view_bg_color" "dialog_bg_color" ] c.base)
-        (colorGroup [ "headerbar_bg_color" "sidebar_bg_color" ] c.mantle)
-        (colorGroup [ "popover_bg_color" "card_bg_color" ] c.surface1)
-        (colorGroup [ "window_fg_color" "view_fg_color" "headerbar_fg_color" ] c.text)
-        (colorGroup [ "popover_fg_color" "card_fg_color" "dialog_fg_color" ] c.text)
-        (colorGroup [ "sidebar_fg_color" "secondary_sidebar_fg_color" ] c.text)
-        {
-          secondary_sidebar_bg_color = c.base;
-          sidebar_border_color = c.overlay0;
-        }
-      ]
-    )}
-    ${mkGtkCss (
-      lib.mergeAttrsList [
-        (colorGroup [ "headerbar_backdrop_color" "sidebar_backdrop_color" ] "@window_bg_color")
-        (colorGroup [ "theme_unfocused_bg_color" "theme_unfocused_base_color" ] "@window_bg_color")
-        {
-          theme_selected_bg_color = "@accent_bg_color";
-          theme_selected_fg_color = "@accent_fg_color";
-          theme_unfocused_fg_color = "@window_fg_color";
-          theme_unfocused_text_color = "@view_fg_color";
-          theme_unfocused_selected_bg_color = "@accent_bg_color";
-          theme_unfocused_selected_fg_color = "@accent_fg_color";
-        }
-      ]
-    )}
-  '';
 in
 {
   dconf.settings."org/gnome/desktop/interface" = {
     color-scheme = pick "prefer-dark" "prefer-light";
+    accent-color = "orange";
     gtk-theme = adwTheme;
     icon-theme = theme.icons;
     cursor-theme = theme.cursorName;
@@ -159,15 +122,15 @@ in
 
   xdg.dataFile."icons/default/index.theme".text = cursorSettings;
 
-  # Keep GTK settings.ini writable so Mandara's live dark/light mode sync can toggle GTK apps.
+  # Keep GTK settings.ini writable (persisted under ~/.config/gtk-{3,4}.0) and avoid pinning
+  # static dark-only gtk.css overrides so Mandara's live dark/light toggle (Mod+Shift+W) and
+  # optional GTK app-theme integration switch cleanly without hybrid light/dark artifacts.
   my.writableConfig = {
     "gtk-3.0/settings.ini" = gtkSettings;
     "gtk-4.0/settings.ini" = gtkSettings;
   };
 
   xdg.configFile = {
-    "gtk-3.0/gtk.css".text = gtkCss;
-    "gtk-4.0/gtk.css".text = gtkCss;
     "qt5ct/colors/${theme.name}.conf".text = qtColorScheme;
     "qt6ct/colors/${theme.name}.conf".text = qtColorScheme;
     "qt5ct/qt5ct.conf".text = mkQtCtConf "qt5ct";

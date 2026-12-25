@@ -5,7 +5,6 @@
 }:
 let
   theme = osConfig.my.theme;
-  isDark = theme.style == "dark";
 in
 {
   xdg.dataFile."fcitx5/rime/default.custom.yaml".text = ''
@@ -23,9 +22,9 @@ in
       globalSection = {
         "Vertical Candidate List" = "False";
         PerScreenDPI = "True";
-        Theme = theme.fcitxName;
-        DarkTheme = if isDark then theme.fcitxName else "macOS-dark";
-        UseDarkTheme = if isDark then "True" else "False";
+        Theme = "macOS-light";
+        DarkTheme = "macOS-dark";
+        UseDarkTheme = "True";
         UseAccentColor = "False";
         Font = "${theme.fonts.sans} ${toString theme.fonts.size}";
       };

@@ -76,21 +76,26 @@ in
   # Shared desktop foundation: audio, portals, Polkit, keyring, storage helpers, and Wayland session defaults.
   config = lib.mkIf cfg.enable {
     security.rtkit.enable = true;
-    services.pipewire = {
-      enable = true;
-      alsa.enable = true;
-      alsa.support32Bit = true;
-      pulse.enable = true;
-      wireplumber = {
+    services = {
+      pipewire = {
         enable = true;
-        extraConfig."10-bluez" = {
-          "monitor.bluez.properties" = {
-            "bluez5.enable-sbc-xq" = true;
-            "bluez5.enable-msbc" = true;
-            "bluez5.enable-hw-volume" = true;
+        alsa.enable = true;
+        alsa.support32Bit = true;
+        pulse.enable = true;
+        wireplumber = {
+          enable = true;
+          extraConfig."10-bluez" = {
+            "monitor.bluez.properties" = {
+              "bluez5.enable-sbc-xq" = true;
+              "bluez5.enable-msbc" = true;
+              "bluez5.enable-hw-volume" = true;
+            };
           };
         };
       };
+      gnome.gnome-keyring.enable = true;
+      gvfs.enable = true;
+      udisks2.enable = true;
     };
 
     xdg.portal = {
@@ -105,16 +110,15 @@ in
           "gtk"
         ];
         "org.freedesktop.impl.portal.Access" = [ "gtk" ];
-        "org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
+        "org.freedesktop.impl.portal.FileChooser" = [
+          (if cfg.apps.enable then "gnome" else "gtk")
+        ];
         "org.freedesktop.impl.portal.Notification" = [ "gtk" ];
         "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
       };
     };
 
     programs.dconf.enable = true;
-    services.gnome.gnome-keyring.enable = true;
-    services.gvfs.enable = true;
-    services.udisks2.enable = true;
     qt = {
       enable = true;
       platformTheme = "qt5ct";

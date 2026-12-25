@@ -6,11 +6,56 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+
+  mkGhosttyTheme =
+    {
+      background,
+      foreground,
+      cursor,
+      cursorText,
+      selectionBg,
+      selectionFg,
+      splitDivider,
+      ansi,
+    }:
+    ''
+      background = ${background}
+      foreground = ${foreground}
+      cursor-color = ${cursor}
+      cursor-text = ${cursorText}
+      selection-background = ${selectionBg}
+      selection-foreground = ${selectionFg}
+      split-divider-color = ${splitDivider}
+    ''
+    + builtins.concatStringsSep "\n" (
+      builtins.genList (i: "palette = ${toString i}=${builtins.elemAt ansi i}") 16
+    )
+    + "\n";
+
+  # Canonical Gruvbox Light Medium companion for live dark/light switching.
+  lightAnsi = [
+    "#fbf1c7" # black (bg)
+    "#cc241d" # red
+    "#98971a" # green
+    "#d79921" # yellow
+    "#458588" # blue
+    "#b16286" # magenta
+    "#689d6a" # cyan
+    "#7c6f64" # white
+    "#928374" # bright black
+    "#9d0006" # bright red
+    "#79740e" # bright green
+    "#b57614" # bright yellow
+    "#076678" # bright blue
+    "#8f3f71" # bright magenta
+    "#427b58" # bright cyan
+    "#3c3836" # bright white (fg)
+  ];
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
   xdg.configFile = {
     "ghostty/config.ghostty".text = ''
-      theme = ${theme.name}
+      theme = dark:${theme.name},light:gruvbox-light
       font-family = ${theme.fonts.mono}
       font-family = ${theme.fonts.cjkMono}
       font-size = ${toString (theme.fonts.size + 2)}
@@ -20,7 +65,7 @@ lib.mkIf osConfig.my.desktop.apps.enable {
       window-padding-y = 12
       window-padding-balance = true
       window-decoration = none
-      window-show-tab-bar = never
+      window-show-tab-bar = auto
       background-opacity = 1
       unfocused-split-opacity = 1
       confirm-close-surface = false
@@ -51,18 +96,26 @@ lib.mkIf osConfig.my.desktop.apps.enable {
       keybind = ctrl+shift+t=new_tab
     '';
 
-    "ghostty/themes/${theme.name}".text = ''
-      background = ${c.base}
-      foreground = ${c.text}
-      cursor-color = ${theme.accent}
-      cursor-text = ${c.base}
-      selection-background = ${c.selection}
-      selection-foreground = ${c.text}
-      split-divider-color = ${c.overlay0}
-    ''
-    + builtins.concatStringsSep "\n" (
-      builtins.genList (i: "palette = ${toString i}=${builtins.elemAt theme.ansi i}") 16
-    )
-    + "\n";
+    "ghostty/themes/${theme.name}".text = mkGhosttyTheme {
+      background = c.base;
+      foreground = c.text;
+      cursor = theme.accent;
+      cursorText = c.base;
+      selectionBg = c.selection;
+      selectionFg = c.text;
+      splitDivider = c.overlay0;
+      inherit (theme) ansi;
+    };
+
+    "ghostty/themes/gruvbox-light".text = mkGhosttyTheme {
+      background = "#fbf1c7";
+      foreground = "#3c3836";
+      cursor = "#d65d0e";
+      cursorText = "#fbf1c7";
+      selectionBg = "#d5c4a1";
+      selectionFg = "#3c3836";
+      splitDivider = "#bdae93";
+      ansi = lightAnsi;
+    };
   };
 }

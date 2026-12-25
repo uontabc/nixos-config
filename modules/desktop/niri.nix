@@ -38,13 +38,11 @@ in
     };
 
     # Avoid racing with Mandara's built-in polkit agent and pulling in KDE Frameworks.
-    systemd.user.services.niri-flake-polkit.enable = false;
+    systemd.user.services.niri-flake-polkit.enable = lib.mkIf config.my.desktop.mandara.enable false;
 
     environment.systemPackages = with pkgs; [
       xwayland-satellite
       wl-clipboard
-      grim
-      slurp
     ];
 
     systemd.tmpfiles.settings."desktop-directories" = {
