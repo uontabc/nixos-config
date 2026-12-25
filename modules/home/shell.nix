@@ -206,6 +206,8 @@ in
   programs.fzf = {
     enable = true;
     enableNushellIntegration = true;
+    # Let Atuin own Ctrl-R history search without duplicate keybinding warnings.
+    historyWidget.command = "";
   }
   // lib.optionalAttrs osConfig.my.dev.enable {
     defaultCommand = "${fdBase} --type f";
