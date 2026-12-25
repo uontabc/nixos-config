@@ -8,6 +8,7 @@ let
   raw = expr: { __raw = expr; };
   flake = "(builtins.getFlake \"${osConfig.my.user.flakePath}\")";
   nixosOptions = "${flake}.nixosConfigurations.${osConfig.networking.hostName}.options";
+  hmOptions = "${nixosOptions}.home-manager.users.type.getSubOptions []";
   extServer = config: {
     enable = true;
     package = null;
@@ -26,7 +27,16 @@ let
 in
 {
   programs.nixvim = {
-    # Baseline Lua/Nix servers live in modules/core/dev.nix; other servers resolve from project devShells.
+    # Ensure lightweight native linters and formatters are always available to Neovim.
+    extraPackages = with pkgs; [
+      deadnix
+      shellcheck
+      shfmt
+      statix
+      taplo
+    ];
+
+    # Baseline Lua/Nix/TOML/Nushell servers resolve globally; project servers resolve from devShells.
     lsp = {
       servers = {
         "*" = {
@@ -53,7 +63,8 @@ in
             formatting.command = [ "nixfmt" ];
             options = {
               nixos.expr = nixosOptions;
-              home_manager.expr = "${nixosOptions}.home-manager.users.type.getSubOptions []";
+              home_manager.expr = hmOptions;
+              nixvim.expr = "${hmOptions}.programs.nixvim.type.getSubOptions []";
             };
           };
         };
@@ -65,11 +76,25 @@ in
             "--query-driver=/nix/store/*-gcc-wrapper-*/bin/*,/nix/store/*-clang-wrapper-*/bin/*,/run/current-system/sw/bin/*"
           ];
         };
+        rust_analyzer = extServer {
+          settings."rust-analyzer".check.command = "clippy";
+        };
       }
-      // lib.genAttrs [ "rust_analyzer" "gopls" "ts_ls" "bashls" ] (_: {
-        enable = true;
-        package = null;
-      });
+      //
+        lib.genAttrs
+          [
+            "bashls"
+            "gopls"
+            "jsonls"
+            "nushell"
+            "taplo"
+            "ts_ls"
+            "yamlls"
+          ]
+          (_: {
+            enable = true;
+            package = null;
+          });
       keymaps = [
         (pickerMap "gd" "lsp_definitions" "跳到定义")
         (lspMap "gD" "declaration" "跳到声明")
@@ -132,6 +157,7 @@ in
           toml
           tsx
           typescript
+          typst
           vim
           vimdoc
           yaml
@@ -193,10 +219,15 @@ in
             nix = [ "nixfmt" ];
             rust = [ "rustfmt" ];
             go = [ "gofmt" ];
+            toml = [ "taplo" ];
           }
           // mkFormatters "clang-format" [
             "c"
             "cpp"
+          ]
+          // mkFormatters "shfmt" [
+            "sh"
+            "bash"
           ]
           // mkFormatters "prettier" [
             "javascript"
@@ -204,6 +235,7 @@ in
             "javascriptreact"
             "typescriptreact"
             "json"
+            "jsonc"
             "yaml"
             "markdown"
           ];
@@ -217,6 +249,23 @@ in
             end
           '';
         };
+      };
+
+      lint = {
+        enable = true;
+        lintersByFt = {
+          nix = [
+            "statix"
+            "deadnix"
+          ];
+          sh = [ "shellcheck" ];
+          bash = [ "shellcheck" ];
+        };
+        autoCmd.event = [
+          "BufWritePost"
+          "BufReadPost"
+          "InsertLeave"
+        ];
       };
     };
   };

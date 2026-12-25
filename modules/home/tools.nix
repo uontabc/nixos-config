@@ -7,7 +7,8 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
-  accent = theme.accent;
+  inherit (theme) accent;
+  isDark = theme.style == "dark";
   at = builtins.elemAt theme.ansi;
 
   btopTheme = {
@@ -55,7 +56,71 @@ let
     process_end = c.yellow;
   };
 in
-{
+lib.mkIf osConfig.my.dev.enable {
+  programs = {
+    bat = {
+      enable = true;
+      config = {
+        theme = if isDark then "gruvbox-dark" else "gruvbox-light";
+        style = "numbers,changes,header";
+        italic-text = "always";
+      };
+    };
+
+    lazygit = {
+      enable = true;
+      enableNushellIntegration = true;
+      shellWrapperName = "lg";
+      settings = {
+        gui = {
+          nerdFontsVersion = "3";
+          border = "rounded";
+          theme = {
+            activeBorderColor = [
+              accent
+              "bold"
+            ];
+            inactiveBorderColor = [ c.surface2 ];
+            searchingActiveBorderColor = [
+              c.yellow
+              "bold"
+            ];
+            optionsTextColor = [ c.blue ];
+            selectedLineBgColor = [ c.surface0 ];
+            cherryPickedCommitFgColor = [ c.blue ];
+            cherryPickedCommitBgColor = [ c.surface1 ];
+            markedBaseCommitFgColor = [ c.blue ];
+            markedBaseCommitBgColor = [ c.yellow ];
+            unstagedChangesColor = [ c.red ];
+            defaultFgColor = [ c.text ];
+          };
+        };
+        git.pagers = [
+          {
+            colorArg = "always";
+            pager = "${lib.getExe pkgs.delta} --paging=never --line-numbers --hyperlinks";
+          }
+        ];
+        os.editPreset = "nvim";
+      };
+    };
+
+    tealdeer = {
+      enable = true;
+      enableAutoUpdates = true;
+      settings = {
+        display = {
+          compact = false;
+          use_pager = false;
+        };
+        updates = {
+          auto_update = true;
+          auto_update_interval_hours = 168;
+        };
+      };
+    };
+  };
+
   xdg.configFile = {
     "btop/themes/${theme.name}.theme".text =
       "# ${theme.name} — generated from osConfig.my.theme\n"
@@ -90,6 +155,14 @@ in
         }
         "kernel"
         {
+          type = "packages";
+          key = "Packages";
+        }
+        {
+          type = "shell";
+          key = "Shell";
+        }
+        {
           type = "wm";
           key = "WM";
         }
@@ -106,6 +179,15 @@ in
         {
           type = "memory";
           format = "{used} / {total}";
+        }
+        {
+          type = "disk";
+          key = "Disk";
+          folders = "/";
+        }
+        {
+          type = "battery";
+          key = "Battery";
         }
         "uptime"
       ];

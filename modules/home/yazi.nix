@@ -1,4 +1,5 @@
 {
+  lib,
   osConfig,
   pkgs,
   ...
@@ -6,7 +7,7 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
-  accent = theme.accent;
+  inherit (theme) accent;
 
   fg = color: { fg = color; };
   fgBold = fg: {
@@ -31,8 +32,42 @@ let
     bg = c.selection;
     bold = true;
   };
+
+  mkScope = name: scope: color: ''
+    <dict>
+      <key>name</key><string>${name}</string>
+      <key>scope</key><string>${scope}</string>
+      <key>settings</key><dict><key>foreground</key><string>${color}</string></dict>
+    </dict>
+  '';
+
+  syntectTheme = pkgs.writeText "${theme.name}.tmTheme" ''
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0"><dict>
+      <key>name</key><string>${theme.displayName}</string>
+      <key>settings</key><array>
+        <dict><key>settings</key><dict>
+          <key>background</key><string>${c.base}</string>
+          <key>foreground</key><string>${c.text}</string>
+          <key>selection</key><string>${c.selection}</string>
+          <key>lineHighlight</key><string>${c.surface0}</string>
+        </dict></dict>
+        ${mkScope "Comment" "comment, punctuation.definition.comment" c.overlay2}
+        ${mkScope "String" "string" c.green}
+        ${mkScope "Number" "constant.numeric, constant.language" c.mauve}
+        ${mkScope "Keyword" "keyword, storage" c.red}
+        ${mkScope "Function" "entity.name.function, support.function" c.yellow}
+        ${mkScope "Type" "entity.name.type, entity.name.class, support.type" c.teal}
+        ${mkScope "Variable" "variable, entity.name.tag" c.blue}
+        ${mkScope "Operator" "keyword.operator, punctuation" c.peach}
+      </array>
+    </dict></plist>
+  '';
 in
 {
+  home.packages = [ pkgs.resvg ] ++ lib.optional (!osConfig.my.dev.enable) pkgs.glow;
+
   programs.yazi = {
     enable = true;
     enableNushellIntegration = true;
@@ -85,10 +120,12 @@ in
         settings.order = 1500;
       };
       inherit (pkgs.yaziPlugins)
+        chmod
         glow
         jump-to-char
         mount
         smart-enter
+        toggle-pane
         ;
     };
     keymap.mgr.prepend_keymap = [
@@ -98,9 +135,22 @@ in
         desc = "Enter directory or open file";
       }
       {
-        on = [ "f" ];
+        on = [ "F" ];
         run = "plugin jump-to-char";
         desc = "Jump to character";
+      }
+      {
+        on = [ "T" ];
+        run = "plugin toggle-pane max-preview";
+        desc = "Maximize or restore preview pane";
+      }
+      {
+        on = [
+          "c"
+          "m"
+        ];
+        run = "plugin chmod";
+        desc = "Chmod selected files";
       }
       {
         on = [ "M" ];
@@ -112,6 +162,7 @@ in
       app.overall = pair c.text c.base;
       mgr = {
         cwd = fg accent;
+        syntect_theme = "${syntectTheme}";
         find_keyword = {
           fg = c.yellow;
           bold = true;
@@ -126,6 +177,17 @@ in
         count_cut = badge c.red;
         count_selected = badge accent;
         border_style = border;
+      };
+      git = {
+        unknown = fg c.overlay1;
+        ignored = fg c.overlay1;
+        untracked = fg c.subtext0;
+        unstaged = fg c.yellow;
+        staged = fg c.teal;
+        added = fg c.green;
+        deleted = fgBold c.red;
+        updated = fg c.peach;
+        clean = fg c.overlay0;
       };
       indicator = {
         parent = selected;

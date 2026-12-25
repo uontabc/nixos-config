@@ -63,7 +63,6 @@ in
       shiftwidth = 2;
       tabstop = 2;
       softtabstop = 2;
-      smartindent = true;
       ignorecase = true;
       smartcase = true;
       incsearch = true;
@@ -103,6 +102,7 @@ in
     diagnostic.settings = {
       severity_sort = true;
       virtual_text = false;
+      virtual_lines.current_line = true;
       underline = true;
       update_in_insert = false;
       float = {
@@ -118,6 +118,16 @@ in
         }
       '';
     };
+
+    # Remove Neovim 0.11 default `gr*` LSP mappings shadowed by `gr` (Snacks.picker.lsp_references),
+    # and map `jsonc` buffers to the `json` Treesitter parser (nvim-treesitter main drops `jsonc`).
+    extraConfigLua = ''
+      for _, lhs in ipairs({ "grn", "gra", "grr", "gri", "grt" }) do
+        pcall(vim.keymap.del, "n", lhs)
+      end
+      pcall(vim.keymap.del, "x", "gra")
+      pcall(vim.treesitter.language.register, "json", "jsonc")
+    '';
 
     autoGroups.user_editor.clear = true;
 
@@ -159,6 +169,10 @@ in
             end
             if pcall(vim.treesitter.start, event.buf) then
               vim.opt_local.foldmethod = "expr"
+              local ok, ts = pcall(require, "nvim-treesitter")
+              if ok and type(ts.indentexpr) == "function" then
+                vim.bo[event.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+              end
             end
           end
         '';

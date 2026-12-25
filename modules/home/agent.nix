@@ -29,7 +29,7 @@ let
     agy-fast-snapshot.SessionStart = [
       {
         type = "command";
-        command = "AGY_FAST_AUTO_UPDATE=off ${nodeBin} @out@/dist/session-start.mjs";
+        command = "${pkgs.coreutils}/bin/env AGY_FAST_AUTO_UPDATE=off ${nodeBin} @out@/dist/session-start.mjs";
         timeout = 5;
       }
     ];
@@ -49,6 +49,7 @@ let
 
   # Expose agy-fast CLI shim on PATH so subagents and swarm workers can run `agy-fast-mcp --cli`.
   agyFastCli = pkgs.writeShellScriptBin "agy-fast-mcp" ''
+    export AGY_FAST_AUTO_UPDATE=off
     exec ${nodeBin} ${agyFastPlugin}/dist/mcp-server.mjs "$@"
   '';
 
@@ -66,9 +67,14 @@ in
 lib.mkIf enabled {
   home.packages = [ agyFastCli ];
 
+  my.writableConfig."~/.gemini/config/mcp_config.json" = {
+    source = globalMcpConfig;
+    mode = "0600";
+    strategy = "json-merge";
+  };
+
   home.file = {
     ".gemini/config/GEMINI.md".source = ./agent/GEMINI.md;
-    ".gemini/config/mcp_config.json".source = globalMcpConfig;
     ".gemini/config/plugins/agy-fast".source = agyFastPlugin;
     ".gemini/config/skills/nixos-config/SKILL.md".source = ./agent/skills/nixos-config/SKILL.md;
     ".gemini/config/skills/mandara-niri/SKILL.md".source = ./agent/skills/mandara-niri/SKILL.md;

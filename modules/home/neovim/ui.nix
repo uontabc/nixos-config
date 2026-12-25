@@ -65,6 +65,7 @@ in
         enable = true;
         mockDevIcons = true;
         modules = {
+          ai = { };
           icons = { };
           statusline = { };
           pairs = { };
@@ -79,6 +80,27 @@ in
           };
         };
       };
+
+      flash = {
+        enable = true;
+        settings.modes.char.jump_labels = true;
+      };
+
+      diffview = {
+        enable = true;
+        settings.enhanced_diff_hl = true;
+      };
+
+      render-markdown = {
+        enable = true;
+        settings = {
+          file_types = [ "markdown" ];
+          heading.sign = false;
+          code.border = "thin";
+        };
+      };
+
+      persistence.enable = true;
 
       image = {
         enable = true;
@@ -133,6 +155,7 @@ in
               (mkKey "f" " " "查找文件" ":lua Snacks.picker.files()")
               (mkKey "g" " " "搜索文本" ":lua Snacks.picker.grep()")
               (mkKey "r" " " "最近文件" ":lua Snacks.picker.recent()")
+              (mkKey "s" " " "恢复会话" ":lua require('persistence').load()")
               (mkKey "e" "󰙅 " "文件侧栏" ":lua Snacks.explorer()")
               (mkKey "n" " " "新建文件" ":ene | startinsert")
               (mkKey "c" " " "编辑配置" ":edit ${flakePath}/modules/home/neovim/default.nix")
@@ -216,6 +239,10 @@ in
           bigfile.enabled = true;
           quickfile.enabled = true;
           explorer.enabled = true;
+          indent.enabled = true;
+          lazygit.enabled = true;
+          notifier.enabled = true;
+          words.enabled = true;
           picker = {
             enabled = true;
             sources = {
@@ -257,6 +284,7 @@ in
             (mkGroup "<leader>f" "Find · 查找 / 文件")
             (mkGroup "<leader>g" "Git · 版本管理")
             (mkGroup "<leader>q" "Quit · 退出")
+            (mkGroup "<leader>s" "Session · 会话")
             (mkGroup "<leader>t" "Terminal · 终端")
             (mkGroup "<leader>u" "UI · 开关")
             (mkGroup "<leader>w" "Window · 窗口")

@@ -13,15 +13,15 @@ description: >-
 
 - **System module**: `modules/desktop/mandara.nix` (Mandara + Mandara Login greetd greeter, `gpu-screen-recorder`, `ffmpeg`, `restic`, `ddcutil`, `i2c` group) and `modules/desktop/niri.nix`.
 - **Home modules**: `modules/home/desktop/mandara.nix` (`programs.mandara.systemd.enable = true`, `programs.mandara.settings` left empty for live Mandara Studio edits) and `modules/home/desktop/niri.nix` (appends `include optional=true "~/.config/mandara/generated/niri.kdl"` and validates KDL at build time).
-- **Persistence**: `~/.config/mandara`, `~/.local/share/mandara`, `~/.local/state/mandara`, `~/.cache/mandara`, `/etc/mandara`, `/var/lib/mandara-greeter`, and `/var/lib/mandara-login/wallpapers` are preserved in `modules/hardware/btrfs-persist.nix`.
+- **Persistence**: `~/.config/mandara`, `~/.config/gtk-3.0`, `~/.config/gtk-4.0`, `~/.local/share/mandara`, `~/.local/state/mandara`, `~/.cache/mandara`, `/etc/mandara`, `/var/lib/mandara-greeter`, and `/var/lib/mandara-login/wallpapers` are preserved in `modules/hardware/btrfs-persist.nix`.
 
 ## Key Operational Rules
 
 1. **First-time or re-sync setup**: Run `mandara setup` inside Niri—**never pass `--autostart`**, because `systemd.user.services.mandara` already manages startup on `graphical-session.target`.
 2. **Never set `programs.mandara.settings` in Nix** unless intentionally replacing live Mandara Studio editing (`Mod+,` / `mandara studio`).
 3. **Never use Mandara's self-updater**: Update declaratively via `nix flake update mandara && nh os switch`.
-4. **Idle locking**: `swayidle` handles 5 min lock / 7 min DPMS off; disable `services.swayidle` in Nix if enabling Mandara's built-in idle timers in Studio.
-5. **Theme switching**: `gtk-{3,4}.0/settings.ini` are seeded via `my.writableConfig` so `mandara msg theme mode toggle` (`Mod+Shift+W`) updates GTK apps live.
+4. **Idle locking**: Declarative `swayidle` uses an AC/battery-aware GameMode guard (battery: 5m lock / 7m DPMS off / 15m suspend; AC: 10m lock / 15m DPMS off; paused while GameMode is active). Manual lock is `Mod+Escape`; disable `services.swayidle` in Nix if enabling Mandara's built-in idle timers in Studio.
+5. **Theme switching**: `gtk-{3,4}.0/settings.ini` are seeded via `my.writableConfig` and persisted in `.config/gtk-{3,4}.0` (with no static dark `gtk.css` override), so `mandara msg theme mode toggle` (`Mod+Shift+W`) syncs GTK, Fcitx5, Ghostty, and VS Code live across reboots.
 
 ## Common IPC & Diagnostic Commands
 
