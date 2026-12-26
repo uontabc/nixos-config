@@ -24,7 +24,7 @@ let
 in
 {
   options.my.desktop.apps.enable =
-    lib.mkEnableOption "desktop GUI applications (Zen Browser, Bay Browser, Ghostty, Nautilus + Sushi, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, QQ, OBS, and desktop utilities)";
+    lib.mkEnableOption "desktop GUI applications (Zen Browser, Bay Browser, Ghostty, Nautilus + Sushi, Loupe, mpv, Zathura, KeePassXC, LocalSend, Telegram, OBS, and desktop utilities)";
 
   # Desktop GUI applications (VS Code is bundled alongside its user settings in modules/home/desktop/vscode.nix).
   config = lib.mkIf config.my.desktop.apps.enable {
@@ -52,7 +52,6 @@ in
       inputs.bay-browser.packages.${system}.bay-browser
       ghostty
       telegram-desktop
-      qq
       nautilus
       file-roller
       loupe
