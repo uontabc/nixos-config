@@ -31,10 +31,10 @@ jobs:
             /opt/hostedtoolcache/CodeQL \
             /usr/local/.ghcup \
             /usr/local/share/boost
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 8G /swapfile.ci
+          sudo chmod 600 /swapfile.ci
+          sudo mkswap /swapfile.ci
+          sudo swapon /swapfile.ci
           df -h /
 
       - name: Checkout repository
