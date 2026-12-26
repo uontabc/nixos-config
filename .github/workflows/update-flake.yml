@@ -2,8 +2,8 @@ name: Update Flake Lock
 
 on:
   schedule:
-    # Run daily at 04:00 Asia/Shanghai (20:00 UTC)
-    - cron: "0 20 * * *"
+    # Run weekly on Mondays at 04:00 Asia/Shanghai (Sundays 20:00 UTC)
+    - cron: "0 20 * * 0"
   workflow_dispatch:
 
 permissions:
@@ -18,10 +18,10 @@ jobs:
   update:
     name: Update flake.lock and build cocoa host
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
 
     steps:
-      - name: Free runner disk space
+      - name: Free runner disk space and configure swap
         run: |
           df -h /
           sudo rm -rf \
@@ -31,6 +31,10 @@ jobs:
             /opt/hostedtoolcache/CodeQL \
             /usr/local/.ghcup \
             /usr/local/share/boost
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
           df -h /
 
       - name: Checkout repository
@@ -59,8 +63,42 @@ jobs:
 
       - name: Update flake.lock
         id: update
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           nix flake update
+
+          check_mandara_cache() {
+            local out_path base store_hash
+            out_path=$(nix eval --raw --no-update-lock-file --option allow-import-from-derivation false \
+              '.#nixosConfigurations.cocoa.config.programs.mandara.package.outPath')
+            base="${out_path#/nix/store/}"
+            store_hash="${base%%-*}"
+            if curl -fsI "https://mandara.cachix.org/${store_hash}.narinfo" >/dev/null; then
+              echo "Mandara binary cache hit: ${out_path}"
+              return 0
+            fi
+            echo "Mandara binary cache miss: ${out_path}"
+            return 1
+          }
+
+          if ! check_mandara_cache; then
+            echo "Latest mandara tip is not yet cached on mandara.cachix.org; falling back to latest cached commit..."
+            pinned=false
+            for sha in $(gh api 'repos/theHamdiz/mandara/actions/workflows/nix-cache.yml/runs?branch=main&status=success&per_page=5' --jq '.workflow_runs[].head_sha'); do
+              nix flake lock --override-input mandara "github:theHamdiz/mandara/${sha}"
+              if check_mandara_cache; then
+                pinned=true
+                break
+              fi
+            done
+            if [ "$pinned" != "true" ]; then
+              echo "::error::No cached mandara commit found on mandara.cachix.org; aborting to avoid a 70m Rust LTO source build on CI."
+              exit 1
+            fi
+          fi
+
           if git diff --quiet flake.lock; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "flake.lock is already up to date."
@@ -123,18 +161,9 @@ jobs:
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            if nix build --no-link --no-update-lock-file --print-build-logs \
-              --option allow-import-from-derivation false \
-              '.#nixosConfigurations.cocoa.config.system.build.toplevel'; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              exit 1
-            fi
-            echo "nix build failed (attempt ${attempt}/3); retrying in 15s..." >&2
-            sleep 15
-          done
+          nix build --no-link --no-update-lock-file --print-build-logs \
+            --option allow-import-from-derivation false \
+            '.#nixosConfigurations.cocoa.config.system.build.toplevel'
           df -h /
 
       - name: Push and pin custom packages on Cachix
@@ -163,7 +192,7 @@ jobs:
           branch="chore/update-flake"
           date_str=$(TZ=Asia/Shanghai date +%Y-%m-%d)
           title="chore: update flake.lock ($date_str)"
-          body="Automated daily \`flake.lock\` update verified with \`flake check\`, \`nixfmt\`, \`deadnix\`, \`statix\`, zero evaluation warnings, and full \`cocoa\` system toplevel build."
+          body="Automated weekly \`flake.lock\` update verified with \`flake check\`, \`nixfmt\`, \`deadnix\`, \`statix\`, zero evaluation warnings, and full \`cocoa\` system toplevel build."
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

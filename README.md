@@ -16,7 +16,7 @@
 | **`cocoa`** | 物理机桌面工作站（多主机模块解耦） | 最新主线内核（`linuxPackages_latest`）、Plymouth、Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA（`dgpu`/`hybrid` 可切、Dynamic Boost、VA-API 硬解）、TLP（含 PPD D-Bus 兼容）、Mandara Login → `niri` + Mandara Shell、Nushell + Atuin、Rootless Podman + KVM/VFIO、Steam + Gamescope + GameMode + MangoHud | `26.11` |
 
 - **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`、`fcitx5-rime-wanxiang`）、`mandara.cachix.org`（[Mandara Shell](https://github.com/theHamdiz/mandara)）。
-- **CI 策略**：`push`/`PR` 跑严格快速校验（`--no-update-lock-file`、`flake check --no-build`、`nixfmt`、`deadnix`、`statix`、`formatMount`、全主机 NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 执行；每日 `update-flake.yml` 在验证后自动创建/更新 `chore/update-flake` PR。
+- **CI 策略**：`push`/`PR` 跑严格快速校验（`--no-update-lock-file`、`flake check --no-build`、`nixfmt`、`deadnix`、`statix`、`formatMount`、全主机 NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 执行；每周一 `update-flake.yml` 在验证（自动确保 `mandara` 命中 Cachix 缓存）后自动创建/更新 `chore/update-flake` PR。
 
 ## 桌面与系统特性
 
@@ -34,7 +34,7 @@
 
 ```text
 .
-├── .github/workflows/          # ci.yml（严格校验/手动构建）、update-flake.yml（每日自动 PR）、cache-packages.yml（Cachix 推送）
+├── .github/workflows/          # ci.yml（严格校验/手动构建）、update-flake.yml（每周缓存感知自动 PR）、cache-packages.yml（Cachix 推送）
 ├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks.{formatting,deadnix,statix}、apps、devShells
 ├── hosts/cocoa/                # default.nix、disko.nix、hardware.nix
 ├── modules/
