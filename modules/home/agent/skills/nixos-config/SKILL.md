@@ -12,7 +12,7 @@ description: >-
 
 - `flake.nix` — inputs, `nixosConfigurations.cocoa`, `vaultix`, `packages`, `checks.{formatting,deadnix,statix}`, `apps`, `devShells`
 - `hosts/cocoa/` — host manifest (`default.nix`), partition-level Disko (`disko.nix`), hardware scan (`hardware.nix`)
-- `modules/core/` — user/Nix/nh/network/Nushell (`default.nix`), Limine/Plymouth/Secure Boot/earlyoom (`boot.nix`), CLI dev tools (`dev.nix`), Vaultix/YubiKey U2F (`secrets.nix`), Gruvbox theme (`theme.nix`)
+- `modules/core/` — user/Nix/nh/network/Nushell (`default.nix`), Limine/Plymouth/Secure Boot/earlyoom (`boot.nix`), CLI dev tools (`dev.nix`), Vaultix/YubiKey U2F (`secrets.nix`), Nord theme (`theme.nix`)
 - `modules/hardware/` — AMD, NVIDIA (`dgpu`/`hybrid` + Dynamic Boost), TLP + PPD compat (`tlp.nix`), Btrfs rollback + `preservation` + `btrbk` (`btrfs-persist.nix`)
 - `modules/desktop/` — fonts, fcitx5/Rime, Mandara, Niri, apps (Nautilus/OBS/browsers), gaming
 - `modules/services/` — KVM/VFIO (`virt.nix`), Rootless Podman (`containers.nix`), Tailscale/OpenSSH (`remote.nix`), Restic/btrbk off-device backup (`backup.nix`)

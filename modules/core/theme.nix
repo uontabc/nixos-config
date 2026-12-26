@@ -1,52 +1,52 @@
-# Gruvbox Dark Medium shared palette for desktop, terminal, and CLI tools.
+# Nord (Polar Night / Frost / Aurora) shared palette for desktop, terminal, and CLI tools.
 { lib, ... }:
 let
   defaultAnsi = [
-    "#282828" # black
-    "#cc241d" # red
-    "#98971a" # green
-    "#d79921" # yellow
-    "#458588" # blue
-    "#b16286" # magenta
-    "#689d6a" # cyan
-    "#a89984" # white
-    "#928374" # bright black
-    "#fb4934" # bright red
-    "#b8bb26" # bright green
-    "#fabd2f" # bright yellow
-    "#83a598" # bright blue
-    "#d3869b" # bright magenta
-    "#8ec07c" # bright cyan
-    "#ebdbb2" # bright white
+    "#3b4252" # black (nord1)
+    "#bf616a" # red (nord11)
+    "#a3be8c" # green (nord14)
+    "#ebcb8b" # yellow (nord13)
+    "#81a1c1" # blue (nord9)
+    "#b48ead" # magenta (nord15)
+    "#88c0d0" # cyan (nord8)
+    "#e5e9f0" # white (nord5)
+    "#4c566a" # bright black (nord3)
+    "#bf616a" # bright red (nord11)
+    "#a3be8c" # bright green (nord14)
+    "#ebcb8b" # bright yellow (nord13)
+    "#81a1c1" # bright blue (nord9)
+    "#b48ead" # bright magenta (nord15)
+    "#8fbcbb" # bright cyan (nord7)
+    "#eceff4" # bright white (nord6)
   ];
   defaultColors = {
-    rosewater = "#fbf1c7";
-    flamingo = "#fb4934";
-    pink = "#b16286";
-    mauve = "#d3869b";
-    red = "#fb4934";
-    maroon = "#cc241d";
-    peach = "#fe8019";
-    yellow = "#fabd2f";
-    green = "#b8bb26";
-    teal = "#8ec07c";
-    sky = "#83a598";
-    sapphire = "#458588";
-    blue = "#83a598";
-    lavender = "#d3869b";
-    text = "#ebdbb2";
-    subtext1 = "#d5c4a1";
-    subtext0 = "#a89984";
-    overlay2 = "#928374";
-    overlay1 = "#7c6f64";
-    overlay0 = "#504945";
-    surface2 = "#665c54";
-    surface1 = "#504945";
-    surface0 = "#3c3836";
-    selection = "#504945";
-    base = "#282828";
-    mantle = "#1d2021";
-    crust = "#1d2021";
+    rosewater = "#eceff4";
+    flamingo = "#bf616a";
+    pink = "#b48ead";
+    mauve = "#b48ead";
+    red = "#bf616a";
+    maroon = "#bf616a";
+    peach = "#d08770";
+    yellow = "#ebcb8b";
+    green = "#a3be8c";
+    teal = "#8fbcbb";
+    sky = "#88c0d0";
+    sapphire = "#5e81ac";
+    blue = "#81a1c1";
+    lavender = "#b48ead";
+    text = "#eceff4";
+    subtext1 = "#e5e9f0";
+    subtext0 = "#d8dee9";
+    overlay2 = "#616e88";
+    overlay1 = "#4c566a";
+    overlay0 = "#434c5e";
+    surface2 = "#4c566a";
+    surface1 = "#434c5e";
+    surface0 = "#3b4252";
+    selection = "#434c5e";
+    base = "#2e3440";
+    mantle = "#242933";
+    crust = "#1f242d";
   };
   mkStr =
     default: description:
@@ -57,8 +57,8 @@ let
 in
 {
   options.my.theme = {
-    name = mkStr "gruvbox-dark" "Theme identifier.";
-    displayName = mkStr "Gruvbox Dark" "Human-readable theme display name.";
+    name = mkStr "nord" "Theme identifier.";
+    displayName = mkStr "Nord" "Human-readable theme display name.";
     style = lib.mkOption {
       type = lib.types.enum [
         "light"
@@ -71,7 +71,7 @@ in
     fg = mkStr defaultColors.text "Primary foreground hex color.";
     surface = mkStr defaultColors.surface0 "Elevated surface background hex color.";
     border = mkStr defaultColors.overlay0 "Subtle border hex color.";
-    accent = mkStr defaultColors.peach "Primary accent hex color.";
+    accent = mkStr defaultColors.sky "Primary accent hex color.";
     ansi = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = defaultAnsi;
@@ -89,15 +89,15 @@ in
         description = "Base UI font size in points.";
       };
     };
-    gtkName = mkStr "Gruvbox-Dark" "Generated GTK 2 theme name.";
+    gtkName = mkStr "Nord" "Generated GTK 2 theme name.";
     fcitxName = mkStr "macOS-dark" "Fcitx5 ClassicUI theme name.";
-    cursorName = mkStr "Bibata-Modern-Amber" "Xcursor theme name.";
+    cursorName = mkStr "Bibata-Modern-Ice" "Xcursor theme name.";
     cursorSize = lib.mkOption {
       type = lib.types.int;
       default = 24;
       description = "Xcursor size in pixels.";
     };
-    icons = mkStr "Tela-orange-dark" "Desktop icon theme name.";
+    icons = mkStr "Tela-nord-dark" "Desktop icon theme name.";
     colors = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = defaultColors;

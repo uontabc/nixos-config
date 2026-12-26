@@ -99,7 +99,7 @@ in
 {
   dconf.settings."org/gnome/desktop/interface" = {
     color-scheme = pick "prefer-dark" "prefer-light";
-    accent-color = "orange";
+    accent-color = "blue";
     gtk-theme = adwTheme;
     icon-theme = theme.icons;
     cursor-theme = theme.cursorName;

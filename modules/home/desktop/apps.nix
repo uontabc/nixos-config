@@ -139,7 +139,7 @@ lib.mkMerge [
 
   (lib.mkIf osConfig.my.desktop.gaming.enable {
     xdg.configFile."MangoHud/MangoHud.conf".text = ''
-      # Compact Gruvbox Dark HUD, hidden by default (toggle with Right Shift + F12).
+      # Compact Nord HUD, hidden by default (toggle with Right Shift + F12).
       no_display
       toggle_hud=Shift_R+F12
       horizontal

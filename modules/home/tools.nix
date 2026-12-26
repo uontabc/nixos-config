@@ -61,7 +61,7 @@ lib.mkIf osConfig.my.dev.enable {
     bat = {
       enable = true;
       config = {
-        theme = if isDark then "gruvbox-dark" else "gruvbox-light";
+        theme = if isDark then "Nord" else "GitHub";
         style = "numbers,changes,header";
         italic-text = "always";
       };

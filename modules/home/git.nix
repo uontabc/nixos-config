@@ -85,7 +85,7 @@ in
           line-numbers = true;
           dark = isDark;
           light = !isDark;
-          syntax-theme = if isDark then "gruvbox-dark" else "gruvbox-light";
+          syntax-theme = if isDark then "Nord" else "GitHub";
         };
       };
 

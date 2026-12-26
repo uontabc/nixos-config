@@ -15,7 +15,8 @@ let
       commandLineArgs = "--enable-wayland-ime --wayland-text-input-version=3";
     };
     vscodeExtensions = with pkgs.vscode-extensions; [
-      jdinhlife.gruvbox
+      arcticicestudio.nord-visual-studio-code
+      huytd.nord-light
       jnoortheen.nix-ide
       mkhl.direnv
       rust-lang.rust-analyzer
@@ -30,8 +31,8 @@ let
 
   settings = {
     "window.autoDetectColorScheme" = true;
-    "workbench.preferredDarkColorTheme" = "Gruvbox Dark Medium";
-    "workbench.preferredLightColorTheme" = "Gruvbox Light Medium";
+    "workbench.preferredDarkColorTheme" = "Nord";
+    "workbench.preferredLightColorTheme" = "Nord Light";
     "workbench.iconTheme" = "material-icon-theme";
     "window.titleBarStyle" = "custom";
     "editor.fontFamily" = monoFont;

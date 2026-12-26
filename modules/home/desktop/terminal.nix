@@ -33,30 +33,30 @@ let
     )
     + "\n";
 
-  # Canonical Gruvbox Light Medium companion for live dark/light switching.
+  # Nord Snow Storm light companion for live dark/light switching.
   lightAnsi = [
-    "#fbf1c7" # black (bg)
-    "#cc241d" # red
-    "#98971a" # green
-    "#d79921" # yellow
-    "#458588" # blue
-    "#b16286" # magenta
-    "#689d6a" # cyan
-    "#7c6f64" # white
-    "#928374" # bright black
-    "#9d0006" # bright red
-    "#79740e" # bright green
-    "#b57614" # bright yellow
-    "#076678" # bright blue
-    "#8f3f71" # bright magenta
-    "#427b58" # bright cyan
-    "#3c3836" # bright white (fg)
+    "#3b4252" # black (nord1)
+    "#bf616a" # red (nord11)
+    "#6f8f58" # green
+    "#b58932" # yellow
+    "#5e81ac" # blue (nord10)
+    "#9a6c94" # magenta
+    "#4c8a96" # cyan
+    "#d8dee9" # white (nord4)
+    "#4c566a" # bright black (nord3)
+    "#a54242" # bright red
+    "#5d7d47" # bright green
+    "#9c7120" # bright yellow
+    "#4b6b94" # bright blue
+    "#83567d" # bright magenta
+    "#3a7682" # bright cyan
+    "#2e3440" # bright white (nord0)
   ];
 in
 lib.mkIf osConfig.my.desktop.apps.enable {
   xdg.configFile = {
     "ghostty/config.ghostty".text = ''
-      theme = dark:${theme.name},light:gruvbox-light
+      theme = dark:${theme.name},light:nord-light
       # Follow Mandara Shell dynamic wallpaper palette when Ghostty app-theme integration is enabled.
       config-file = ?${config.xdg.configHome}/ghostty/themes/mandara
       font-family = ${theme.fonts.mono}
@@ -110,14 +110,14 @@ lib.mkIf osConfig.my.desktop.apps.enable {
       inherit (theme) ansi;
     };
 
-    "ghostty/themes/gruvbox-light".text = mkGhosttyTheme {
-      background = "#fbf1c7";
-      foreground = "#3c3836";
-      cursor = "#d65d0e";
-      cursorText = "#fbf1c7";
-      selectionBg = "#d5c4a1";
-      selectionFg = "#3c3836";
-      splitDivider = "#bdae93";
+    "ghostty/themes/nord-light".text = mkGhosttyTheme {
+      background = "#eceff4";
+      foreground = "#2e3440";
+      cursor = "#5e81ac";
+      cursorText = "#eceff4";
+      selectionBg = "#d8dee9";
+      selectionFg = "#2e3440";
+      splitDivider = "#d8dee9";
       ansi = lightAnsi;
     };
   };

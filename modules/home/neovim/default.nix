@@ -25,12 +25,12 @@ in
     withRuby = false;
     nixpkgs.source = inputs.nixpkgs;
 
-    colorscheme = "gruvbox";
-    colorschemes.gruvbox = {
+    colorscheme = "onenord";
+    colorschemes.onenord = {
       enable = true;
       settings = {
-        contrast = "";
-        terminal_colors = true;
+        theme = theme.style;
+        borders = true;
       };
     };
 
