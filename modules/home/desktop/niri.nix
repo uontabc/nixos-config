@@ -210,7 +210,6 @@ in
       {
         matches = matchAppIds [
           "^zen-beta$"
-          "^(bay|Bay)$"
           "^code$"
         ];
         default-column-width.proportion = 1.0;

@@ -361,7 +361,6 @@ in
             ".steam"
             ".zen"
             # App configs
-            ".config/bay"
             ".config/btop"
             ".config/Code"
             ".config/dconf"

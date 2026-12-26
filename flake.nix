@@ -51,9 +51,6 @@
     # Keep llm-agents' own nixpkgs pin so prebuilt binaries hit cache.numtide.com.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
-    # Keep bay-browser's own nixpkgs pin so prebuilt binaries hit uontabc.cachix.org.
-    bay-browser.url = "github:uontabc/bay-browser.nix";
-
     # Keep mandara's own nixpkgs pin so prebuilt binaries hit mandara.cachix.org.
     mandara.url = "github:theHamdiz/mandara";
 

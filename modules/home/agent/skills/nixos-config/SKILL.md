@@ -21,7 +21,7 @@ description: >-
 ## Guardrails
 
 1. **Verify options before editing**: Query the `nixos` MCP server (`source: "nixos"`, `"home-manager"`, `"nixvim"`, or `"noogle"`) for any option path or package name you have not already verified in this repo.
-2. **Respect binary cache pins**: Keep `determinate`, `niri`, `llm-agents`, `bay-browser`, and `mandara` on their upstream inputs unless intentionally switching off their caches.
+2. **Respect binary cache pins**: Keep `determinate`, `niri`, `llm-agents`, and `mandara` on their upstream inputs unless intentionally switching off their caches.
 3. **Impermanence coverage**: Because `@root` resets from `@root-blank` at boot, add any new stateful app directory or config path to `modules/hardware/btrfs-persist.nix`.
 4. **Mutable configs**: Use `my.writableConfig` (relative to `~/.config`, or prefixed with `~/` for `$HOME`; supports `strategy = "json-merge"` for JSON files like VS Code `settings.json` and `mcp_config.json`) when an app rewrites its own config at runtime, and leave `programs.mandara.settings` empty so Mandara Studio edits `~/.config/mandara/config.toml` live.
 5. **Track new files before evaluating**: Nix flakes ignore untracked files—run `git add -N <path>` before `nix flake check` or `nh os test`.
