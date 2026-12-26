@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   osConfig,
   ...
@@ -56,6 +57,8 @@ lib.mkIf osConfig.my.desktop.apps.enable {
   xdg.configFile = {
     "ghostty/config.ghostty".text = ''
       theme = dark:${theme.name},light:gruvbox-light
+      # Follow Mandara Shell dynamic wallpaper palette when Ghostty app-theme integration is enabled.
+      config-file = ?${config.xdg.configHome}/ghostty/themes/mandara
       font-family = ${theme.fonts.mono}
       font-family = ${theme.fonts.cjkMono}
       font-size = ${toString (theme.fonts.size + 2)}

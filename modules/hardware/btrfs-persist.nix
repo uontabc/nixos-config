@@ -372,6 +372,8 @@ in
             ".config/keepassxc"
             ".config/mandara"
             ".config/obs-studio"
+            ".config/qt5ct"
+            ".config/qt6ct"
           ]
           ++ lib.optional (config.services.pcscd.enable || config.my.security.yubikeyU2f.enable) (
             privateDir ".config/Yubico"

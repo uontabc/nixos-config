@@ -116,14 +116,14 @@ in
                     "phases" "stdenv" "system" "name"
                   ]
                   for key in ($direnv | columns) {
-                    if ($key | str downcase) in $ignored { continue }
+                    if ($key | str lowercase) in $ignored { continue }
                     if ($direnv | get $key) == null {
                       hide-env --ignore-errors $key
                     }
                   }
                   $direnv
                   | items {|key, value|
-                      let value = if ($key | str downcase) in $ignored or $value == null {
+                      let value = if ($key | str lowercase) in $ignored or $value == null {
                         null
                       } else {
                         do (

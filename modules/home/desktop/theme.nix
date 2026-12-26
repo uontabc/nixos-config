@@ -122,18 +122,18 @@ in
 
   xdg.dataFile."icons/default/index.theme".text = cursorSettings;
 
-  # Keep GTK settings.ini writable (persisted under ~/.config/gtk-{3,4}.0) and avoid pinning
-  # static dark-only gtk.css overrides so Mandara's live dark/light toggle (Mod+Shift+W) and
-  # optional GTK app-theme integration switch cleanly without hybrid light/dark artifacts.
+  # Keep GTK settings.ini and qt5ct/qt6ct configs writable (persisted under ~/.config/{gtk-*,qt*ct})
+  # and avoid pinning static dark-only gtk.css overrides so Mandara's live dark/light toggle
+  # (Mod+Shift+W) and optional app-theme integrations switch cleanly without read-only conflicts.
   my.writableConfig = {
     "gtk-3.0/settings.ini" = gtkSettings;
     "gtk-4.0/settings.ini" = gtkSettings;
+    "qt5ct/qt5ct.conf" = mkQtCtConf "qt5ct";
+    "qt6ct/qt6ct.conf" = mkQtCtConf "qt6ct";
   };
 
   xdg.configFile = {
     "qt5ct/colors/${theme.name}.conf".text = qtColorScheme;
     "qt6ct/colors/${theme.name}.conf".text = qtColorScheme;
-    "qt5ct/qt5ct.conf".text = mkQtCtConf "qt5ct";
-    "qt6ct/qt6ct.conf".text = mkQtCtConf "qt6ct";
   };
 }
