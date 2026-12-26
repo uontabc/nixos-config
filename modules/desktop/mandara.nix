@@ -27,6 +27,7 @@ in
       enable = true;
       package = inputs.mandara.packages.${pkgs.stdenv.hostPlatform.system}.default;
       binaryCache.enable = true;
+      fonts.enable = false;
       monitorBrightness.enable = cfg.monitorBrightness.enable;
       greeter.enable = cfg.greeter.enable;
     };

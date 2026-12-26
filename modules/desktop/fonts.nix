@@ -11,16 +11,8 @@ in
   config = lib.mkIf config.my.desktop.enable {
     fonts = {
       packages = with pkgs; [
-        nur.repos.shadowrz.hanekokoro-sans
         nerd-fonts.iosevka-term
         nerd-fonts.symbols-only
-        (google-fonts.override {
-          fonts = [
-            "Alexandria"
-            "Cairo"
-          ];
-        })
-        noto-fonts
         noto-fonts-cjk-sans
         noto-fonts-cjk-serif
         noto-fonts-color-emoji
@@ -39,7 +31,7 @@ in
             theme.fonts.symbols
           ];
           serif = [
-            "Noto Serif"
+            theme.fonts.sans
             "Noto Serif CJK SC"
           ];
           emoji = [ "Noto Color Emoji" ];

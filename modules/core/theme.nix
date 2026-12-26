@@ -78,7 +78,7 @@ in
       description = "16-entry ANSI terminal color palette.";
     };
     fonts = {
-      sans = mkStr "Hanekokoro Sans" "Default sans-serif font family.";
+      sans = mkStr "IosevkaTerm Nerd Font" "Default sans-serif font family.";
       mono = mkStr "IosevkaTerm Nerd Font Mono" "Default monospace font family.";
       symbols = mkStr "Symbols Nerd Font Mono" "Fallback Nerd Font symbol family.";
       cjk = mkStr "Noto Sans CJK SC" "Default CJK sans-serif font family.";
