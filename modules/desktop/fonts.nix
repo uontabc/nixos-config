@@ -10,6 +10,7 @@ in
 {
   config = lib.mkIf config.my.desktop.enable {
     fonts = {
+      enableDefaultPackages = false;
       packages = with pkgs; [
         nerd-fonts.iosevka-term
         nerd-fonts.symbols-only
