@@ -16,7 +16,7 @@
 | **`cocoa`** | 物理机桌面工作站（多主机模块解耦） | 最新主线内核（`linuxPackages_latest`）、Plymouth、Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA（`dgpu`/`hybrid` 可切、Dynamic Boost、VA-API 硬解）、TLP（含 PPD D-Bus 兼容）、Mandara Login → `niri` + Mandara Shell、Nushell + Atuin、Rootless Podman + KVM/VFIO、Steam + Gamescope + GameMode + MangoHud | `26.11` |
 
 - **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（[bay-browser.nix](https://github.com/uontabc/bay-browser.nix)、`fcitx5-themes-candlelight`、`fcitx5-rime-wanxiang`）、`mandara.cachix.org`（[Mandara Shell](https://github.com/theHamdiz/mandara)）。
-- **CI 策略**：`push`/`PR` 跑严格快速校验（`--no-update-lock-file`、`flake check --no-build`、`nixfmt`、`deadnix`、`statix`、`formatMount`、全主机 NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 执行；每周一 `update-flake.yml` 在验证（自动确保 `mandara` 命中 Cachix 缓存）后自动创建/更新 `chore/update-flake` PR。
+- **CI 策略**：`push`/`PR` 跑严格快速校验（`--no-update-lock-file`、`flake check --no-build`、`nixfmt`、`deadnix`、`statix`、`formatMount`、全主机 NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 执行；每周一 `update-flake.yml` 在验证（自动确保 `mandara` 命中 Cachix 缓存）后自动创建/更新 `chore/update-flake` PR（需在仓库 `Settings → Actions → General → Workflow permissions` 勾选 `Allow GitHub Actions to create and approve pull requests`）。
 
 ## 桌面与系统特性
 
@@ -84,7 +84,7 @@ nix-diff <drvA> <drvB>                                   # 对比两个 Derivati
 - **可视化自定义**：按 **`Mod+,`**（或运行 `mandara studio`）打开 **Mandara Studio**，可实时调整顶栏布局、Looks 主题、壁纸与幻灯片、桌面小组件、插件权限（如需使用 `Mod+Shift+C` 取色器请在 Studio 中启用 `color-picker` 插件）、锁屏与登录界面。`programs.mandara.settings` 保持留空，所有修改直接保存在 `~/.config/mandara`（登录界面保存在 `/etc/mandara`）并已持久化。
 - **壁纸与明/暗实时切换**：将壁纸放入 `~/Pictures/Wallpapers`，按 **`Mod+W`** 打开壁纸选择器，按 **`Mod+Shift+W`** 一键切换深色 / 浅色（`~/.config/gtk-{3,4}.0` 已持久化且移除静态暗色 `gtk.css` 覆盖，GTK、Fcitx5、Ghostty 与 VS Code 均自动同步并在重启后保留）。
 - **锁屏、分策略空闲与游戏防打扰**：`Mod+Escape`（`loginctl lock-session`）及合盖/休眠前锁定由 Mandara 原生接管；声明式 `swayidle` 自动区分供电状态（**电池**：5 分钟锁屏 / 7 分钟熄屏 / 15 分钟休眠；**插电**：10 分钟锁屏 / 15 分钟熄屏、不强制休眠），并在 GameMode 活跃期间自动暂停锁屏与熄屏。
-- **更新 Mandara**：因由 Nix Flake 管理，请勿使用 Studio 内置自更新，改用 `nix flake update mandara && nh os switch`。
+- **更新 Mandara**：因由 Nix Flake 管理，请勿使用 Studio 内置自更新。`mandara` 从源码编译需约 70 分钟及 31 GiB 内存/交换空间，建议通过 `update-flake.yml`（已内置 `mandara.cachix.org` 缓存命中回落）更新，或手动确认命中缓存后再 `nh os switch`。
 
 > 自定义 Neovim 首页插画：放入 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}` 即可覆盖内置富士山 SVG。
 
@@ -95,11 +95,12 @@ nix-diff <drvA> <drvB>                                   # 对比两个 Derivati
 > [!WARNING]
 > [hosts/cocoa/disko.nix](hosts/cocoa/disko.nix) 为**分区级 Disko**（`destroy = false`，仅操作 `NIXBOOT` 和 `NIXLUKS`），不会改动 Windows 分区；执行时务必用 `--mode format,mount`。若 Windows 开启了 BitLocker，启用 Secure Boot 前先暂停保护或备好 48 位恢复密钥。
 
-#### 1. 准备空间、BIOS 与联网
+#### 1. 准备空间、BIOS、显卡与联网
 
-- **Windows**：磁盘管理压缩卷留出**未分配空间**（勿格式化）；有 BitLocker 先备份恢复密钥。
+- **Windows**：磁盘管理压缩卷留出**未分配空间**（勿格式化）；有 BitLocker 先备份恢复密钥；若后续需与 NixOS 共享 NTFS 游戏盘，顺手在 Windows 关闭**快速启动**（管理员执行 `powercfg /h off`）。
 - **BIOS**：开启 UEFI（关 CSM）、AMD-V/IOMMU、TPM 2.0/fTPM；**先关 Secure Boot**（第 9 步再开启）。
-- **Live ISO 联网并核对时间**：
+- **Live ISO 独显防黑屏（RTX 5060 等新卡）**：若 Live ISO 启动黑屏或卡在 `nouveau`，在引导菜单选中默认项按 **`e`**，在 `linux` 行末尾追加 `modprobe.blacklist=nouveau nouveau.modeset=0`（仍黑屏则追加 `nomodeset`，按 `Ctrl+X` 启动；也可先在 BIOS 临时切 Hybrid 核显装机，装完再切回独显直连）。**`nomodeset` 仅限 Live ISO 临时使用，切勿写入系统配置**。
+- **Live ISO 联网、核对时间与可选 zram 扩容**（16 GiB 内存装机防 OOM）：
 
 ```sh
 # 有线通常自动连通；Wi-Fi（Graphical ISO 用 nmcli/nmtui，Minimal ISO 用 wpa_supplicant + wpa_cli）：
@@ -108,27 +109,39 @@ nmcli device wifi connect "<SSID>" --ask
 
 ping -c 2 github.com
 timedatectl status
+
+# 可选：动态新增 16G zram（用 hot_add 避开 ISO 默认占用的 zram0，防止 `no free zram device found`）
+ID=$(cat /sys/class/zram-control/hot_add)
+sudo zramctl "/dev/zram${ID}" --algorithm zstd --size 16G
+sudo mkswap "/dev/zram${ID}" && sudo swapon --priority 100 "/dev/zram${ID}"
 ```
 
 #### 2. 在未分配空间新建 `NIXBOOT` 与 `NIXLUKS`
+
+> [!CAUTION]
+> **`DISK` 必须是整块磁盘（如 `/dev/nvme0n1`），绝不能写成单个分区（如 `/dev/nvme0n1p3`）**，否则会在分区内套娃写入 GPT 表并导致 `partprobe` 报错。
 
 `sgdisk -n 0:0:...` 仅从最大未分配空间分配，不会动已有分区：
 
 ```sh
 lsblk -o NAME,SIZE,MODEL,PARTLABEL,FSTYPE,MOUNTPOINTS
-DISK="/dev/nvme0n1"   # 替换为实际磁盘
+DISK="/dev/nvme0n1"   # 替换为实际整块磁盘（不要带 p1/p2/p3！）
+
+# 若此前已腾出单个空分区（如 nvme0n1p3），先核对确认非 Windows 分区后删回未分配空间：
+# sudo wipefs -a /dev/nvme0n1p3 && sudo sgdisk -d 3 "$DISK" && sudo partprobe "$DISK"
 
 sudo sgdisk -p "$DISK"
 sudo sgdisk -n 0:0:+2G -t 0:ef00 -c 0:NIXBOOT "$DISK"
 sudo sgdisk -n 0:0:0   -t 0:8309 -c 0:NIXLUKS "$DISK"
-sudo partprobe "$DISK" && sudo udevadm settle
+sudo partprobe "$DISK" || sudo partx -u "$DISK"
+sudo udevadm settle
 
 # 核对：仅新增这两个分区且 FSTYPE 为空
 ls -l /dev/disk/by-partlabel/
 lsblk -o NAME,SIZE,PARTLABEL,FSTYPE "$DISK"
 ```
 
-> 同分区重装时，先卸载并关闭 `cryptroot`，执行 `sudo wipefs -a /dev/disk/by-partlabel/NIXBOOT /dev/disk/by-partlabel/NIXLUKS` 后直跳第 3 步。
+> 若 `partprobe` 报分区被占用，先执行 `sudo umount -R /mnt 2>/dev/null; sudo swapoff -a`（及关闭旧 `cryptsetup` 映射）再重试；同分区重装时，先卸载并关闭 `cryptroot`，执行 `sudo wipefs -a /dev/disk/by-partlabel/NIXBOOT /dev/disk/by-partlabel/NIXLUKS` 后直跳第 3 步。
 
 #### 3. 克隆仓库并执行分区级 Disko
 
@@ -142,22 +155,27 @@ cd /tmp/nixos-config
 sudo nix --extra-experimental-features "nix-command flakes" run .#disko -- \
   --mode format,mount ./hosts/cocoa/disko.nix
 
-# 核对（缺少 @root-blank 会导致重启时 initrd rollback-root 拒绝启动）
+# 核对（极其重要！）
 sudo cryptsetup status cryptroot            # active，含 discards / no_read_workqueue / no_write_workqueue
-findmnt -R /mnt                           # 含 /、/boot、/nix、/persist、/var/log
-sudo btrfs subvolume list /mnt            # 含 @root、@root-blank、@nix、@persist、@snapshots、@log
+findmnt -R /mnt                           # 必须同时包含 /mnt、/mnt/boot、/mnt/nix、/mnt/persist、/mnt/var/log
+sudo btrfs subvolume list /mnt            # 必须包含 @root、@root-blank、@nix、@persist、@snapshots、@log
 ```
+
+> [!IMPORTANT]
+> 进入第 4–7 步前，**务必确认 `findmnt -R /mnt` 中 5 个挂载点全部就位**：漏挂 `/mnt/boot` 会在安装末尾报 `efibootmgr` 失败；漏挂 `/mnt/nix` 或 `/mnt/persist` 会把系统与密码误写入 `@root`，首次重启被 `rollback-root` 归档后会掉入 initrd 紧急模式（见下方救援手册）。
 
 #### 4. 写入持久化用户密码
 
-因启用无状态根且 `users.mutableUsers = false`，须提前写入密码哈希：
+因启用无状态根且 `users.mutableUsers = false`，须提前写入密码哈希（注意关闭 `CapsLock`，屏幕不回显）：
 
 ```sh
 sudo install -d -m 0700 /mnt/persist/secrets
 nix --extra-experimental-features "nix-command flakes" shell nixpkgs#mkpasswd -c \
   mkpasswd -m yescrypt | sudo tee /mnt/persist/secrets/password >/dev/null
 sudo chmod 0600 /mnt/persist/secrets/password
-sudo ls -l /mnt/persist/secrets/password
+
+# 核对：必须非空且输出 "$y$" 才说明哈希有效
+sudo head -c 3 /mnt/persist/secrets/password; echo
 ```
 
 #### 5. 生成并检查 `hardware.nix`
@@ -181,9 +199,18 @@ sudo chown -R 1000:100 /mnt/persist/home/uontabc
 
 #### 7. 安装系统
 
+因第 6 步已将目录归属改为 `1000:100`，`sudo nixos-install` 以 `root` 执行时使用 **`path:.#cocoa`** 可避免新版 Nix `libgit2` 报 `repository path ... is not owned by current user`（同时也自动纳入未 `git add` 的 `hardware.nix`）：
+
 ```sh
 cd /mnt/persist/home/uontabc/nixos-config
-sudo nixos-install --no-root-passwd --root /mnt --flake .#cocoa \
+
+# 可选：若担心 Live ISO 内存 /tmp 空间不足，将临时目录指到硬盘
+sudo mkdir -p /mnt/tmp && export TMPDIR=/mnt/tmp
+
+# 可选：若 main 的 mandara 旧锁文件未命中 Cachix，可先同步已验证的缓存锁文件：
+# curl -fsSL https://raw.githubusercontent.com/uontabc/nixos-config/chore/update-flake/flake.lock -o flake.lock
+
+sudo nixos-install --no-root-passwd --root /mnt --flake path:.#cocoa \
   --option extra-substituters "https://install.determinate.systems https://cache.numtide.com https://uontabc.cachix.org https://mandara.cachix.org" \
   --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY= mandara.cachix.org-1:oOp26vScHzVwCDKAGScpvgPFE8r06UQpDyCdA5u1gh8="
 ```
@@ -242,34 +269,56 @@ agy                    # 登录 Antigravity CLI
    ```
 
 <details>
-<summary>故障救援与回滚手册（Limine 回滚 / Btrfs 快照恢复 / Live ISO 修复）</summary>
+<summary>故障救援与回滚手册（Limine 回滚 / Btrfs 快照 / 装机常见坑快速修复）</summary>
 
 - **Limine 启动项回滚**：本配置禁用 Limine 启动参数编辑器（`enableEditor = false`）；若新 generation 启动异常，开机在 Limine 菜单直接选择上一正常 generation 即可回退，进系统后执行 `nh os switch` 或 `git revert`。
 - **从 Btrfs 快照恢复误删文件**：
   - 查看每小时持久化快照：`ls /btrfs/@snapshots`（按时间戳只读保存 `@persist` 历史，直接 `cp -a /btrfs/@snapshots/<ts>/home/uontabc/<path> ~/<path>` 恢复）。
   - 查看最近 10 次启动前的根分区归档：`ls /btrfs/old_roots`（排查遗漏持久化路径时可从中找回）。
-- **Live ISO 救援挂载与密码/配置修复**：
+- **安装末尾报 `efibootmgr ... -p /dev/mapper/cryptroot`**：说明 `/mnt/boot` 未挂载。先清空误写进未挂载目录的残留，再挂载 `NIXBOOT` 重跑安装（已缓存的包十几秒即可完成）：
   ```sh
-  # 1. 解锁并挂载原分区结构（不格式化）
+  findmnt /mnt/boot || {
+    sudo rm -rf /mnt/boot/*
+    sudo mount -o umask=0077 /dev/disk/by-partlabel/NIXBOOT /mnt/boot
+  }
+  ```
+- **首次开机输完 LUKS 密码后掉进 initrd `emergency mode`（`root account is locked`）**：
+  进 Live ISO 解锁并挂载 Btrfs 顶层核对（`sudo cryptsetup open /dev/disk/by-partlabel/NIXLUKS cryptroot && sudo mkdir -p /tmp/btrfs && sudo mount -t btrfs -o subvol=/ /dev/mapper/cryptroot /tmp/btrfs && ls -la /tmp/btrfs`）：
+  - **若缺 `@root-blank`**：补建空的只读快照即可启动：
+    ```sh
+    sudo btrfs subvolume create /tmp/btrfs/@root-empty
+    sudo btrfs subvolume snapshot -r /tmp/btrfs/@root-empty /tmp/btrfs/@root-blank
+    sudo btrfs subvolume delete /tmp/btrfs/@root-empty
+    ```
+  - **若 `@nix` 为空且 `old_roots/*` 里有 `nix` 与 `persist`**（装机时漏挂 `/mnt/nix`、`/mnt/persist` 导致误装进了 `@root`）：用 Btrfs 同盘 reflink 无需重装直接迁回（`/nix/store` 文件多，建元数据需 1–3 分钟，勿中断）：
+    ```sh
+    OLD=$(ls -d /tmp/btrfs/old_roots/* | head -n 1)
+    sudo cp -a --reflink=auto "$OLD/nix/." /tmp/btrfs/@nix/
+    sudo cp -a --reflink=auto "$OLD/persist/." /tmp/btrfs/@persist/
+    ```
+- **登录界面提示密码错误**：先按 `Ctrl+Alt+F3` 切 TTY 试登区分是 `greetd` 问题还是密码哈希问题；若 TTY 也报 `Login incorrect`，进 Live ISO 挂载 `@persist` 重写密码哈希并核对 `$y$` 前缀：
+  ```sh
+  sudo install -d -m 0700 /tmp/btrfs/@persist/secrets
+  nix --extra-experimental-features "nix-command flakes" shell nixpkgs#mkpasswd -c \
+    mkpasswd -m yescrypt | sudo tee /tmp/btrfs/@persist/secrets/password >/dev/null
+  sudo chmod 0600 /tmp/btrfs/@persist/secrets/password
+  sudo head -c 3 /tmp/btrfs/@persist/secrets/password; echo
+  ```
+- **Live ISO 救援挂载与 chroot 修复**：
+  ```sh
   nix --extra-experimental-features "nix-command flakes" shell nixpkgs#git -c \
     git clone https://github.com/uontabc/nixos-config.git /tmp/nixos-config
   sudo nix --extra-experimental-features "nix-command flakes" run /tmp/nixos-config#disko -- \
     --mode mount /tmp/nixos-config/hosts/cocoa/disko.nix
 
-  # 2. 重置持久化用户密码（可选）
-  nix --extra-experimental-features "nix-command flakes" shell nixpkgs#mkpasswd -c \
-    mkpasswd -m yescrypt | sudo tee /mnt/persist/secrets/password >/dev/null
-  sudo chmod 0600 /mnt/persist/secrets/password
-
-  # 3. 进入原系统修复并重建启动项
   sudo nixos-enter --root /mnt
-  # chroot 内：cd /home/uontabc/nixos-config && nixos-rebuild boot --flake .#cocoa
+  # chroot 内：cd /home/uontabc/nixos-config && nixos-rebuild boot --flake path:.#cocoa
   ```
 
 </details>
 
 <details>
-<summary>按需扩展：Windows 引导 / Vaultix / YubiKey U2F / Git SSH 签名 / 远程访问 / 异地备份 / 混合显卡</summary>
+<summary>按需扩展：Windows 引导与共享 Steam 库 / Vaultix / YubiKey U2F / Git SSH 签名 / 远程访问 / 异地备份 / 混合显卡</summary>
 
 - **Limine 引导 Windows**：在 `hosts/cocoa/default.nix` 配置 `my.boot.extraEntries`（`PARTUUID` 用 `lsblk -o NAME,PARTUUID,PARTLABEL,FSTYPE` 查）：
   ```nix
@@ -281,6 +330,22 @@ agy                    # 登录 Antigravity CLI
   ```
   若 BitLocker 链式启动触发恢复密钥提示，改用 `protocol: efi_boot_entry` + `entry: Windows Boot Manager`（以 `efibootmgr` 为准）。
 - **Windows 双系统时钟同步**：NixOS 硬件时钟使用 UTC，在 Windows 管理员终端执行 `reg add HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation /v RealTimeIsUniversal /t REG_DWORD /d 1 /f` 避免 8 小时偏移。
+- **Windows NTFS 分区共享 Steam 游戏库**：
+  1. 在 Windows 关闭快速启动（`powercfg /h off`），避免 NTFS 处于休眠锁状态。
+  2. 在 `hosts/cocoa/default.nix` 用内核 `ntfs3` 声明式挂载（`UUID` 用 `lsblk -f` 查，`uid`/`gid` 用 `id` 核对）：
+     ```nix
+     fileSystems."/mnt/windows" = {
+       device = "/dev/disk/by-uuid/<WINDOWS_NTFS_UUID>";
+       fsType = "ntfs3";
+       options = [ "rw" "uid=1000" "gid=100" "umask=0022" "nofail" "x-systemd.automount" "x-systemd.idle-timeout=600" ];
+     };
+     ```
+  3. **将 `compatdata` 软链回 Linux Btrfs 盘**（NTFS 不支持 Wine 前缀里的冒号文件名），并在 Steam 添加该库后对共享游戏强制启用 Proton：
+     ```sh
+     mkdir -p ~/.local/share/Steam/steamapps/compatdata
+     rm -rf /mnt/windows/SteamLibrary/steamapps/compatdata
+     ln -s ~/.local/share/Steam/steamapps/compatdata /mnt/windows/SteamLibrary/steamapps/compatdata
+     ```
 - **Vaultix**：在 `flake.nix` 设置 `flake.vaultix.identity` → 主机导入 `inputs.vaultix.nixosModules.default` 并配 `vaultix.settings.hostPubkey` → 用 `nix run .#vaultix.app.x86_64-linux.{edit,renc}` 维护密文；声明 `vaultix.secrets."user-password"` 与 `vaultix.beforeUserborn = [ "user-password" ]` 可接管用户密码。
 - **YubiKey U2F 触摸认证**：先执行 `mkdir -p ~/.config/Yubico && pamu2fcfg > ~/.config/Yubico/u2f_keys`（已持久化），再在主机开启 `my.security.yubikeyU2f.enable = true`（`sufficient` 模式，支持 `sudo`/`polkit-1`/`login`/`mandara-lock`，拔掉密钥仍可密码兜底）。
 - **Git SSH 签名**：设置 `my.user.sshSigningKey`（支持内联公钥与 `~/.ssh/*.pub` 路径，均自动同步 `~/.config/git/allowed_signers`），可选追加 Home Manager 选项 `my.git.extraAllowedSigners`（如 GitHub noreply 邮箱）。
