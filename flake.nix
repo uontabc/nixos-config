@@ -127,7 +127,7 @@
           vaultix.extraPackages = [ pkgs.age-plugin-yubikey ];
 
           packages = {
-            inherit (pkgs) fcitx5-rime-ice fcitx5-theme-rime-ice;
+            inherit (pkgs) fcitx5-rime-ice;
           };
 
           checks = {

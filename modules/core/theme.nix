@@ -90,7 +90,6 @@ in
       };
     };
     gtkName = mkStr "Nord" "Generated GTK 2 theme name.";
-    fcitxName = mkStr "rimeice" "Fcitx5 ClassicUI theme name.";
     cursorName = mkStr "Bibata-Modern-Ice" "Xcursor theme name.";
     cursorSize = lib.mkOption {
       type = lib.types.int;

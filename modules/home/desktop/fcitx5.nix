@@ -1,36 +1,19 @@
 {
   lib,
-  osConfig,
   ...
 }:
-let
-  theme = osConfig.my.theme;
-in
 {
   xdg.dataFile."fcitx5/rime/default.custom.yaml".text = ''
     patch:
       __include: rime_ice_suggestion:/
   '';
 
-  xdg.configFile = {
+  # Leave ~/.config/fcitx5/conf/classicui.conf and ~/.local/share/fcitx5/themes/ unmanaged
+  # (both directories are persisted in btrfs-persist.nix) so local themes and font sizes can be tweaked freely.
+  xdg.configFile."fcitx5/conf/keyboard.conf".text = lib.generators.toINI { } {
     # Avoid intercepting Ctrl+Alt+H/J used by Ghostty split navigation.
-    "fcitx5/conf/keyboard.conf".text = lib.generators.toINI { } {
-      "Hint Trigger"."0" = "Control+Alt+Shift+H";
-      "One Time Hint Trigger"."0" = "Control+Alt+Shift+J";
-    };
-    "fcitx5/conf/classicui.conf".text = lib.generators.toINIWithGlobalSection { } {
-      globalSection = {
-        "Vertical Candidate List" = "True";
-        PerScreenDPI = "True";
-        Theme = theme.fcitxName;
-        DarkTheme = theme.fcitxName;
-        UseDarkTheme = "True";
-        UseAccentColor = "False";
-        Font = "${theme.fonts.sans} ${toString theme.fonts.size}";
-        MenuFont = "${theme.fonts.sans} ${toString theme.fonts.size}";
-      };
-      sections = { };
-    };
+    "Hint Trigger"."0" = "Control+Alt+Shift+H";
+    "One Time Hint Trigger"."0" = "Control+Alt+Shift+J";
   };
 
   # Fcitx5 rewrites its active input method list; keep the seeded profile writable.

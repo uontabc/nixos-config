@@ -170,7 +170,7 @@ jobs:
         if: steps.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
-          for pkg in fcitx5-theme-rime-ice fcitx5-rime-ice; do
+          for pkg in fcitx5-rime-ice; do
             out_path=$(nix build --no-link --no-update-lock-file --print-out-paths \
               --option allow-import-from-derivation false \
               ".#packages.x86_64-linux.${pkg}" | head -n 1)
