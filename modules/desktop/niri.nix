@@ -28,34 +28,35 @@ in
   };
 
   # Niri compositor via niri-flake options backed by latest nixpkgs niri and xwayland-satellite.
-  config = lib.mkIf cfg.enable {
-    # Using nixpkgs' own niri and xwayland-satellite; avoid querying niri.cachix.org unnecessarily.
-    niri-flake.cache.enable = false;
+  config = lib.mkMerge [
+    {
+      # Using nixpkgs' own niri; avoid querying niri.cachix.org or evaluating niri-flake's stale default package.
+      niri-flake.cache.enable = false;
+      programs.niri.package = pkgs.niri;
+    }
+    (lib.mkIf cfg.enable {
+      programs.niri.enable = true;
 
-    programs.niri = {
-      enable = true;
-      package = pkgs.niri;
-    };
+      # Avoid racing with Mandara's built-in polkit agent and pulling in KDE Frameworks.
+      systemd.user.services.niri-flake-polkit.enable = lib.mkIf config.my.desktop.mandara.enable false;
 
-    # Avoid racing with Mandara's built-in polkit agent and pulling in KDE Frameworks.
-    systemd.user.services.niri-flake-polkit.enable = lib.mkIf config.my.desktop.mandara.enable false;
+      environment.systemPackages = with pkgs; [
+        xwayland-satellite
+        wl-clipboard
+      ];
 
-    environment.systemPackages = with pkgs; [
-      xwayland-satellite
-      wl-clipboard
-    ];
-
-    systemd.tmpfiles.settings."desktop-directories" = {
-      "${config.users.users.${user}.home}/Pictures/Screenshots".d = {
-        mode = "0755";
-        inherit user;
-        group = config.users.users.${user}.group;
+      systemd.tmpfiles.settings."desktop-directories" = {
+        "${config.users.users.${user}.home}/Pictures/Screenshots".d = {
+          mode = "0755";
+          inherit user;
+          group = config.users.users.${user}.group;
+        };
+        "${config.users.users.${user}.home}/Pictures/Wallpapers".d = {
+          mode = "0755";
+          inherit user;
+          group = config.users.users.${user}.group;
+        };
       };
-      "${config.users.users.${user}.home}/Pictures/Wallpapers".d = {
-        mode = "0755";
-        inherit user;
-        group = config.users.users.${user}.group;
-      };
-    };
-  };
+    })
+  ];
 }

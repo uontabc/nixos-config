@@ -104,7 +104,7 @@ in
     };
 
     powerManagement.enable = true;
-    # Prefer earlyoom over systemd-oomd so 16 GiB RAM compile/VM spikes never kill the whole niri cgroup.
+    # Prefer earlyoom over systemd-oomd so 16 GiB RAM compile/VM spikes never kill the desktop compositor cgroup.
     systemd.oomd.enable = false;
 
     services = {
@@ -128,7 +128,7 @@ in
         extraArgs = [
           "-g"
           "--avoid"
-          "(^|/)(niri|mandara|sshd|ghostty|systemd|dbus-daemon|dbus-broker)$"
+          "(^|/)(niri|mango|mandara|sshd|ghostty|systemd|dbus-daemon|dbus-broker)$"
           "--prefer"
           "(^|/)(cc1plus|cc1|rustc|ld|lld|Web Content|chrome|electron|qemu-system-.*)$"
         ];

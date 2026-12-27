@@ -328,21 +328,24 @@ in
   };
 
   # Append Mandara's optional Niri drop-in (layer rules, border colors, etc.) and validate at build time.
-  xdg.configFile.niri-config.source = lib.mkIf (niriEnabled && mandaraEnabled) (
-    lib.mkForce (
-      pkgs.runCommand "config.kdl"
-        {
-          config = ''
-            ${config.programs.niri.finalConfig}
-            include optional=true ${builtins.toJSON "${config.xdg.configHome}/mandara/generated/niri.kdl"}
-          '';
-          passAsFile = [ "config" ];
-          nativeBuildInputs = [ config.programs.niri.package ];
-        }
-        ''
-          niri validate -c "$configPath"
-          cp "$configPath" "$out"
-        ''
-    )
-  );
+  xdg.configFile.niri-config = {
+    enable = lib.mkIf (!niriEnabled) (lib.mkForce false);
+    source = lib.mkIf (niriEnabled && mandaraEnabled) (
+      lib.mkForce (
+        pkgs.runCommand "config.kdl"
+          {
+            config = ''
+              ${config.programs.niri.finalConfig}
+              include optional=true ${builtins.toJSON "${config.xdg.configHome}/mandara/generated/niri.kdl"}
+            '';
+            passAsFile = [ "config" ];
+            nativeBuildInputs = [ config.programs.niri.package ];
+          }
+          ''
+            niri validate -c "$configPath"
+            cp "$configPath" "$out"
+          ''
+      )
+    );
+  };
 }

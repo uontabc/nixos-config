@@ -1,5 +1,6 @@
 {
   imports = [
+    ./mango.nix
     ./niri.nix
     ./mandara.nix
     ./session.nix
