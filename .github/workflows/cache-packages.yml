@@ -45,7 +45,7 @@ jobs:
       - name: Build, push, and pin custom packages
         run: |
           set -euo pipefail
-          for pkg in fcitx5-themes-candlelight fcitx5-rime-wanxiang; do
+          for pkg in fcitx5-theme-rime-ice fcitx5-rime-ice; do
             out_path=$(nix build --no-link --no-update-lock-file --print-out-paths \
               --option allow-import-from-derivation false \
               ".#packages.x86_64-linux.${pkg}" | head -n 1)

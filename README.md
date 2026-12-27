@@ -4,23 +4,23 @@
 [![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
 ![Nix](https://img.shields.io/badge/Nix-Determinate%20Nix-5277C3)
-![Shell](https://img.shields.io/badge/Shell-Mandara%20%2B%20Niri-88c0d0)
+![Shell](https://img.shields.io/badge/Shell-Mandara%20%2B%20MangoWM-88c0d0)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
-基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的 NixOS 桌面配置：以 **Niri + [Mandara Shell](https://github.com/theHamdiz/mandara)** 为核心桌面环境（含 Mandara Login 登录界面、原生锁屏、启动器、剪贴板、通知/OSD、GPU 壁纸引擎、截图 OCR 与 NVENC 录屏），配合 **Nord（Polar Night / Snow Storm）明/暗实时同步配色**、全功能 Nixvim IDE、现代 Nushell 终端栈与容器/虚拟化/游戏开箱体验。
+基于 Flake、`flake-parts`、Determinate Nix 与 Home Manager 的 NixOS 桌面配置：以 **MangoWM + [Mandara Shell](https://github.com/theHamdiz/mandara)** 为核心桌面环境（含 Mandara Login 登录界面、原生窗口最小化/隐藏、滚动与多布局、原生锁屏、启动器、剪贴板、通知/OSD、GPU 壁纸引擎、截图 OCR 与 NVENC 录屏），配合 **Nord（Polar Night / Snow Storm）明/暗实时同步配色**、全功能 Nixvim IDE、现代 Nushell 终端栈与容器/虚拟化/游戏开箱体验。
 
 ## 主机概览
 
 | 主机 | 定位 | 核心形态 | `stateVersion` |
 | --- | --- | --- | --- |
-| **`cocoa`** | 物理机桌面工作站（多主机模块解耦） | 最新主线内核（`linuxPackages_latest`）、Plymouth、Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA（`dgpu`/`hybrid` 可切、Dynamic Boost、VA-API 硬解）、TLP（含 PPD D-Bus 兼容）、Mandara Login → `niri` + Mandara Shell、Nushell + Atuin、Rootless Podman + KVM/VFIO、Steam + Gamescope + GameMode + MangoHud | `26.11` |
+| **`cocoa`** | 物理机桌面工作站（多主机模块解耦） | 最新主线内核（`linuxPackages_latest`）、Plymouth、Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA（`dgpu`/`hybrid` 可切、Dynamic Boost、VA-API 硬解）、TLP（含 PPD D-Bus 兼容）、Mandara Login → `mango`（MangoWM）+ Mandara Shell、Nushell + Atuin、Rootless Podman + KVM/VFIO、Steam + Gamescope + GameMode + MangoHud | `26.11` |
 
-- **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（`fcitx5-themes-candlelight`、`fcitx5-rime-wanxiang`）、`mandara.cachix.org`（[Mandara Shell](https://github.com/theHamdiz/mandara)）。
+- **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（`fcitx5-theme-rime-ice`、`fcitx5-rime-ice`）、`mandara.cachix.org`（[Mandara Shell](https://github.com/theHamdiz/mandara)）。
 - **CI 策略**：`push`/`PR` 跑严格快速校验（`--no-update-lock-file`、`flake check --no-build`、`nixfmt`、`deadnix`、`statix`、`formatMount`、全主机 NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 执行；每周一 `update-flake.yml` 在验证（自动确保 `mandara` 命中 Cachix 缓存）后自动创建/更新 `chore/update-flake` PR（需在仓库 `Settings → Actions → General → Workflow permissions` 勾选 `Allow GitHub Actions to create and approve pull requests`）。
 
 ## 桌面与系统特性
 
-- **Mandara Shell + Niri 桌面**：顶栏/侧栏、通知中心、OSD、应用启动器、剪贴板历史、Polkit 认证代理、原生锁屏（`mandara-lock` PAM）、Mandara Login 登录界面、GPU 壁纸引擎与取色器，内置 `gpu-screen-recorder`（NVENC 硬编录屏）、`ffmpeg`、`restic`、`ddcutil`（外接屏 DDC/CI 亮度，亮度键自动区分内置 `eDP-*` 与外接屏）。支持 **真·明/暗实时切换**（`Mod+Shift+W` 同步 GTK3/4、Fcitx5 ClassicUI、Ghostty、VS Code 并跨重启持久化）、**按需 VRR**（`on-demand`）、敏感浮层防录屏遮罩（`block-out-from = "screen-capture"`）、Vim 导航键位（`Mod+H/J/K/L`，保留方向键）与标签页列切换（`Mod+G`）。
+- **Mandara Shell + MangoWM 桌面**（保留可选 Niri 模块）：顶栏/侧栏、Dock（支持原生点击/右键隐藏与最小化窗口）、通知中心、OSD、应用启动器、剪贴板历史、Polkit 认证代理、原生锁屏（`mandara-lock` PAM）、Mandara Login 登录界面、GPU 壁纸引擎与取色器，内置 `gpu-screen-recorder`（NVENC 硬编录屏）、`ffmpeg`、`restic`、`ddcutil`（外接屏 DDC/CI 亮度，亮度键自动区分内置 `eDP-*` 与外接屏）。默认横向滚动布局（`scroller`，`Mod+N` 随时切换平铺/单窗/网格等布局），支持 **真·明/暗实时切换**（`Mod+Shift+W` 同步 GTK3/4、Fcitx5 ClassicUI、Ghostty、VS Code 并跨重启持久化）、**全屏按需 VRR**（`vrr_only_fullscreen`）、敏感浮层防录屏遮罩（`shield_when_capture`）、Vim 导航键位（`Mod+H/J/K/L`，保留方向键）与原生最小化/暂存台（`Mod+M` / `Mod+Shift+M` / `Mod+Z`）。
 - **内核、电源、网络与存储治理**：`linuxPackages_latest` 主线内核（可按主机覆盖）、Plymouth 图形启动、TLP + `services.tlp.pd`（兼容 Mandara/GameMode 电源档位）、NVIDIA `dgpu`/`hybrid` 切换 + Dynamic Boost + `nvidia-vaapi-driver`、`earlyoom` 保护桌面会话（优先回收编译器/浏览器/VM）、`nftables` + `systemd-resolved`（DoT）+ TCP BBR + `inotify` 限额提升、`journald`（500M/14d）与 `coredump` 零膨胀策略、`rollback-root` 清理缓存并保留最近 10 份 `old_roots`、`x-gvfs-hide` 隐藏 `/btrfs` 与持久化挂载、安全 `SysRq = 176`、以及按需启用的 **YubiKey U2F 触摸认证**（`my.security.yubikeyU2f`）、**Tailscale / 加固 OpenSSH**（`modules/services/remote.nix`）与 **Restic / btrbk 异地加密备份**（`modules/services/backup.nix`）。
 - **应用、容器、虚拟化与游戏**：Zen Browser、VS Code（自动明/暗 Nord / Nord Light 主题 + `json-merge` 可写配置）、Nautilus（现代 GNOME FileChooser Portal）+ Sushi Quick Look、mpv（Vulkan `waylandvk` 硬解 + `uosc` + `thumbfast` + 中英字幕优先）、OBS Studio（含 `obs-pipewire-audio-capture` + `obs-vkcapture`）、Zathura、KeePassXC、`nm-connection-editor`（屏蔽冲突的 `nm-applet` 自启）、`pwvucontrol`、`qalculate-gtk`、`gnome-disk-utility`、`baobab`；Rootless Podman（`docker` CLI 兼容、独立非快照存储子卷）+ KVM/VFIO（含 SPICE USB 重定向）；Steam + `steam-hardware` + `extest` + Gamescope（`capSysNice`）+ GameMode（联动 `swayidle` 游戏防锁屏）+ 紧凑 Nord MangoHud（`Shift_R+F12` 开关）。
 - **终端、Shell、Git、Neovim IDE 与 Agent**：
@@ -40,14 +40,14 @@
 ├── modules/
 │   ├── core/                   # default.nix、boot.nix、dev.nix、secrets.nix、theme.nix
 │   ├── hardware/               # default.nix、amd.nix、nvidia.nix、tlp.nix、btrfs-persist.nix
-│   ├── desktop/                # default.nix、fonts.nix、input-method.nix、mandara.nix、niri.nix、apps.nix、gaming.nix
+│   ├── desktop/                # default.nix、fonts.nix、input-method.nix、mandara.nix、mango.nix、niri.nix、apps.nix、gaming.nix
 │   ├── services/               # default.nix、virt.nix、containers.nix、remote.nix、backup.nix
 │   └── home/
 │       ├── *.nix               # default.nix、writable-config.nix、shell.nix、git.nix、yazi.nix、tools.nix、agent.nix
 │       ├── agent/              # GEMINI.md、skills/{nixos-config,mandara-niri,nix-review}/SKILL.md
 │       ├── neovim/             # default.nix、lsp.nix、ui.nix、dashboard-banner.nix、keymaps.nix
-│       └── desktop/            # default.nix、niri.nix、mandara.nix、session.nix、terminal.nix、theme.nix、fcitx5.nix、apps.nix、vscode.nix
-└── overlays/default.nix        # fcitx5-themes-candlelight、fcitx5-rime-wanxiang
+│       └── desktop/            # default.nix、mango.nix、niri.nix、mandara.nix、session.nix、terminal.nix、theme.nix、fcitx5.nix、apps.nix、vscode.nix
+└── overlays/default.nix        # fcitx5-theme-rime-ice、fcitx5-rime-ice
 ```
 
 ## 常用命令

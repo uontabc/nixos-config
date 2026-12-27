@@ -9,7 +9,7 @@ in
 {
   xdg.dataFile."fcitx5/rime/default.custom.yaml".text = ''
     patch:
-      __include: wanxiang_suggested_default:/
+      __include: rime_ice_suggestion:/
   '';
 
   xdg.configFile = {
@@ -20,13 +20,14 @@ in
     };
     "fcitx5/conf/classicui.conf".text = lib.generators.toINIWithGlobalSection { } {
       globalSection = {
-        "Vertical Candidate List" = "False";
+        "Vertical Candidate List" = "True";
         PerScreenDPI = "True";
-        Theme = "macOS-light";
-        DarkTheme = "macOS-dark";
+        Theme = theme.fcitxName;
+        DarkTheme = theme.fcitxName;
         UseDarkTheme = "True";
         UseAccentColor = "False";
         Font = "${theme.fonts.sans} ${toString theme.fonts.size}";
+        MenuFont = "${theme.fonts.sans} ${toString theme.fonts.size}";
       };
       sections = { };
     };

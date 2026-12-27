@@ -12,8 +12,8 @@
       fcitx5 = {
         waylandFrontend = true;
         addons = [
-          pkgs.fcitx5-themes-candlelight
-          pkgs.fcitx5-rime-wanxiang
+          pkgs.fcitx5-theme-rime-ice
+          pkgs.fcitx5-rime-ice
         ];
       };
     };
