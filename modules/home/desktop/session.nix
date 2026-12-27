@@ -7,26 +7,15 @@
 let
   mandaraEnabled = osConfig.my.desktop.mandara.enable;
   gamingEnabled = osConfig.my.desktop.gaming.enable;
-  niriEnabled = osConfig.my.desktop.niri.enable;
-  mangoEnabled = osConfig.my.desktop.mango.enable;
-  sessionEnabled = niriEnabled || mangoEnabled;
   niriBin = "${osConfig.programs.niri.package}/bin/niri";
-  wlopm = lib.getExe pkgs.wlopm;
   loginctl = "${pkgs.systemd}/bin/loginctl";
   systemctl = "${pkgs.systemd}/bin/systemctl";
-  kanshiProfiles =
-    if mangoEnabled then
-      osConfig.my.desktop.mango.kanshiProfiles
-    else
-      osConfig.my.desktop.niri.kanshiProfiles;
-  dpmsOffCmd =
-    if mangoEnabled then ''"${wlopm}" --off "*"'' else ''"${niriBin}" msg action power-off-monitors'';
-  dpmsOnCmd = if mangoEnabled then "${wlopm} --on '*'" else "${niriBin} msg action power-on-monitors";
+  kanshiProfiles = osConfig.my.desktop.niri.kanshiProfiles;
 
   # Guard idle transitions against active GameMode (e.g. gamepad gaming without mouse/keyboard
   # activity) and apply separate policies for battery (5m lock / 7m DPMS / 15m suspend) vs AC
   # (10m lock / 15m DPMS, no forced suspend).
-  idleGuard = pkgs.writeShellScript "wayland-idle-guard" ''
+  idleGuard = pkgs.writeShellScript "niri-idle-guard" ''
     mode="$1"
     action="$2"
 
@@ -71,11 +60,11 @@ let
         fi
         ;;
       dpms-off)
-        exec ${dpmsOffCmd}
+        exec "${niriBin}" msg action power-off-monitors
         ;;
       late-idle)
         if on_ac_power; then
-          exec ${dpmsOffCmd}
+          exec "${niriBin}" msg action power-off-monitors
         else
           exec "${systemctl}" suspend
         fi
@@ -83,7 +72,7 @@ let
     esac
   '';
 in
-lib.mkIf sessionEnabled {
+lib.mkIf osConfig.my.desktop.niri.enable {
   services = {
     # Auto-mount removable drives via udisks2 and send desktop notifications (no tray target needed).
     udiskie = {
@@ -100,7 +89,7 @@ lib.mkIf sessionEnabled {
     # with a delay inhibitor; swayidle drives AC/battery-aware idle timeouts and DPMS recovery.
     swayidle = {
       enable = true;
-      events.after-resume = dpmsOnCmd;
+      events.after-resume = "${niriBin} msg action power-on-monitors";
       timeouts = [
         {
           timeout = 300;
@@ -109,7 +98,7 @@ lib.mkIf sessionEnabled {
         {
           timeout = 420;
           command = "${idleGuard} battery-only dpms-off";
-          resumeCommand = dpmsOnCmd;
+          resumeCommand = "${niriBin} msg action power-on-monitors";
         }
         {
           timeout = 600;
@@ -118,12 +107,12 @@ lib.mkIf sessionEnabled {
         {
           timeout = 900;
           command = "${idleGuard} any late-idle";
-          resumeCommand = dpmsOnCmd;
+          resumeCommand = "${niriBin} msg action power-on-monitors";
         }
       ];
     };
 
-    # Manage host-defined external/laptop display switching without overriding compositor modes or scale.
+    # Manage host-defined external/laptop display switching without overriding Niri's modes or scale.
     kanshi = lib.mkIf (kanshiProfiles != [ ]) {
       enable = true;
       settings = kanshiProfiles;

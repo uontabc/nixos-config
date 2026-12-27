@@ -66,7 +66,6 @@ in
     ./fonts.nix
     ./input-method.nix
     ./mandara.nix
-    ./mango.nix
     ./niri.nix
     ./apps.nix
     ./gaming.nix

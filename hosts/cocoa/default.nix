@@ -34,12 +34,36 @@
         enable = true;
         greeter.enable = true;
       };
-      mango = {
+      niri = {
         enable = true;
-        monitorRules = [
-          "name:^DP-1$,width:2560,height:1440,refresh:210.001,scale:1.0,x:0,y:0,vrr:0,primary:1"
-          "name:^eDP-1$,width:2560,height:1600,refresh:240.0,scale:1.5,x:2560,y:0,vrr:0"
-        ];
+        outputs = {
+          "DP-1" = {
+            mode = {
+              width = 2560;
+              height = 1440;
+              refresh = 210.001;
+            };
+            scale = 1.0;
+            position = {
+              x = 0;
+              y = 0;
+            };
+            variable-refresh-rate = "on-demand";
+          };
+          "eDP-1" = {
+            mode = {
+              width = 2560;
+              height = 1600;
+              refresh = 240.0;
+            };
+            scale = 1.5;
+            position = {
+              x = 2560;
+              y = 0;
+            };
+            variable-refresh-rate = "on-demand";
+          };
+        };
         kanshiProfiles = [
           {
             profile = {
