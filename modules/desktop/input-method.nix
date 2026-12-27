@@ -12,6 +12,7 @@
       fcitx5 = {
         waylandFrontend = true;
         addons = [
+          pkgs.fcitx5-mellow-themes
           pkgs.fcitx5-rime-ice
         ];
       };
