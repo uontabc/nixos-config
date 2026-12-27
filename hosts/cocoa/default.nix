@@ -13,7 +13,7 @@
     boot = {
       enable = true;
       # Enable after first boot once `sudo sbctl create-keys` has generated keys in /var/lib/sbctl.
-      secureBoot.enable = false;
+      secureBoot.enable = true;
     };
     dev.enable = true;
     llmAgents = [
