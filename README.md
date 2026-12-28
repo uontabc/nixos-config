@@ -1,7 +1,5 @@
 # nixos-config
 
-[![CI](https://github.com/uontabc/nixos-config/actions/workflows/ci.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/ci.yml)
-[![Update Flake Lock](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml/badge.svg)](https://github.com/uontabc/nixos-config/actions/workflows/update-flake.yml)
 ![nixpkgs](https://img.shields.io/badge/nixpkgs-nixos--unstable-5277C3?logo=nixos&logoColor=white)
 ![Nix](https://img.shields.io/badge/Nix-Determinate%20Nix-5277C3)
 ![Shell](https://img.shields.io/badge/Shell-Mandara%20%2B%20Niri-88c0d0)
@@ -16,7 +14,6 @@
 | **`cocoa`** | 物理机桌面工作站（多主机模块解耦） | 最新主线内核（`linuxPackages_latest`）、Plymouth、Limine（支持 Secure Boot）、LUKS2 + TPM2、Btrfs 无状态根 + `preservation` + `btrbk`、AMD + NVIDIA（`dgpu`/`hybrid` 可切、Dynamic Boost、VA-API 硬解）、TLP（含 PPD D-Bus 兼容）、Mandara Login → `niri` + Mandara Shell、Nushell + Atuin、Rootless Podman + KVM/VFIO、Steam + Gamescope + GameMode + MangoHud | `26.11` |
 
 - **二进制缓存**（除官方源外）：`install.determinate.systems`（Determinate Nix）、`cache.numtide.com`（`llm-agents.nix`）、`uontabc.cachix.org`（`fcitx5-rime-ice`）、`mandara.cachix.org`（[Mandara Shell](https://github.com/theHamdiz/mandara)）。
-- **CI 策略**：`push`/`PR` 跑严格快速校验（`--no-update-lock-file`、`flake check --no-build`、`nixfmt`、`deadnix`、`statix`、`formatMount`、全主机 NixOS/Home Manager/Nixvim 零警告）；完整系统构建通过手动触发 `ci.yml` 执行；每周一 `update-flake.yml` 在验证（自动确保 `mandara` 命中 Cachix 缓存）后自动创建/更新 `chore/update-flake` PR（需在仓库 `Settings → Actions → General → Workflow permissions` 勾选 `Allow GitHub Actions to create and approve pull requests`）。
 
 ## 桌面与系统特性
 
@@ -34,7 +31,6 @@
 
 ```text
 .
-├── .github/workflows/          # ci.yml（严格校验/手动构建）、update-flake.yml（每周缓存感知自动 PR）、cache-packages.yml（Cachix 推送）
 ├── flake.nix                   # Flake 输入、vaultix、nixosConfigurations、packages、checks.{formatting,deadnix,statix}、apps、devShells
 ├── hosts/cocoa/                # default.nix、disko.nix、hardware.nix
 ├── modules/
@@ -84,7 +80,7 @@ nix-diff <drvA> <drvB>                                   # 对比两个 Derivati
 - **可视化自定义**：按 **`Mod+,`**（或运行 `mandara studio`）打开 **Mandara Studio**，可实时调整顶栏布局、Looks 主题、壁纸与幻灯片、桌面小组件、插件权限（如需使用 `Mod+Shift+C` 取色器请在 Studio 中启用 `color-picker` 插件）、锁屏与登录界面。`programs.mandara.settings` 保持留空，所有修改直接保存在 `~/.config/mandara`（登录界面保存在 `/etc/mandara`）并已持久化。
 - **壁纸与明/暗实时切换**：将壁纸放入 `~/Pictures/Wallpapers`，按 **`Mod+W`** 打开壁纸选择器，按 **`Mod+Shift+W`** 一键切换深色 / 浅色（`~/.config/gtk-{3,4}.0` 已持久化且移除静态暗色 `gtk.css` 覆盖，GTK、Fcitx5、Ghostty 与 VS Code 均自动同步并在重启后保留）。
 - **锁屏、分策略空闲与游戏防打扰**：`Mod+Escape`（`loginctl lock-session`）及合盖/休眠前锁定由 Mandara 原生接管；声明式 `swayidle` 自动区分供电状态（**电池**：5 分钟锁屏 / 7 分钟熄屏 / 15 分钟休眠；**插电**：10 分钟锁屏 / 15 分钟熄屏、不强制休眠），并在 GameMode 活跃期间自动暂停锁屏与熄屏。
-- **更新 Mandara**：因由 Nix Flake 管理，请勿使用 Studio 内置自更新。`mandara` 从源码编译需约 70 分钟及 31 GiB 内存/交换空间，建议通过 `update-flake.yml`（已内置 `mandara.cachix.org` 缓存命中回落）更新，或手动确认命中缓存后再 `nh os switch`。
+- **更新 Mandara**：因由 Nix Flake 管理，请勿使用 Studio 内置自更新。`mandara` 从源码编译需约 70 分钟及 31 GiB 内存/交换空间，建议先确认 `mandara.cachix.org` 命中缓存后再 `nh os switch`。
 
 > 自定义 Neovim 首页插画：放入 `~/Pictures/nvim-dashboard.{png,jpg,jpeg,webp,avif,svg}` 即可覆盖内置富士山 SVG。
 
@@ -206,9 +202,6 @@ cd /mnt/persist/home/uontabc/nixos-config
 
 # 可选：若担心 Live ISO 内存 /tmp 空间不足，将临时目录指到硬盘
 sudo mkdir -p /mnt/tmp && export TMPDIR=/mnt/tmp
-
-# 可选：若 main 的 mandara 旧锁文件未命中 Cachix，可先同步已验证的缓存锁文件：
-# curl -fsSL https://raw.githubusercontent.com/uontabc/nixos-config/chore/update-flake/flake.lock -o flake.lock
 
 sudo nixos-install --no-root-passwd --root /mnt --flake path:.#cocoa \
   --option extra-substituters "https://install.determinate.systems https://cache.numtide.com https://uontabc.cachix.org https://mandara.cachix.org" \
