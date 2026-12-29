@@ -34,80 +34,9 @@
         enable = true;
         greeter.enable = true;
       };
-      niri = {
-        enable = true;
-        outputs = {
-          "DP-1" = {
-            mode = {
-              width = 2560;
-              height = 1440;
-              refresh = 210.001;
-            };
-            scale = 1.0;
-            position = {
-              x = 0;
-              y = 0;
-            };
-            variable-refresh-rate = "on-demand";
-          };
-          "eDP-1" = {
-            mode = {
-              width = 2560;
-              height = 1600;
-              refresh = 240.0;
-            };
-            scale = 1.5;
-            position = {
-              x = 2560;
-              y = 0;
-            };
-            variable-refresh-rate = "on-demand";
-          };
-        };
-        kanshiProfiles = [
-          {
-            profile = {
-              name = "docked";
-              outputs = [
-                {
-                  criteria = "eDP-1";
-                  status = "disable";
-                }
-                {
-                  criteria = "DP-1";
-                  status = "enable";
-                }
-              ];
-            };
-          }
-          {
-            profile = {
-              name = "external-fallback";
-              outputs = [
-                {
-                  criteria = "eDP-1";
-                  status = "enable";
-                }
-                {
-                  criteria = "*";
-                  status = "enable";
-                }
-              ];
-            };
-          }
-          {
-            profile = {
-              name = "laptop";
-              outputs = [
-                {
-                  criteria = "eDP-1";
-                  status = "enable";
-                }
-              ];
-            };
-          }
-        ];
-      };
+      # Displays and hotplug profiles are managed live via Mandara Studio -> Displays
+      # (~/.config/mandara/generated/displays-niri.kdl, included by generated/niri.kdl).
+      niri.enable = true;
       apps.enable = true;
       gaming.enable = true;
     };
