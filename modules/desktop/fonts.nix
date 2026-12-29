@@ -14,9 +14,8 @@ in
       packages = with pkgs; [
         nerd-fonts.iosevka-term
         nerd-fonts.symbols-only
-        noto-fonts-cjk-sans
-        noto-fonts-cjk-serif
         noto-fonts-color-emoji
+        source-han-mono
       ];
       fontconfig = {
         enable = true;
@@ -33,7 +32,7 @@ in
           ];
           serif = [
             theme.fonts.sans
-            "Noto Serif CJK SC"
+            theme.fonts.cjk
           ];
           emoji = [ "Noto Color Emoji" ];
         };
