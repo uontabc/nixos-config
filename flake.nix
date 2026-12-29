@@ -58,11 +58,6 @@
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    agy-fast = {
-      url = "github:INK-Q/agy-fast";
-      flake = false;
-    };
   };
 
   outputs =

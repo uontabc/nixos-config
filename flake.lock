@@ -1,21 +1,5 @@
 {
   "nodes": {
-    "agy-fast": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1798295754,
-        "narHash": "sha256-qGWwk2Wql2b2XekNSTxdtJBFJoHLXpJwTPsEXD83nCI=",
-        "owner": "INK-Q",
-        "repo": "agy-fast",
-        "rev": "801003b732c1017b6cfc9020ff28dec38fad2426",
-        "type": "github"
-      },
-      "original": {
-        "owner": "INK-Q",
-        "repo": "agy-fast",
-        "type": "github"
-      }
-    },
     "bdwgc": {
       "flake": false,
       "locked": {
@@ -698,7 +682,6 @@
     },
     "root": {
       "inputs": {
-        "agy-fast": "agy-fast",
         "determinate": "determinate",
         "disko": "disko",
         "flake-parts": "flake-parts_2",
