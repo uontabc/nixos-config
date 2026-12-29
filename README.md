@@ -21,7 +21,7 @@
 | 编辑器 | Nixvim（`nixd` / `rust_analyzer` / `clangd` 等，离开插入或搜索模式自动切英文输入法）、VS Code |
 | 日常与游戏 | Zen Browser、Nautilus + Sushi、mpv、OBS、Zathura、KeePassXC、LocalSend、Telegram；Steam / Gamescope / GameMode / MangoHud |
 | 容器与虚拟化 | Rootless Podman、KVM/VFIO |
-| 二进制缓存 | 官方源、`install.determinate.systems`、`cache.numtide.com`、`uontabc.cachix.org`、`mandara.cachix.org` |
+| 二进制缓存 | 官方源、`install.determinate.systems`、`cache.numtide.com`、`mandara.cachix.org` |
 
 ## 目录结构
 
@@ -183,8 +183,8 @@ cd /mnt/persist/home/uontabc/nixos-config
 sudo mkdir -p /mnt/tmp && export TMPDIR=/mnt/tmp
 
 sudo nixos-install --no-root-passwd --root /mnt --flake path:.#cocoa \
-  --option extra-substituters "https://install.determinate.systems https://cache.numtide.com https://uontabc.cachix.org https://mandara.cachix.org" \
-  --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= uontabc.cachix.org-1:R1hxMIqkOeteeViV0Nb09aY7j/AnOHX8UAwPINmi+uY= mandara.cachix.org-1:oOp26vScHzVwCDKAGScpvgPFE8r06UQpDyCdA5u1gh8="
+  --option extra-substituters "https://install.determinate.systems https://cache.numtide.com https://mandara.cachix.org" \
+  --option extra-trusted-public-keys "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= mandara.cachix.org-1:oOp26vScHzVwCDKAGScpvgPFE8r06UQpDyCdA5u1gh8="
 ```
 
 ### 8. 重启与首次初始化
