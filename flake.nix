@@ -51,8 +51,8 @@
     # Keep llm-agents' own nixpkgs pin so prebuilt binaries hit cache.numtide.com.
     llm-agents.url = "github:numtide/llm-agents.nix";
 
-    # Keep mandara's own nixpkgs pin so prebuilt binaries hit mandara.cachix.org.
-    mandara.url = "github:theHamdiz/mandara";
+    # Track Mandara's nix-cached branch (advances only after mandara.cachix.org has prebuilt binaries).
+    mandara.url = "github:theHamdiz/mandara/nix-cached";
 
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";

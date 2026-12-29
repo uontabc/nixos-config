@@ -68,7 +68,7 @@ dix last                                                 # 查看最近一次切
 - **界面与屏幕设置**：按 `Mod+,` 打开 Mandara Studio，顶栏、壁纸、多屏排布与热插拔配置档（`Displays`）都在这里改。`programs.mandara.settings` 刻意留空，修改直接保存在 `~/.config/mandara`（登录界面在 `/etc/mandara`）。
 - **壁纸与明暗切换**：壁纸放到 `~/Pictures/Wallpapers`，`Mod+W` 选壁纸，`Mod+Shift+W` 切深浅色。
 - **锁屏与休眠**：`Mod+Escape` 及合盖锁屏由 Mandara 处理；空闲策略由 `swayidle` 区分电池（5m 锁屏 / 7m 熄屏 / 15m 休眠）和插电（10m 锁屏 / 15m 熄屏），GameMode 活跃时自动暂停。
-- **更新**：用 `nix flake update mandara && nh os switch`，不要点 Studio 里的自更新。源码编译很慢且吃内存，更新前建议先确认 `mandara.cachix.org` 有缓存。
+- **更新**：用 `nix flake update mandara && nh os switch`，不要点 Studio 里的自更新。`flake.nix` 已固定跟踪上游 `nix-cached` 分支，只会在 `mandara.cachix.org` 编好二进制缓存后推进版本。
 
 ## 部署与参考
 
