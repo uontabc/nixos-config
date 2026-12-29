@@ -33,6 +33,7 @@ let
     ".local/share/Steam"
     ".local/share/Trash"
     ".cache/mandara"
+    ".cache/nix"
     ".cache/tealdeer"
   ]
   ++ lib.optional config.my.services.containers.enable ".local/share/containers";
@@ -336,6 +337,7 @@ in
             (privateDir ".gnupg")
             (privateDir ".ssh")
             # Shell, editor & CLI state
+            ".cache/nix"
             ".cache/tealdeer"
             ".local/share/atuin"
             ".local/share/direnv"

@@ -130,7 +130,7 @@ in
           "--avoid"
           "(^|/)(niri|mandara|sshd|ghostty|systemd|dbus-daemon|dbus-broker)$"
           "--prefer"
-          "(^|/)(cc1plus|cc1|rustc|ld|lld|Web Content|chrome|electron|qemu-system-.*)$"
+          "(^|/)(cc1plus|cc1|rustc|ld|lld|Web Content|Isolated Web Co|WebExtensions|chrome|electron|qemu-system-.*)$"
         ];
       };
     };

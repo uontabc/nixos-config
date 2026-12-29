@@ -1,5 +1,6 @@
 {
   inputs,
+  lib,
   osConfig,
   pkgs,
   ...
@@ -7,6 +8,43 @@
 let
   theme = osConfig.my.theme;
   raw = expr: { __raw = expr; };
+  fcitx5Lua = ''
+    if (vim.env.WAYLAND_DISPLAY or vim.env.DISPLAY) and vim.fn.executable("fcitx5-remote") == 1 then
+      local fcitx5_group = vim.api.nvim_create_augroup("user_fcitx5", { clear = true })
+      local function deactivate_fcitx5(remember)
+        local state = vim.trim(vim.fn.system({ "fcitx5-remote" }))
+        local active = vim.v.shell_error == 0 and state == "2"
+        if remember then
+          vim.b.fcitx5_was_active = active
+        end
+        if active then
+          vim.fn.system({ "fcitx5-remote", "-c" })
+        end
+      end
+      vim.api.nvim_create_autocmd("InsertLeave", {
+        group = fcitx5_group,
+        callback = function()
+          deactivate_fcitx5(true)
+        end,
+      })
+      vim.api.nvim_create_autocmd("InsertEnter", {
+        group = fcitx5_group,
+        callback = function()
+          if vim.b.fcitx5_was_active then
+            vim.b.fcitx5_was_active = false
+            vim.system({ "fcitx5-remote", "-o" })
+          end
+        end,
+      })
+      vim.api.nvim_create_autocmd("CmdlineLeave", {
+        group = fcitx5_group,
+        pattern = { "/", "?" },
+        callback = function()
+          deactivate_fcitx5(false)
+        end,
+      })
+    end
+  '';
 in
 {
   imports = [
@@ -120,13 +158,15 @@ in
     };
 
     # Remove Neovim 0.11 default `gr*` LSP mappings shadowed by `gr` (Snacks.picker.lsp_references),
-    # and map `jsonc` buffers to the `json` Treesitter parser (nvim-treesitter main drops `jsonc`).
+    # map `jsonc` buffers to the `json` Treesitter parser (nvim-treesitter main drops `jsonc`),
+    # and auto-switch Fcitx5 back to English when leaving Insert or search mode on desktop hosts.
     extraConfigLua = ''
       for _, lhs in ipairs({ "grn", "gra", "grr", "gri", "grt" }) do
         pcall(vim.keymap.del, "n", lhs)
       end
       pcall(vim.keymap.del, "x", "gra")
       pcall(vim.treesitter.language.register, "json", "jsonc")
+      ${lib.optionalString osConfig.my.desktop.enable fcitx5Lua}
     '';
 
     autoGroups.user_editor.clear = true;

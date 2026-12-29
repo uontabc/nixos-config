@@ -7,6 +7,7 @@
 let
   theme = osConfig.my.theme;
   c = theme.colors;
+  stripHash = lib.removePrefix "#";
 
   # zen-browser-flake's default release channel currently ships zen-beta.desktop as its desktop entry.
   mimeDefaults = lib.mergeAttrsList (
@@ -148,13 +149,13 @@ lib.mkMerge [
       font_size=18
       background_alpha=0.75
       round_corners=8
-      background_color=282828
-      text_color=ebdbb2
-      gpu_color=b8bb26
-      cpu_color=83a598
-      vram_color=d3869b
-      ram_color=fabd2f
-      frametime_color=fe8019
+      background_color=${stripHash c.base}
+      text_color=${stripHash c.text}
+      gpu_color=${stripHash c.green}
+      cpu_color=${stripHash c.blue}
+      vram_color=${stripHash c.mauve}
+      ram_color=${stripHash c.yellow}
+      frametime_color=${stripHash c.peach}
       fps
       frametime=0
       frame_timing
