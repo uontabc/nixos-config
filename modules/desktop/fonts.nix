@@ -6,6 +6,52 @@
 }:
 let
   theme = config.my.theme;
+  inherit (config.fonts.fontconfig) defaultFonts;
+  cjkAliases = [
+    "PingFang SC"
+    "Hiragino Sans GB"
+    "Microsoft YaHei"
+    "SimHei"
+    "SimSun"
+    "NSimSun"
+    "Noto Sans CJK SC"
+    "Noto Sans Mono CJK SC"
+    "Noto Serif CJK SC"
+    "Source Han Sans SC"
+    "Source Han Serif SC"
+    "WenQuanYi Micro Hei"
+    "WenQuanYi Zen Hei"
+  ];
+  mkAlias = mode: family: fonts: ''
+    <alias binding="strong">
+      <family>${family}</family>
+      <${mode}>
+        ${lib.concatMapStringsSep "\n" (font: "<family>${font}</family>") fonts}
+      </${mode}>
+    </alias>
+  '';
+  localAliases =
+    lib.mapAttrsToList (mkAlias "prefer") {
+      sans-serif = defaultFonts.sansSerif;
+      inherit (defaultFonts) monospace serif;
+    }
+    ++ [
+      (mkAlias "accept" theme.fonts.sans [
+        theme.fonts.cjk
+        theme.fonts.symbols
+      ])
+      (mkAlias "accept" theme.fonts.mono [
+        theme.fonts.cjkMono
+        theme.fonts.symbols
+      ])
+    ]
+    ++ map (
+      family:
+      mkAlias "prefer" family [
+        theme.fonts.sans
+        theme.fonts.cjk
+      ]
+    ) cjkAliases;
 in
 {
   config = lib.mkIf config.my.desktop.enable {
@@ -20,6 +66,10 @@ in
       fontconfig = {
         enable = true;
         cache32Bit = true;
+        hinting = {
+          enable = true;
+          style = "slight";
+        };
         defaultFonts = {
           monospace = [
             theme.fonts.mono
@@ -36,24 +86,10 @@ in
           ];
           emoji = [ "Noto Color Emoji" ];
         };
-        # Keep Latin families ahead of CJK fallbacks in Chinese locales.
+        # Keep Latin families ahead of CJK fallbacks and pin SC glyphs under en_US.UTF-8.
         localConf = ''
           <fontconfig>
-            ${lib.concatStringsSep "\n" (
-              lib.mapAttrsToList
-                (family: fonts: ''
-                  <alias binding="strong">
-                    <family>${family}</family>
-                    <prefer>
-                      ${lib.concatMapStringsSep "\n" (font: "<family>${font}</family>") fonts}
-                    </prefer>
-                  </alias>
-                '')
-                {
-                  sans-serif = config.fonts.fontconfig.defaultFonts.sansSerif;
-                  inherit (config.fonts.fontconfig.defaultFonts) monospace serif;
-                }
-            )}
+            ${lib.concatStringsSep "\n" localAliases}
           </fontconfig>
         '';
       };
