@@ -7,6 +7,26 @@
 let
   theme = config.my.theme;
   inherit (config.fonts.fontconfig) defaultFonts;
+  pingfangSfSc = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "pingfang-sf-sc";
+    version = "1.2.2";
+    src = pkgs.fetchurl {
+      url = "https://github.com/Juwan-Hwang/PingFang-SF/releases/download/v${finalAttrs.version}/PingFang-SF-SC-Medium.ttf";
+      hash = "sha256-XItP66yZpWK6Zdb9D/E9Oc4PHLLcTn08Bw88a9QzWXU=";
+    };
+    dontUnpack = true;
+    installPhase = ''
+      runHook preInstall
+      install -Dm444 "$src" "$out/share/fonts/truetype/PingFang-SF-SC-Medium.ttf"
+      runHook postInstall
+    '';
+    meta = {
+      description = "PingFang SF SC variable TrueType font";
+      homepage = "https://github.com/Juwan-Hwang/PingFang-SF";
+      license = lib.licenses.unfree;
+      platforms = lib.platforms.all;
+    };
+  });
   cjkAliases = [
     "PingFang SC"
     "Hiragino Sans GB"
@@ -19,6 +39,7 @@ let
     "Noto Serif CJK SC"
     "Source Han Sans SC"
     "Source Han Serif SC"
+    "Source Han Mono SC"
     "WenQuanYi Micro Hei"
     "WenQuanYi Zen Hei"
   ];
@@ -61,7 +82,7 @@ in
         nerd-fonts.iosevka-term
         nerd-fonts.symbols-only
         noto-fonts-color-emoji
-        source-han-mono
+        pingfangSfSc
       ];
       fontconfig = {
         enable = true;
@@ -69,6 +90,10 @@ in
         hinting = {
           enable = true;
           style = "slight";
+        };
+        subpixel = {
+          rgba = "rgb";
+          lcdfilter = "default";
         };
         defaultFonts = {
           monospace = [

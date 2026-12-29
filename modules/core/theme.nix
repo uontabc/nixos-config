@@ -81,8 +81,8 @@ in
       sans = mkStr "IosevkaTerm Nerd Font" "Default sans-serif font family.";
       mono = mkStr "IosevkaTerm Nerd Font Mono" "Default monospace font family.";
       symbols = mkStr "Symbols Nerd Font Mono" "Fallback Nerd Font symbol family.";
-      cjk = mkStr "Source Han Mono SC" "Default CJK sans-serif font family.";
-      cjkMono = mkStr "Source Han Mono SC" "Default CJK monospace font family.";
+      cjk = mkStr "PingFang SF SC" "Default CJK sans-serif font family.";
+      cjkMono = mkStr "PingFang SF SC" "Default CJK monospace font family.";
       size = lib.mkOption {
         type = lib.types.int;
         default = 11;

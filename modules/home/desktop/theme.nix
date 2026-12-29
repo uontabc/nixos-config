@@ -86,15 +86,27 @@ let
     Inherits=${theme.cursorName}
   '';
 
-  gtkSettings = ''
-    [Settings]
-    gtk-theme-name=${adwTheme}
-    gtk-icon-theme-name=${theme.icons}
-    gtk-font-name=${sansFont}
-    gtk-cursor-theme-name=${theme.cursorName}
-    gtk-cursor-theme-size=${toString theme.cursorSize}
-    gtk-application-prefer-dark-theme=${lib.boolToString isDark}
-  '';
+  gtkBaseSettings = {
+    gtk-theme-name = adwTheme;
+    gtk-icon-theme-name = theme.icons;
+    gtk-font-name = sansFont;
+    gtk-cursor-theme-name = theme.cursorName;
+    gtk-cursor-theme-size = theme.cursorSize;
+    gtk-application-prefer-dark-theme = isDark;
+    gtk-xft-antialias = 1;
+    gtk-xft-hinting = 1;
+    gtk-xft-hintstyle = "hintslight";
+    gtk-xft-rgba = "rgb";
+  };
+
+  gtk3Settings = lib.generators.toINI { } { Settings = gtkBaseSettings; };
+  gtk4Settings = lib.generators.toINI { } {
+    Settings = gtkBaseSettings // {
+      # Opt GTK4 out of unhinted fractional-metric layout so 1x LoDPI monitors stay sharp.
+      gtk-font-rendering = "manual";
+      gtk-hint-font-metrics = true;
+    };
+  };
 in
 {
   dconf.settings."org/gnome/desktop/interface" = {
@@ -107,6 +119,10 @@ in
     font-name = sansFont;
     document-font-name = sansFont;
     monospace-font-name = "${theme.fonts.mono} ${toString theme.fonts.size}";
+    font-antialiasing = "rgba";
+    font-hinting = "slight";
+    font-rgba-order = "rgb";
+    font-rendering = "manual";
   };
 
   home.file = {
@@ -126,8 +142,8 @@ in
   # and avoid pinning static dark-only gtk.css overrides so Mandara's live dark/light toggle
   # (Mod+Shift+W) and optional app-theme integrations switch cleanly without read-only conflicts.
   my.writableConfig = {
-    "gtk-3.0/settings.ini" = gtkSettings;
-    "gtk-4.0/settings.ini" = gtkSettings;
+    "gtk-3.0/settings.ini" = gtk3Settings;
+    "gtk-4.0/settings.ini" = gtk4Settings;
     "qt5ct/qt5ct.conf" = mkQtCtConf "qt5ct";
     "qt6ct/qt6ct.conf" = mkQtCtConf "qt6ct";
   };

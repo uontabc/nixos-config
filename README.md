@@ -15,7 +15,7 @@
 | 存储与持久化 | Disko 分区级双系统、LUKS2 + TPM2、Btrfs 无状态根（`preservation` + `btrbk`） |
 | 硬件与电源 | AMD + NVIDIA（`dgpu`/`hybrid` 可切、Dynamic Boost）、TLP + `tlp-pd`、`earlyoom` + zram |
 | 桌面环境 | Niri + [Mandara Shell](https://github.com/theHamdiz/mandara)（含 Mandara Login、锁屏、启动器、剪贴板、多屏管理、录屏） |
-| 主题与字体 | Nord（`Mod+Shift+W` 切明暗，同步 GTK / Fcitx5 / Ghostty / VS Code）、`IosevkaTerm Nerd Font` + `Source Han Mono SC` |
+| 主题与字体 | Nord（`Mod+Shift+W` 切明暗，同步 GTK / Fcitx5 / Ghostty / VS Code）、`IosevkaTerm Nerd Font` + `PingFang SF SC` |
 | 输入法 | Fcitx5 + 雾凇拼音（`rime-ice`）、`fcitx5-mellow-themes` |
 | 终端与 Shell | Ghostty、Nushell、Starship、Atuin、Zoxide、Carapace、Fzf、Yazi、Lazygit + Delta / Difftastic |
 | 编辑器 | Nixvim（`nixd` / `rust_analyzer` / `clangd` 等，离开插入或搜索模式自动切英文输入法）、VS Code |
